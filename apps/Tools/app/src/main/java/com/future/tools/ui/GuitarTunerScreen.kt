@@ -127,8 +127,10 @@ private fun rememberDetectedPitch(enabled: Boolean): Double? {
     // הקריאות מגיעות מ-Thread ההקלטה - ה-state של Compose מתעדכן רק מה-Main thread
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
-    DisposableEffect(enabled) {
-        if (!enabled) return@DisposableEffect onDispose {}
+    // המיקרופון נסגר כשהאפליקציה יוצאת מהחזית (קודם הוא נשאר פתוח ברקע)
+    val resumed by rememberIsResumed()
+    DisposableEffect(enabled, resumed) {
+        if (!enabled || !resumed) return@DisposableEffect onDispose {}
         val runningFlag = java.util.concurrent.atomic.AtomicBoolean(true)
         val thread = Thread {
             var record: AudioRecord? = null

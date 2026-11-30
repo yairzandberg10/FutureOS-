@@ -38,7 +38,9 @@ private fun rememberLux(): LuxState {
     var lux by remember { mutableStateOf<Float?>(null) }
     var hasSensor by remember { mutableStateOf(true) }
 
-    DisposableEffect(Unit) {
+    val resumed by rememberIsResumed()
+    DisposableEffect(resumed) {
+        if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
         val lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT)
         hasSensor = lightSensor != null

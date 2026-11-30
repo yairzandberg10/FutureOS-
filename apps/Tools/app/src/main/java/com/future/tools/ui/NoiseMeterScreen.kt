@@ -46,8 +46,9 @@ private fun rememberDecibels(enabled: Boolean): NoiseState {
     // הקריאות מגיעות מ-Thread ההקלטה - ה-state של Compose מתעדכן רק מה-Main thread
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
-    DisposableEffect(enabled) {
-        if (!enabled) return@DisposableEffect onDispose {}
+    val resumed by rememberIsResumed()
+    DisposableEffect(enabled, resumed) {
+        if (!enabled || !resumed) return@DisposableEffect onDispose {}
 
         val running = java.util.concurrent.atomic.AtomicBoolean(true)
         val thread = Thread {

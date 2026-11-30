@@ -107,3 +107,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// סכמת Room נשמרת בגיט - כך כל שינוי בטבלאות נראה ב-diff, ואפשר לבדוק מיגרציות מולה.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}

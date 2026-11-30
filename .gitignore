@@ -63,3 +63,6 @@ ready-apks/*.apk
 hardware/blender/out/
 FutureOS-landing.zip
 __pycache__/
+
+# Wallpapers Firestore config (projectId + apiKey) - stays local
+apps/Wallpapers/app/src/main/assets/firebase.json

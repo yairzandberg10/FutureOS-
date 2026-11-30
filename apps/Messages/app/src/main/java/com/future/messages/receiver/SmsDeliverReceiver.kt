@@ -33,6 +33,8 @@ class SmsDeliverReceiver : BroadcastReceiver() {
         // השעון של המרכזייה אצל חלק מהמפעילים זז בשעתיים (שעון מקומי שנשלח כ-UTC),
         // ואז הודעה נכנסת קפצה מעל התשובה שנשלחה אחריה.
         val sentAt = messages[0].timestampMillis
+        // מאיזה SIM הגיעה ההודעה - בלי זה במכשיר עם שני SIM תשובה יכלה לצאת מהכרטיס השני
+        val subId = intent.getIntExtra("android.telephony.extra.SUBSCRIPTION_INDEX", intent.getIntExtra("subscription", -1))
 
         // הודעת בקרה של צ'אט FutureOS (אימות מספר / לחיצת יד) - לא נשמרת ולא מתריעה
         if (com.future.messages.chat.FutureChat.isControlSms(body)) {
@@ -58,6 +60,7 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             put(Telephony.Sms.DATE_SENT, sentAt)
             put(Telephony.Sms.READ, 0)
             put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_INBOX)
+            if (subId >= 0) put(Telephony.Sms.SUBSCRIPTION_ID, subId)
         }
         // כתיבה לספק ושאילתת איש קשר לא על ה-main thread של ה-receiver (M12)
         val pending = goAsync()
@@ -97,6 +100,29 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            // תשובה מהירה וסימון כנקרא מתוך ההתראה, בלי לפתוח את האפליקציה.
+            // מזהה ההתראה נשאר hashCode של המספר - כך היא מתבטלת גם כשנכנסים לשיחה.
+            val notificationId = address.hashCode()
+            val threadId = runCatching { Telephony.Threads.getOrCreateThreadId(context, address) }.getOrDefault(-1L)
+            fun action(action: String, requestOffset: Int) = PendingIntent.getBroadcast(
+                context, notificationId * 4 + requestOffset,
+                Intent(context, NotificationActionReceiver::class.java).setAction(action)
+                    .putExtra(NotificationActionReceiver.EXTRA_ADDRESS, address)
+                    .putExtra(NotificationActionReceiver.EXTRA_THREAD_ID, threadId)
+                    .putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId),
+                // התשובה חייבת MUTABLE - המערכת כותבת לתוכה את הטקסט שהוקלד
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    if (action == NotificationActionReceiver.ACTION_REPLY) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE,
+            )
+            val replyAction = NotificationCompat.Action.Builder(
+                0, tr("תשובה"), action(NotificationActionReceiver.ACTION_REPLY, 1)
+            ).addRemoteInput(
+                androidx.core.app.RemoteInput.Builder(NotificationActionReceiver.KEY_REPLY).setLabel(tr("תשובה")).build()
+            ).setAllowGeneratedReplies(false).build()
+            val readAction = NotificationCompat.Action.Builder(
+                0, tr("סמן כנקרא"), action(NotificationActionReceiver.ACTION_MARK_READ, 2)
+            ).build()
+
             val notification = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.sym_action_chat)
                 .setContentTitle(com.future.messages.data.NumberActions.displayName(contact.name))
@@ -105,9 +131,11 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent)
+                .addAction(replyAction)
+                .addAction(readAction)
                 .build()
 
-            manager.notify(address.hashCode(), notification)
+            manager.notify(notificationId, notification)
         }
     }
 }

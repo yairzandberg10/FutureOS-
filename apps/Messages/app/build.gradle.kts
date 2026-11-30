@@ -103,6 +103,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    // סנכרון הצ'אט אחרי Push (ChatSyncWorker)
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     // צ'אט FutureOS: אימות מספר (Auth), תור הודעות מוצפנות (Firestore),
     // התראות מיידיות (FCM) ותמונות מוצפנות (Storage). לא עושים כלום בלי

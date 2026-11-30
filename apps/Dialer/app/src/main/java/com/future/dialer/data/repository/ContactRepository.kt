@@ -14,16 +14,7 @@ class ContactRepository(private val context: Context) {
     /** מזהה שם איש קשר אמיתי לפי מספר טלפון (למשל לשיחה נכנסת) - אם לא נמצא, מחזיר null.
      * שאילתה לספק אנשי הקשר (IPC) - ולכן על IO, לא בתוך composition. */
     suspend fun findNameForNumber(number: String): String? = withContext(Dispatchers.IO) {
-        if (number.isBlank()) return@withContext null
-        try {
-            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-            context.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-        } catch (e: Exception) {
-            Log.e("ContactRepository", "Error resolving name for $number", e)
-            null
-        }
+        com.future.sharednav.contacts.ContactLookup.nameForNumber(context, number)
     }
 
     suspend fun getAllContacts(): List<Contact> = withContext(Dispatchers.IO) {
@@ -87,14 +78,6 @@ class ContactRepository(private val context: Context) {
     }
 
     suspend fun setFavorite(contactId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
-        try {
-            val uri = android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId.toLong())
-            val values = android.content.ContentValues().apply {
-                put(ContactsContract.Contacts.STARRED, if (isFavorite) 1 else 0)
-            }
-            context.contentResolver.update(uri, values, null, null)
-        } catch (e: Exception) {
-            Log.e("ContactRepository", "Error setting favorite", e)
-        }
+        com.future.sharednav.contacts.ContactLookup.setStarred(context, contactId, isFavorite)
     }
 }

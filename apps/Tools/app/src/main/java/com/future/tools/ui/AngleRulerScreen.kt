@@ -49,7 +49,9 @@ private fun rememberTiltAngle(): Float {
     val context = LocalContext.current
     var angle by remember { mutableFloatStateOf(0f) }
 
-    DisposableEffect(Unit) {
+    val resumed by rememberIsResumed()
+    DisposableEffect(resumed) {
+        if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         var smoothed = 0f

@@ -23,16 +23,22 @@ object Recordings {
     const val EXTENSION = "m4a"
     private const val BASE_NAME = "הקלטה"
 
-    /** אורך כל קובץ נשמר לפי נתיב+זמן שינוי - MediaMetadataRetriever איטי. */
+    /**
+     * אורך כל קובץ לפי נתיב+זמן שינוי - MediaMetadataRetriever איטי. נשמר גם
+     * בהעדפות, כך שהרשימה לא פותחת כל קובץ מחדש בכל כניסה לאפליקציה.
+     */
     private val durations = ConcurrentHashMap<String, Long>()
+    private const val DURATIONS_PREFS = "recording_durations"
 
     fun dir(context: Context): File =
         (context.getExternalFilesDir(Environment.DIRECTORY_RECORDINGS) ?: File(context.filesDir, "Recordings"))
             .apply { mkdirs() }
 
     /** כל ההקלטות, החדשה ראשונה. קורא קבצים - לא לקרוא מה-main thread. */
-    fun list(context: Context): List<Recording> =
-        dir(context).listFiles { f -> f.isFile && f.extension.equals(EXTENSION, true) && f.length() > 0 }
+    fun list(context: Context): List<Recording> {
+        val prefs = context.getSharedPreferences(DURATIONS_PREFS, Context.MODE_PRIVATE)
+        if (durations.isEmpty()) prefs.all.forEach { (k, v) -> (v as? Long)?.let { durations[k] = it } }
+        val result = dir(context).listFiles { f -> f.isFile && f.extension.equals(EXTENSION, true) && f.length() > 0 }
             .orEmpty()
             .sortedByDescending { it.lastModified() }
             .map { f ->
@@ -44,6 +50,13 @@ object Recordings {
                     sizeBytes = f.length(),
                 )
             }
+        // שומרים רק את הקבצים שעדיין קיימים - המפתחות של קבצים שנמחקו או שונו מתנקים
+        val live = result.map { "${it.file.path}@${it.modified}" }.toSet()
+        prefs.edit().clear().apply {
+            live.forEach { key -> durations[key]?.takeIf { it > 0 }?.let { putLong(key, it) } }
+        }.apply()
+        return result
+    }
 
     /** כשל בקריאה לא נשמר במטמון - ניסיון חוזר בקריאה הבאה במקום 0 לנצח. */
     fun durationOf(file: File): Long {

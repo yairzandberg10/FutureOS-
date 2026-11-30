@@ -4,6 +4,20 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Recovered audit work from the old checkout (2026-11-30)
+
+The old `FutureOS-master` folder held a September audit pass that was never committed. Most of it was since redone on `main` in another form (task reminders, recorder speed, tuner tunings, alarm service, widgets), so only what was still missing was carried over. Not compiled here (CI only) and not tested on the device.
+
+- **Messages:** reply and "mark as read" straight from the incoming-SMS notification (`NotificationActionReceiver`); the SIM an SMS arrived on is saved; chat sync after a push runs in WorkManager (`ChatSyncWorker`, retries, no 20 s FCM limit); `singleTop` so links don't stack screens.
+- **Tools:** sensors, microphone and location stop when the app leaves the foreground (`rememberIsResumed`); the tuner and noise meter kept the mic open in the background.
+- **Camera:** refuses to start a video with less than 200 MB free.
+- **Recorder:** recording durations are cached across launches.
+- **Keyboard:** `allowBackup="false"`.
+- **Shared:** `ScreenHeader` replaces the header duplicated in Clock and Tools; Dialer uses `ContactLookup`.
+- **Tests:** Room schemas exported (Notes, Tasks); new `SmsTargetTest`.
+- **CI:** Android Lint runs for every app and uploads its report (not failing the build yet).
+- **Hardware:** F22 Pro case STL files (`hardware/print/f22pro_*.stl`).
+
 ### Legal review fixes (2026-11-25)
 
 - **Navigation**: both maps (live navigation and the home preview) now always show "© OpenStreetMap · OpenFreeMap". The ODbL license requires visible attribution, and MapLibre's "i" button can't be pressed on a keypad device.

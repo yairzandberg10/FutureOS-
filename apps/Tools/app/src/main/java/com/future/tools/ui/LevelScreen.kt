@@ -44,7 +44,9 @@ private fun rememberTilt(): TiltState {
     var tilt by remember { mutableStateOf<Offset?>(null) }
     var hasSensor by remember { mutableStateOf(true) }
 
-    DisposableEffect(Unit) {
+    val resumed by rememberIsResumed()
+    DisposableEffect(resumed) {
+        if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         hasSensor = accelerometer != null

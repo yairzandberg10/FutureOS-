@@ -9,6 +9,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
 import androidx.core.content.ContextCompat
 
 /** מבקש הרשאת runtime בודדת (מיקרופון/מצלמה) ומחזיר האם היא מאושרת כרגע -
@@ -26,4 +28,25 @@ fun rememberRuntimePermission(permission: String): MutableState<Boolean> {
         if (!granted.value) launcher.launch(permission)
     }
     return granted
+}
+
+/**
+ * האם המסך בחזית (RESUMED). חיישנים, מיקרופון ומיקום נרשמים רק כשזה true -
+ * ה-composition נשאר חי כשהאפליקציה ברקע, וקודם המיקרופון של המכוון/מד הרעש
+ * והחיישנים המשיכו לעבוד (וסמל המיקרופון דלק) גם אחרי לחיצה על בית.
+ */
+@Composable
+fun rememberIsResumed(): State<Boolean> {
+    val owner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    val resumed = remember {
+        mutableStateOf(owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, _ ->
+            resumed.value = owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    return resumed
 }

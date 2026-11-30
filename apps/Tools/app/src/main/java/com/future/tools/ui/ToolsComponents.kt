@@ -65,30 +65,8 @@ fun ToolsIconButton(icon: ImageVector, contentDescription: String, theme: Future
  * "קפצה" בגודל בין מסך למסך באותה אפליקציה.
  */
 @Composable
-fun ToolsHeader(title: String, theme: FutureTheme, onBack: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
-    if (trailing == null) {
-        SharedScreenTopBar(title = title, textColor = theme.textColor, accentColor = theme.accentColor, onBack = onBack)
-    } else {
-        val type = rememberFutureType()
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FutureDimens.spacingLg, vertical = FutureDimens.spacingMd),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // אין כפתור חזור על המסך - מקש BACK הפיזי עושה את זה
-            if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
-            Text(
-                title,
-                color = theme.textColor,
-                fontSize = type.screenTitle,
-                fontWeight = FutureTypography.weightBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = true),
-            )
-            trailing.invoke()
-        }
-    }
-}
+fun ToolsHeader(title: String, theme: FutureTheme, onBack: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) =
+    com.future.sharednav.components.ScreenHeader(title, theme, onBack, trailing)
 
 /**
  * שורת כלי במסך הבית - שורת רשימה רגילה של הדיזיין סיסטם. קודם היא הייתה

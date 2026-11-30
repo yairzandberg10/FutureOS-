@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * ב-27.9 ולא נשמרה בגיט, והסכמה שלה לא ידועה - לכן המעבר ממנה בונה את הטבלה
  * מחדש ומעתיק רק את העמודות שקיימות, במקום להניח מבנה.
  */
-@Database(entities = [Task::class], version = 3, exportSchema = false)
+@Database(entities = [Task::class], version = 3, exportSchema = true)
 abstract class TaskDatabase : RoomDatabase() {
     abstract fun taskDao(): TaskDao
 

@@ -71,30 +71,8 @@ fun ToolsIconButton(
  * כשיש בצד השני תוכן חופשי. קודם הכותרת כאן הייתה 17sp.
  */
 @Composable
-fun ToolsHeader(title: String, theme: FutureTheme, onBack: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) {
-    if (trailing == null) {
-        SharedScreenTopBar(title = title, textColor = theme.textColor, accentColor = theme.accentColor, onBack = onBack)
-        return
-    }
-    val type = rememberFutureType()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = FutureDimens.spacingLg, vertical = FutureDimens.spacingMd),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // אין כפתור חזור על המסך - מקש BACK הפיזי עושה את זה
-        if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
-        Text(
-            title,
-            color = theme.textColor,
-            fontSize = type.screenTitle,
-            fontWeight = FutureTypography.weightBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = true),
-        )
-        trailing.invoke()
-    }
-}
+fun ToolsHeader(title: String, theme: FutureTheme, onBack: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null) =
+    com.future.sharednav.components.ScreenHeader(title, theme, onBack, trailing)
 
 /** שורת רשימה של הדיזיין סיסטם עם אווטאר-אייקון (קודם: 5.5% במנוחה, פוקוס 14% מהטקסט, עיגול בהדגשה). */
 @Composable

@@ -390,6 +390,9 @@ fun CameraScreen(theme: FutureTheme, onExit: () -> Unit) {
                 currentRecording = null
                 isRecording = false
                 sound.play(MediaActionSound.STOP_VIDEO_RECORDING)
+            } else if (android.os.Environment.getExternalStorageDirectory().usableSpace < MIN_FREE_FOR_VIDEO) {
+                // וידאו תופס כ-1MB לשנייה - בלי מקום ההקלטה נכשלה אחרי שניות בודדות
+                snackbar.show(tr("אין מספיק מקום פנוי לווידאו"))
             } else {
                 // ההקלטה לא מתחילה לפני תשובת המיקרופון: אחרת הווידאו הראשון נשמר בלי קול
                 if (!audioGranted.value && !audioAsked) {
@@ -1023,3 +1026,6 @@ private fun CaptureModeSegment(label: String, isSelected: Boolean, theme: Future
         Text(label, color = if (isSelected) FutureContrast.onColor(theme.accentColor) else Color.White, fontSize = FutureTypography.summary, fontWeight = FutureTypography.weightMedium)
     }
 }
+
+/** מקום פנוי מינימלי להתחלת הקלטת וידאו (200MB, כ-3 דקות). */
+private const val MIN_FREE_FOR_VIDEO = 200L * 1024 * 1024

@@ -62,6 +62,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.Messages"
             android:windowSoftInputMode="adjustResize">
@@ -84,6 +85,11 @@
                 <data android:scheme="mmsto" />
             </intent-filter>
         </activity>
+
+        <!-- תשובה / סמן כנקרא מתוך התראת הודעה נכנסת -->
+        <receiver
+            android:name=".receiver.NotificationActionReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".receiver.SmsDeliverReceiver"

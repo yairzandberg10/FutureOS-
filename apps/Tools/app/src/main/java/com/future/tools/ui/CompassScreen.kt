@@ -54,7 +54,9 @@ private fun rememberAltitudeState(): AltitudeState {
     var meters by remember { mutableStateOf<Float?>(null) }
     var hasSensor by remember { mutableStateOf(true) }
 
-    DisposableEffect(Unit) {
+    val resumed by rememberIsResumed()
+    DisposableEffect(resumed) {
+        if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
         val pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE)
         hasSensor = pressureSensor != null
@@ -92,7 +94,9 @@ private fun rememberCompassState(): CompassState {
     var azimuth by remember { mutableFloatStateOf(0f) }
     var hasSensors by remember { mutableStateOf(true) }
 
-    DisposableEffect(Unit) {
+    val resumed by rememberIsResumed()
+    DisposableEffect(resumed) {
+        if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         // F22 Pro חושף רק מגנטומטר לא-מכויל (UNCALI_MAG). במקרה כזה מחסרים את
@@ -200,8 +204,9 @@ private fun rememberLocationFix(enabled: Boolean): LocationFix? {
     val context = LocalContext.current
     var fix by remember { mutableStateOf<LocationFix?>(null) }
 
-    DisposableEffect(enabled) {
-        if (!enabled) return@DisposableEffect onDispose {}
+    val resumed by rememberIsResumed()
+    DisposableEffect(enabled, resumed) {
+        if (!enabled || !resumed) return@DisposableEffect onDispose {}
         val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
         fun publish(location: Location) {
             val field = GeomagneticField(
