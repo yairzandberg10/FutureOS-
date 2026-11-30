@@ -205,6 +205,14 @@ TOP_WINDOW = dict(x=15.5, w=11.0, h=4.4)
 SIM = dict(y=from_top(40.0), l=30.0, h=3.6)
 VOLUME = dict(y=from_top(43.0), l=21.0, h=3.2)
 REAR_CAM = dict(x=-1.5, y=from_top(25.3), w=10.7, l=21.2)
+# 30.11 (המשתמש): בגב שני חורים נפרדים, אחד למצלמה ואחד לפנס, ולא חלון מאורך אחד. שניהם בתוך
+# מעטפת החלון המקורי: המצלמה בקצה העליון שלה והפנס בתחתון. לאמת בקליבר: קוטרים ומרחק בין המרכזים.
+CAM_HOLE_D = REAR_CAM["w"]
+FLASH_HOLE_D = 6.5
+REAR_HOLES = (   # (שם, מרכז Y, קוטר)
+    ("rear_cam", REAR_CAM["y"] + (REAR_CAM["l"] - CAM_HOLE_D) / 2, CAM_HOLE_D),
+    ("rear_flash", REAR_CAM["y"] - (REAR_CAM["l"] - FLASH_HOLE_D) / 2, FLASH_HOLE_D),
+)
 
 # ---------------------------------------------------------------------
 # 4. נגזרות וגריד המקשים
@@ -581,22 +589,20 @@ def usb_chamfer():
 def build_back_housing():
     tub = rounded_body("back_housing")
     boolean(tub, [rr_prism("below_split", BODY_W + 10, BODY_L + 10, 1, -1, SPLIT_Z)], "INTERSECT")
-    # אי מצלמה: טבעת בולטת 0.6 מ"מ סביב העדשה, כמו ב-iPhone / Galaxy
-    isl_w, isl_l = REAR_CAM["w"] + CAM_RING * 2, REAR_CAM["l"] + CAM_RING * 2
-    island = loft_rings("cam_island", [rr_ring(isl_w, isl_l, isl_w / 2, 0.5),
-                                       rr_ring(isl_w, isl_l, isl_w / 2, -CAM_RAISE + 0.25),
-                                       rr_ring(isl_w - 0.5, isl_l - 0.5, isl_w / 2 - 0.25, -CAM_RAISE)],
-                        loc=(REAR_CAM["x"], REAR_CAM["y"], 0))
-    if CAM_RAISE > 0:   # A1 mini: הגב על המשטח, בלי בליטה
+    # טבעת בולטת 0.6 מ"מ סביב כל חור (מצלמה ופנס)
+    for name, cy, d in REAR_HOLES:
+        if CAM_RAISE <= 0:   # A1 mini: הגב על המשטח, בלי בליטה
+            break
+        od = d + CAM_RING * 2
+        island = loft_rings(f"{name}_ring", [rr_ring(od, od, od / 2, 0.5),
+                                             rr_ring(od, od, od / 2, -CAM_RAISE + 0.25),
+                                             rr_ring(od - 0.5, od - 0.5, od / 2 - 0.25, -CAM_RAISE)],
+                            loc=(REAR_CAM["x"], cy, 0))
         boolean(tub, [island], "UNION")
-    else:
-        bpy.data.objects.remove(island, do_unlink=True)
     cutters = port_cutters() + seam_vents(False) + [
         rr_prism("cavity", IN_W, IN_L, IN_R, BACK, SPLIT_Z + 1),
-        rr_prism("rear_cam", REAR_CAM["w"], REAR_CAM["l"], REAR_CAM["w"] / 2, -2, BACK + 1,
-                 loc=(REAR_CAM["x"], REAR_CAM["y"], 0)),
         mirrored_text_cutter(LOGO["text"], LOGO["size"], LOGO["depth"], (0, from_top(LOGO["from_top"]), 0)),
-    ]
+    ] + [rr_prism(name, d, d, d / 2, -2, BACK + 1, loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
     boolean(tub, cutters, "DIFFERENCE")
     adds = [rr_prism(f"bat_rib{i}", BATTERY_RIBS["l"], BATTERY_RIBS["w"], BATTERY_RIBS["w"] / 2, BACK - 0.01,
                      BACK + BATTERY_RIBS["h"], loc=(0, by, 0)) for i, by in enumerate(BATTERY_RIBS["y"])]
@@ -1053,8 +1059,8 @@ def build_internals_preview():
     lens = rr_prism("selfie_lens", SELFIE["d"], SELFIE["d"], SELFIE["d"] / 2, SPLIT_Z - 1.6, SPLIT_Z - 0.3,
                     loc=(selfie_x, selfie_y, 0))
     glass = rr_prism("selfie_glass", 2.4, 2.4, 1.2, SPLIT_Z - 0.3, SPLIT_Z - 0.25, loc=(selfie_x, selfie_y, 0))
-    cam_lens = rr_prism("rear_lens", REAR_CAM["w"] - 1, REAR_CAM["l"] - 1, (REAR_CAM["w"] - 1) / 2, BACK + 0.2, BACK + 0.6,
-                        loc=(REAR_CAM["x"], REAR_CAM["y"], 0))
+    cam_lens, flash_led = [rr_prism(f"{name}_lens", d - 1, d - 1, (d - 1) / 2, BACK + 0.2, BACK + 0.6,
+                                    loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
     k = next(k for k in KEYS if k[6] == "open")
     module = rr_prism("selfie_module", k[3] + 2.5, k[4] + 2.5, (k[4] + 2.5) / 2, SPLIT_Z - 1.8, SPLIT_Z - 0.7,
                       loc=(k[1], k[2], 0))
@@ -1071,8 +1077,8 @@ def build_internals_preview():
                             loc=(tx0 + 8.3, SIM["y"] + s * 6.4, 0)) for i, s in ((0, -1), (1, 1))], "DIFFERENCE")
     chips = [rr_prism(f"sim_chip{i}", 12.0, 8.5, 1.1, PORT_Z + 0.3, PORT_Z + 0.5,
                       loc=(tx0 + 8.3, SIM["y"] + s * 6.4, 0)) for i, s in ((0, -1), (1, 1))]
-    return dict(panel=panel, lit=lit, lens=lens, glass=glass, rear=cam_lens, module=module, backlight=backlight,
-                sim_tray=tray, sim_chip0=chips[0], sim_chip1=chips[1])
+    return dict(panel=panel, lit=lit, lens=lens, glass=glass, rear=cam_lens, flash=flash_led, module=module,
+                backlight=backlight, sim_tray=tray, sim_chip0=chips[0], sim_chip1=chips[1])
 
 
 # =====================================================================
@@ -1313,11 +1319,10 @@ def render_views(back, front, keys, preview, plate):
     m_floor = pmat("floor", (0.62, 0.62, 0.63), 0.6)
 
     set_mats_by_normal(back, m_back, m_frame, flat_sign=-1)
-    isl_w, isl_l = REAR_CAM["w"] + CAM_RING * 2 + 0.2, REAR_CAM["l"] + CAM_RING * 2 + 0.2
     for poly in back.data.polygons:
         c = poly.center
-        dx, dy = abs(c.x - REAR_CAM["x"]), abs(c.y - REAR_CAM["y"])
-        if c.z < 0.05 and dx < isl_w / 2 and dy < isl_l / 2:
+        if c.z < 0.05 and any(math.hypot(c.x - REAR_CAM["x"], c.y - cy) < d / 2 + CAM_RING + 0.1
+                              for _, cy, d in REAR_HOLES):
             poly.material_index = 1
     set_mats_by_normal(front, m_front, m_frame, flat_sign=+1)
     for k in keys:
@@ -1332,6 +1337,7 @@ def render_views(back, front, keys, preview, plate):
     set_mat(preview["lens"], m_lens)
     set_mat(preview["glass"], m_lens)
     set_mat(preview["rear"], m_lens)
+    set_mat(preview["flash"], pmat("flash_led", (0.85, 0.62, 0.22), 0.25))
     set_mat(preview["module"], m_dark)
     set_mat(preview["retainer"], m_back)
     set_mat(preview["backlight"], m_backlight)
