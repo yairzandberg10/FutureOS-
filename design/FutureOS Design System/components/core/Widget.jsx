@@ -1,7 +1,7 @@
 import React from "react";
 import { FosIcon } from "./FosIcon.jsx";
 
-/* Home-screen widget template (FutureContentWidget, 2x1 cells): #1C1C1E at 90% with a 0.5dp 15%
+/* Home-screen widget template (FutureContentWidget, 2x1 cells): glass, #2C2C2E at 65%, with a 0.5dp 20%
    white hairline, 22dp radius, 16dp / 10dp padding. Row: 18dp app icon, 6dp, 12sp title at 60%
    white. Value 20sp bold white (28sp in the clock variant, a live clock; 2dp tighter above it).
    Subtitle 13sp at 60%, two lines max. The icon is the app's own launcher icon, drawn as is and
@@ -18,7 +18,7 @@ export function Widget({ icon = "widgets", title, value, subtitle, variant = "de
         padding: "var(--fos-space-4) var(--fos-space-7)",
         borderRadius: "var(--fos-radius-main)",
         background: "var(--fos-widget-bg)",
-        border: "var(--fos-border-headsup) solid var(--fos-hairline-dark)",
+        border: "var(--fos-border-headsup) solid var(--fos-widget-hairline)",
         color: "var(--fos-shell-ink)",
         ...style
       }}

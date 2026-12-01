@@ -374,6 +374,13 @@ fun ItemPanel(
                                 val info = android.appwidget.AppWidgetManager.getInstance(ctx).getAppWidgetInfo(item.widgetId)
                                 appWidgetHost.createView(ctx, item.widgetId, info).apply {
                                     setPadding(0, 0, 0, 0)
+                                    // אין מגע: הלאנצ'ר מנווט בין הפריטים בעצמו ו-OK מפעיל את
+                                    // הווידג'ט (WidgetViews.activate). בלי החסימה, כפתור או
+                                    // רשימה בתוך ה-RemoteViews לקחו את הפוקוס כשהווידג'ט נטען,
+                                    // והחצים נבלעו בתוכו - הפוקוס "נתקע" ולא זז לאף כיוון.
+                                    isFocusable = false
+                                    isFocusableInTouchMode = false
+                                    descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                                     WidgetViews.register(item.widgetId, this)
                                 }
                             },

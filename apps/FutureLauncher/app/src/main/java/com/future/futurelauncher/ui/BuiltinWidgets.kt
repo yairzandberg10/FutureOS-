@@ -67,8 +67,8 @@ import com.future.sharednav.theme.FutureContrast
 import com.future.sharednav.theme.FutureShapes
 import com.future.sharednav.theme.FutureTheme
 import com.future.sharednav.theme.FutureTypography
-import com.future.sharednav.theme.headsUpBorderColor
-import com.future.sharednav.theme.headsUpSurfaceColor
+import com.future.sharednav.theme.widgetBorderColor
+import com.future.sharednav.theme.widgetSurfaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -230,8 +230,8 @@ fun BuiltinWidgetContent(kind: BuiltinWidget, spanX: Int, spanY: Int, theme: Fut
         modifier = Modifier
             .fillMaxSize()
             .clip(FutureShapes.xl)
-            .background(theme.headsUpSurfaceColor)
-            .border(0.5.dp, theme.headsUpBorderColor, FutureShapes.xl)
+            .background(theme.widgetSurfaceColor)
+            .border(0.5.dp, theme.widgetBorderColor, FutureShapes.xl)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         val box = WidgetBox(maxWidth, maxHeight)

@@ -389,6 +389,27 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/**
+ * לאן הפוקוס נוחת כשהוא מגיע למשבצת [i]. משבצת שווידג'ט רחב/גבוה "תופס"
+ * (Empty עם isOccupiedBy) לא מצוירת בכלל (FixedLauncherGrid מדלג עליה), אז
+ * פוקוס שנשאר עליה הוא פוקוס על כלום - במקומה נוחתים על הווידג'ט עצמו.
+ * null = משבצת תפוסה של ווידג'ט שכבר לא קיים: אין עליה מה למקד.
+ */
+private fun focusTarget(items: List<LauncherItem>, i: Int): Int? {
+    val cell = items.getOrNull(i) ?: return null
+    val owner = (cell as? LauncherItem.Empty)?.isOccupiedBy ?: return i
+    return items.indexOfFirst { it is LauncherItem.Widget && it.id == owner }.takeIf { it >= 0 }
+}
+
+/** מתקן מיקום פוקוס שיצא מהטווח או נפל על משבצת נסתרת (אחרי מעבר עמוד, הוספת ווידג'ט וכו'). */
+private fun normalizeFocus(items: List<LauncherItem>, index: Int): Int {
+    if (items.isEmpty()) return 0
+    val clamped = index.coerceIn(0, items.size - 1)
+    return focusTarget(items, clamped)
+        ?: items.indices.firstOrNull { focusTarget(items, it) == it }
+        ?: 0
+}
+
 @Composable
 fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
     val context = LocalContext.current
@@ -433,6 +454,22 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
         viewModel.dialogState == LauncherDialog.Widgets ||
         viewModel.dialogState is LauncherDialog.AppList
     LaunchedEffect(overlayOpen) { if (!overlayOpen) runCatching { focusRequester.requestFocus() } }
+    // מעבר עמוד או הוספת ווידג'ט יכולים להשאיר את הפוקוס על משבצת שלא מצוירת
+    // (תפוסה ע"י ווידג'ט) - ואז אין סמן בכלל. מתקנים מיד, לא רק בלחיצה הבאה.
+    LaunchedEffect(currentPage, currentItems) {
+        val fixed = normalizeFocus(currentItems, viewModel.focusedIndex)
+        if (fixed != viewModel.focusedIndex) viewModel.focusedIndex = fixed
+    }
+    // כל המקשים של מסך הבית נקלטים ב-Box אחד. אם הפוקוס בורח ממנו - בעיקר לתוך
+    // ה-View של ווידג'ט אפליקציה (AppWidgetHostView) שמבקש פוקוס כשהוא נטען -
+    // החצים הולכים לווידג'ט ושום דבר לא זז, מאף כיוון. מחזירים אותו מיד.
+    var homeHasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(homeHasFocus, overlayOpen, viewModel.dialogState) {
+        if (!homeHasFocus && !overlayOpen && viewModel.dialogState == LauncherDialog.None) {
+            delay(50)
+            runCatching { focusRequester.requestFocus() }
+        }
+    }
     // המאזין למטה נרשם פעם אחת (Unit) - בלי State עדכני הוא ראה overlayOpen=false לתמיד (FL-05)
     val overlayOpenNow by rememberUpdatedState(overlayOpen)
 
@@ -514,9 +551,11 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
+            .onFocusChanged { homeHasFocus = it.isFocused }
             .focusable().bringIntoViewOnFocus()
             .onKeyEvent { keyEvent ->
-                val index = viewModel.focusedIndex
+                val index = normalizeFocus(currentItems, viewModel.focusedIndex)
+                if (index != viewModel.focusedIndex) viewModel.focusedIndex = index
                 if (overlayOpen) {
                     // המסך המלא מנווט בעצמו; כאן רק BACK סוגר אותו.
                     if (keyEvent.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_BACK) {
@@ -614,6 +653,19 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
 
                 if (keyEvent.type == KeyEventType.KeyDown) {
                     if (viewModel.isEditMode) {
+                        // באדיט מוד הפוקוס חייב לשבת על אחד מפקדי המסגרת. אם אף דגל לא
+                        // דלוק (למשל אחרי שחלון נסגר), חץ כלשהו מחזיר אותו לפס התחתון -
+                        // אחרת כל ענפי החצים למטה לא עושים כלום והפוקוס "נעלם".
+                        val dpad = keyEvent.nativeKeyEvent.keyCode in intArrayOf(
+                            AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN,
+                            AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
+                        )
+                        if (dpad && !viewModel.isTopBarFocused && !viewModel.isLeftPlusFocused &&
+                            !viewModel.isRightPlusFocused && !viewModel.isEditModeBottomBarFocused) {
+                            viewModel.isEditModeBottomBarFocused = true
+                            viewModel.editModeSelectedIndex = 0
+                            return@onKeyEvent true
+                        }
                         when (keyEvent.nativeKeyEvent.keyCode) {
                             AndroidKeyEvent.KEYCODE_BACK -> {
                                 // חייב לאפס בדיוק כמו יציאה מאדיט מוד בלחיצה כפולה (למטה) -
@@ -673,18 +725,22 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                                 }
                                 return@onKeyEvent true
                             }
+                            // המסך RTL: isLeftPlusFocused הוא ה-"+" הראשון בשורה, ולכן הוא
+                            // מוצג בצד *ימין* (ומוסיף עמוד לפני הנוכחי), ו-isRightPlusFocused
+                            // מוצג בצד שמאל. קודם החצים טופלו כאילו השמות הם הצד במסך:
+                            // ← מה-"+" הימני קפץ לעמוד הבא במקום ל-"+" שמשמאל, ו-← מה-"+"
+                            // השמאלי קפץ ימינה - הפוקוס נראה "תקוע" או זז הפוך.
                             AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
                                 when {
                                     viewModel.isTopBarFocused -> viewModel.topBarSelectedIndex = 1
-                                    // מה-"+" השמאלי, ← ממשיך לעמוד הבא (כמו מהעמודה הקיצונית
-                                    // ברשת). קודם החצים רק החליפו בין שני ה-"+", ובמצב עריכה
-                                    // לא היה מעבר בין עמודים בכלל.
+                                    // "+" ימני -> ה-"+" השמאלי
                                     viewModel.isLeftPlusFocused -> {
-                                        if (currentPage < pages.size - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
+                                        viewModel.isLeftPlusFocused = false
+                                        viewModel.isRightPlusFocused = true
                                     }
+                                    // "+" שמאלי (הקצה) -> העמוד הבא, כמו מהעמודה הקיצונית ברשת
                                     viewModel.isRightPlusFocused -> {
-                                        viewModel.isRightPlusFocused = false
-                                        viewModel.isLeftPlusFocused = true
+                                        if (currentPage < pages.size - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1) }
                                     }
                                     viewModel.isEditModeBottomBarFocused ->
                                         viewModel.editModeSelectedIndex = (viewModel.editModeSelectedIndex + 1).coerceAtMost(3)
@@ -694,13 +750,14 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                             AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
                                 when {
                                     viewModel.isTopBarFocused -> viewModel.topBarSelectedIndex = 0
-                                    // מה-"+" הימני, → חוזר לעמוד הקודם.
-                                    viewModel.isRightPlusFocused -> {
+                                    // "+" ימני (הקצה) -> העמוד הקודם
+                                    viewModel.isLeftPlusFocused -> {
                                         if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1) }
                                     }
-                                    viewModel.isLeftPlusFocused -> {
-                                        viewModel.isLeftPlusFocused = false
-                                        viewModel.isRightPlusFocused = true
+                                    // "+" שמאלי -> ה-"+" הימני
+                                    viewModel.isRightPlusFocused -> {
+                                        viewModel.isRightPlusFocused = false
+                                        viewModel.isLeftPlusFocused = true
                                     }
                                     viewModel.isEditModeBottomBarFocused ->
                                         viewModel.editModeSelectedIndex = (viewModel.editModeSelectedIndex - 1).coerceAtLeast(0)
@@ -744,31 +801,17 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                             } else if (viewModel.isReorderMode) {
                                 if (index + 4 < currentItems.size) viewModel.swapItems(currentPage, index, index + 4)
                             } else {
-                                val item = currentItems.getOrNull(index)
-                                val skip = if (item is LauncherItem.Widget) item.spanY else 1
-                                var nextIndex = index + skip * 4
-                                while (nextIndex < currentItems.size) {
-                                    val nextItem = currentItems[nextIndex]
-                                    if (nextItem is LauncherItem.Empty && nextItem.isOccupiedBy != null) nextIndex += 4
-                                    else break
-                                }
-                                if (nextIndex < currentItems.size) {
-                                    viewModel.focusedIndex = nextIndex
-                                } else if (viewModel.isEditMode) {
-                                    // At bottom row in edit mode, go to Top Bar
-                                    viewModel.isTopBarFocused = true
-                                    viewModel.topBarSelectedIndex = if (index % 4 < 2) 0 else 1
-                                } else if (prefs.wrapNavigation) {
-                                    // At bottom row in regular mode, wrap to top row
-                                    val column = index % 4
-                                    var wrapIndex = column
-                                    while (wrapIndex < index) {
-                                        val wrapItem = currentItems.getOrNull(wrapIndex)
-                                        if (wrapItem is LauncherItem.Empty && wrapItem.isOccupiedBy != null) wrapIndex += 4
-                                        else break
-                                    }
-                                    if (wrapIndex in currentItems.indices && wrapIndex < index) viewModel.focusedIndex = wrapIndex
-                                }
+                                // יורדים מתחת לכל הגובה של הפריט (ווידג'ט 2x2 - שתי שורות),
+                                // ומשבצת שווידג'ט תופס מביאה את הפוקוס אל הווידג'ט עצמו.
+                                // קודם משבצות תפוסות דולגו, אז הווידג'ט עצמו לא היה בר-השגה.
+                                val column = index % 4
+                                val spanY = (currentItems.getOrNull(index) as? LauncherItem.Widget)?.spanY ?: 1
+                                val rows = (currentItems.size + 3) / 4
+                                val below = (index / 4 + spanY until rows).map { it * 4 + column }
+                                val wrapped = if (prefs.wrapNavigation) (0 until index / 4).map { it * 4 + column } else emptyList()
+                                (below + wrapped).firstNotNullOfOrNull { cell ->
+                                    focusTarget(currentItems, cell)?.takeIf { it != index }
+                                }?.let { viewModel.focusedIndex = it }
                             }
                             return@onKeyEvent true
                         }
@@ -776,29 +819,18 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                             if (viewModel.isReorderMode) {
                                 if (index - 4 >= 0) viewModel.swapItems(currentPage, index, index - 4)
                             } else if (currentItems.isNotEmpty()) {
-                                var nextIndex = index - 4
-                                while (nextIndex >= 0) {
-                                    val nextItem = currentItems[nextIndex]
-                                    if (nextItem is LauncherItem.Empty && nextItem.isOccupiedBy != null) nextIndex -= 4
-                                    else break
-                                }
-                                if (nextIndex >= 0) {
-                                    viewModel.focusedIndex = nextIndex
-                                } else if (viewModel.isEditMode) {
-                                    // At top row in edit mode, go to Top Bar
-                                    viewModel.isTopBarFocused = true
-                                    viewModel.topBarSelectedIndex = if (index % 4 < 2) 0 else 1
-                                } else if (prefs.wrapNavigation) {
-                                    // At top row in regular mode, wrap to bottom row
-                                    val column = index % 4
-                                    var wrapIndex = ((currentItems.size - 1) / 4) * 4 + column
-                                    while (wrapIndex > index) {
-                                        val wrapItem = currentItems.getOrNull(wrapIndex)
-                                        if (wrapItem == null || (wrapItem is LauncherItem.Empty && wrapItem.isOccupiedBy != null)) wrapIndex -= 4
-                                        else break
-                                    }
-                                    if (wrapIndex in currentItems.indices && wrapIndex > index) viewModel.focusedIndex = wrapIndex
-                                }
+                                // משבצת תפוסה מעל = הווידג'ט שתופס אותה (גם אם העוגן שלו
+                                // בשורה גבוהה יותר). בקצה - עטיפה לשורה התחתונה.
+                                val column = index % 4
+                                val rows = (currentItems.size + 3) / 4
+                                val spanY = (currentItems.getOrNull(index) as? LauncherItem.Widget)?.spanY ?: 1
+                                val above = (index / 4 - 1 downTo 0).map { it * 4 + column }
+                                val wrapped = if (prefs.wrapNavigation) {
+                                    (rows - 1 downTo index / 4 + spanY).map { it * 4 + column }
+                                } else emptyList()
+                                (above + wrapped).firstNotNullOfOrNull { cell ->
+                                    focusTarget(currentItems, cell)?.takeIf { it != index }
+                                }?.let { viewModel.focusedIndex = it }
                             }
                             return@onKeyEvent true
                         }
@@ -824,19 +856,16 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                                     viewModel.swapItems(currentPage, index, index + 1)
                                 }
                             } else {
-                                if (index % 4 == 3) {
-                                    if (currentPage < pages.size - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
-                                } else if (index + 1 < currentItems.size) {
-                                    val item = currentItems.getOrNull(index)
-                                    val skip = if (item is LauncherItem.Widget) item.spanX else 1
-                                    var nextIndex = index + skip
-                                    while (nextIndex < currentItems.size && nextIndex % 4 != 0) {
-                                        val nextItem = currentItems[nextIndex]
-                                        if (nextItem is LauncherItem.Empty && nextItem.isOccupiedBy != null) nextIndex++
-                                        else break
-                                    }
-                                    if (nextIndex < currentItems.size) viewModel.focusedIndex = nextIndex
+                                // RTL: ← מתקדם בשורה (index+1). מווידג'ט רחב ממשיכים מהקצה
+                                // השמאלי שלו. קודם הרוחב לא נבדק מול קצה השורה, וחץ מווידג'ט
+                                // ברוחב המסך קפץ לשורה הבאה במקום לעבור עמוד.
+                                val spanX = (currentItems.getOrNull(index) as? LauncherItem.Widget)?.spanX ?: 1
+                                val row = index / 4
+                                val next = (index % 4 + spanX..3).map { row * 4 + it }.firstNotNullOfOrNull { cell ->
+                                    focusTarget(currentItems, cell)?.takeIf { it != index }
                                 }
+                                if (next != null) viewModel.focusedIndex = next
+                                else if (currentPage < pages.size - 1) scope.launch { pagerState.animateScrollToPage(currentPage + 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
                             }
                             return@onKeyEvent true
                         }
@@ -862,17 +891,13 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                                     viewModel.swapItems(currentPage, index, index - 1)
                                 }
                             } else {
-                                if (index % 4 == 0) {
-                                    if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
-                                } else if (index > 0) {
-                                    var nextIndex = index - 1
-                                    while (nextIndex >= 0 && nextIndex % 4 != 3) {
-                                        val nextItem = currentItems[nextIndex]
-                                        if (nextItem is LauncherItem.Empty && nextItem.isOccupiedBy != null) nextIndex--
-                                        else break
-                                    }
-                                    if (nextIndex >= 0) viewModel.focusedIndex = nextIndex
+                                // RTL: → חוזר בשורה (index-1); משבצת תפוסה = הווידג'ט שתופס אותה.
+                                val row = index / 4
+                                val next = (index % 4 - 1 downTo 0).map { row * 4 + it }.firstNotNullOfOrNull { cell ->
+                                    focusTarget(currentItems, cell)?.takeIf { it != index }
                                 }
+                                if (next != null) viewModel.focusedIndex = next
+                                else if (currentPage > 0) scope.launch { pagerState.animateScrollToPage(currentPage - 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
                             }
                             return@onKeyEvent true
                         }

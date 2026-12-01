@@ -2520,7 +2520,7 @@ function Widget({ icon = "widgets", title, value, subtitle, variant = "default",
           padding: "var(--fos-space-4) var(--fos-space-7)",
           borderRadius: "var(--fos-radius-main)",
           background: "var(--fos-widget-bg)",
-          border: "var(--fos-border-headsup) solid var(--fos-hairline-dark)",
+          border: "var(--fos-border-headsup) solid var(--fos-widget-hairline)",
           color: "var(--fos-shell-ink)",
           ...style
         }

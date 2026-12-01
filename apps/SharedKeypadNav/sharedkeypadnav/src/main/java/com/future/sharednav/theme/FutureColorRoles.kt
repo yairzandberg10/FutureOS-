@@ -146,6 +146,19 @@ val FutureTheme.headsUpSurfaceColor: Color
 val FutureTheme.headsUpBorderColor: Color
     get() = Color.White.copy(alpha = 0.15f)
 
+/**
+ * רקע ווידג'ט במסך הבית (--fos-widget-bg): זכוכית - #2C2C2E ב-65%. הטפט נראה
+ * דרכו, אבל הטקסט הלבן נשאר קריא (בערך 4.4:1) גם על טפט לבן. קבוע בשני
+ * המצבים, כי הווידג'ט יושב על טפט שהמשתמש בחר ולא על משטח של אפליקציה.
+ * זהה ל-future_widget_background.xml של ווידג'טי האפליקציות.
+ */
+val FutureTheme.widgetSurfaceColor: Color
+    get() = Color(0xFF2C2C2E).copy(alpha = 0.65f)
+
+/** קו השיער סביב הווידג'ט - 20% לבן, שהזכוכית תיראה כמשטח ולא ככתם. */
+val FutureTheme.widgetBorderColor: Color
+    get() = Color.White.copy(alpha = 0.20f)
+
 /** מסילת מתג כבוי - קבועה, לא נגזרת מהטקסט. */
 val FutureTheme.switchTrackOffColor: Color
     get() = Color(0xFFC8C8CC)

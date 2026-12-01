@@ -152,8 +152,8 @@ no shadow at all* · 4 dialog — surface plus a 60% black scrim over the screen
 5 heads-up notification — `#1C1C1E` at 90% with a 0.5dp 15% white hairline, floating over
 everything and **always dark even in light mode**.
 
-The **home-screen widget** borrows the heads-up surface: `#1C1C1E` at 90% (`--fos-widget-bg`),
-22dp radius, a 0.5dp 15% white hairline; a 12sp title at 60%, a 20sp bold value (28sp for the
+The **home-screen widget** is translucent glass: the raised-glass tone `#2C2C2E` at 65% (`--fos-widget-bg`),
+22dp radius, a 0.5dp 20% white hairline (`--fos-widget-hairline`); a 12sp title at 60%, a 20sp bold value (28sp for the
 clock) and a 13sp subtitle. It sits on the user's wallpaper, so it is always dark and its ink is
 always white (`--fos-shell-ink`). See the `Widget` component.
 

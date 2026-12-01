@@ -57,7 +57,8 @@
   /* --- home-screen widget (FutureContentWidget, future_widget_background.xml) ---
      The widget sits on the user's wallpaper, so it is theme-independent (same in light
      and dark) and its ink is always white. App screens never use these. */
-  --fos-widget-bg: #E61C1C1E;       /* #1C1C1E at 90% */
+  --fos-widget-bg: #A62C2C2E;       /* glass: #2C2C2E at 65% */
+  --fos-widget-hairline: #FFFFFF33; /* 0.5dp widget rim: white at 20% */
   --fos-hairline-dark: #FFFFFF26;   /* 0.5dp hairline: white at 15% */
   --fos-shell-ink: #FFFFFF;         /* value text and app icon */
   --fos-shell-ink-60: #FFFFFF99;    /* title and subtitle */
