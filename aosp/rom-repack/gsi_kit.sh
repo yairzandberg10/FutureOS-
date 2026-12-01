@@ -91,6 +91,7 @@ echo "== current defaults on the phone (replayed by install_apps.bat after the w
 sed 's/^/   /' "$KIT/defaults.txt"
 
 cp "$HERE"/kit-gsi/*.bat "$HERE"/kit-gsi/*.ps1 "$KIT/"
+for f in "$KIT"/*.bat "$KIT"/*.ps1; do sed -i 's/\r$//; s/$/\r/' "$f"; done   # cmd goto/labels break on LF-only files
 # restore_stock.bat flashes straight from ..\backup\images (no 3GB copy); it must be complete
 for p in system_a product_a vendor_a; do grep -q " $p.img\$" "$ROM/backup/images/SHA256SUMS" 2>/dev/null \
   || { echo "backup/images/$p.img missing from SHA256SUMS - no way back, refusing"; exit 1; }; done
