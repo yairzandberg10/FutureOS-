@@ -38,6 +38,16 @@ jobs:
       - name: Run security/security-check.py
         run: python3 security/security-check.py
 
+  aosp-tree:
+    name: AOSP tree check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # ר' aosp/tree/README.md: מרכיב את עץ ה-device/vendor לתיקייה זמנית ובודק אותו
+      # (XML תקין, אין משאב שמוגדר פעמיים בערכים שונים, apps.tsv תואם ל-apps/). בלי בנייה של אנדרואיד.
+      - name: Assemble and check aosp/tree
+        run: bash aosp/tree/assemble.sh --check
+
   discover-apps:
     name: Discover apps
     runs-on: ubuntu-latest

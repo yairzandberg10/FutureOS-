@@ -13,8 +13,9 @@
     <integer name="config_defaultNightDisplayCustomEndTime">360</integer>
 
     <!-- 639 בהירות אוטומטית. רק אם יש חיישן אור (לאמת: dumpsys sensorservice).
-         N רמות lux ו-N+1 ערכי רקע. לכייל על המכשיר. -->
-    <bool name="config_automatic_brightness_available">true</bool>
+         N רמות lux ו-N+1 ערכי רקע. לכייל על המכשיר.
+         כבוי עד הכיול (יש חיישן אור לפי hardware/HARDWARE_SPEC.md, אבל העקומה למטה לא נמדדה). להפעיל רק אחרי כיול. -->
+    <bool name="config_automatic_brightness_available">false</bool>
     <integer-array name="config_autoBrightnessLevels">
         <item>12</item>
         <item>30</item>

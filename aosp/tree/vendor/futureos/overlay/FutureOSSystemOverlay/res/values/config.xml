@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FutureOS system roles (aosp-port-plan 3b, 3c, 3e). Resource names per AOSP 12
+     frameworks/base/core/res/res/values/config.xml; check with security-privacy/tools/check-overlay-names.sh. -->
+<resources>
+    <!-- 3b: SystemServer starts this service instead of com.android.systemui/.SystemUIService. -->
+    <string name="config_systemUIServiceComponent" translatable="false">com.future.systemui/.SystemUIService</string>
+
+    <!-- KNOWN GAP: FutureSystemUI has no KeyguardService yet, so config_keyguardComponent keeps
+         pointing at com.android.systemui, which is removed. Until FutureSystemUI implements
+         IKeyguardService the framework runs with no keyguard (the lock screen of FutureUI only). -->
+
+    <!-- 3e: default dialer and SMS roles, no picker on first boot. -->
+    <string name="config_defaultDialer" translatable="false">com.future.dialer</string>
+    <string name="config_defaultSms" translatable="false">com.future.messages</string>
+</resources>

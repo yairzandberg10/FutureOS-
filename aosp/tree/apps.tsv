@@ -1,0 +1,39 @@
+# FutureOS apps baked into the AOSP/LineageOS 19.1 build. One row per app under apps/.
+# dir	module	package	cert	overrides
+#   cert: platform = re-signed with the platform key (needs signature-level system permissions)
+#         default  = PRODUCT_DEFAULT_DEV_CERTIFICATE (releasekey after sign_target_files_apks)
+#   overrides: LineageOS 19.1 module names this app replaces (comma separated, - for none).
+#              Names are from memory of the 19.1 tree: verify with `m nothing` + grep before M1.
+# Every app is privileged (/system_ext/priv-app), the same as rom-repack puts them in priv-app.
+# Not listed on purpose: SharedKeypadNav (library), SystemUI (com.android.sistemui, the old
+# FutureUI copy; FutureSystemUI is the real SystemUI).
+Assistant	FutureOSAssistant	com.future.assistant	default	-
+Bluetooth	FutureOSBluetooth	com.future.bluetooth	default	-
+Calculator	FutureOSCalculator	com.future.calculator	default	ExactCalculator
+Calendar	FutureOSCalendar	com.future.calendar	default	Etar
+Camera	FutureOSCamera	com.future.camera	default	Aperture,Camera2
+Clock	FutureOSClock	com.future.clock	default	DeskClock
+Contact	FutureOSContact	com.future.contact	default	Contacts
+Dialer	FutureOSDialer	com.future.dialer	platform	Dialer
+Files	FutureOSFiles	com.future.files	default	-
+Fitness	FutureOSFitness	com.future.fitness	default	-
+Flashlight	FutureOSFlashlight	com.future.flashlight	default	-
+FutureLauncher	FutureOSLauncher	com.future.futurelauncher	platform	Launcher3QuickStep,Trebuchet,TrebuchetQuickStep
+FutureSystemUI	FutureOSSystemUI	com.future.systemui	platform	SystemUI
+FutureUI	FutureOSFutureUI	com.future.futureui	platform	-
+Gallery	FutureOSGallery	com.future.gallery	default	Gallery2
+Guide	FutureOSGuide	com.future.guide	default	-
+Keyboard	FutureOSKeyboard	com.future.keyboard	default	LatinIME
+Messages	FutureOSMessages	com.future.messages	platform	messaging
+Music	FutureOSMusic	com.future.music	default	Eleven
+Navigation	FutureOSNavigation	com.future.navigation	default	-
+Notes	FutureOSNotes	com.future.notes	default	-
+Recorder	FutureOSRecorder	com.future.recorder	default	Recorder
+Remote	FutureOSRemote	com.future.remote	default	-
+Settings	FutureOSSettings	com.future.settings	platform	-
+Sfarim	FutureOSSfarim	com.future.sfarim	default	-
+Tasks	FutureOSTasks	com.future.tasks	default	-
+Terminal	FutureOSTerminal	com.future.terminal	default	-
+Tools	FutureOSTools	com.future.tools	default	-
+Translate	FutureOSTranslate	com.future.translate	default	-
+Wallpapers	FutureOSWallpapers	com.future.wallpapers	default	-

@@ -1,0 +1,9 @@
+// Static RRO over framework-res: FutureSystemUI replaces SystemUI, and the FutureOS
+// dialer/SMS apps are the default roles. Included from config/futureos.mk.
+runtime_resource_overlay {
+    name: "FutureOSSystemOverlay",
+    resource_dirs: ["res"],
+    certificate: "platform",
+    sdk_version: "current",
+    product_specific: true,
+}

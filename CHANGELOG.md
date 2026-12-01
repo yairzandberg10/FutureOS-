@@ -4,6 +4,16 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### AOSP: one device/vendor tree for LineageOS 19.1 (2026-12-01)
+
+The four AOSP workstreams (platform-core, security-privacy, ui-a11y-l10n, updates-dev-docs) had overlays but no device tree, so there was nothing to `lunch`. `aosp/tree/` joins them into one tree. Not built (there is no AOSP checkout and this PC can't build one) and not tested on the device.
+
+- **Device tree** `device/qin/f22pro`: `lineage_f22pro` product, `BoardConfig.mk` (MT6768, prebuilt kernel, A/B + Virtual A/B, stock vendor as a prebuilt image). Values not yet measured are marked `TODO(M0)`.
+- **`vendor/futureos`**: one entry point `futureos.mk`. Every app is a priv-app generated from `apps.tsv`, six of them platform-signed, replacing Lineage apps through `overrides`. The `FutureOSSystemOverlay` RRO makes FutureSystemUI the SystemUI and sets the default dialer and SMS app.
+- **`assemble.sh`** copies everything into a Lineage checkout and fails if one file comes from two sources. **`tree.py check`** fails on bad XML, on a resource set twice with different values, and on `apps/` drifting from `apps.tsv`. CI runs it as the "AOSP tree check" job.
+- **Fixed conflict:** automatic brightness was `false` in platform-core and `true` in ui-a11y-l10n. It is now set only in ui-a11y-l10n and stays off until the light sensor is calibrated.
+- **Known gaps** (in `aosp/tree/README.md`): FutureSystemUI has no KeyguardService; files that platform-core copies to vendor don't reach a prebuilt vendor image.
+
 ### Recovered audit work from the old checkout (2026-11-30)
 
 The old `FutureOS-master` folder held a September audit pass that was never committed. Most of it was since redone on `main` in another form (task reminders, recorder speed, tuner tunings, alarm service, widgets), so only what was still missing was carried over. Not compiled here (CI only) and not tested on the device.
