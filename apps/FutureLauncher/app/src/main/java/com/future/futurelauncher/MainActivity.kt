@@ -106,7 +106,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         
         appWidgetManager = AppWidgetManager.getInstance(this)
-        appWidgetHost = AppWidgetHost(this, APPWIDGET_HOST_ID)
+        com.future.futurelauncher.ui.GlassWidgetHost.forceNightForWidgets(this)
+        appWidgetHost = com.future.futurelauncher.ui.GlassWidgetHost(this, APPWIDGET_HOST_ID)
         pruneOrphanedWidgetIds()
         viewModel.onWidgetRemoved = { id -> runCatching { appWidgetHost.deleteAppWidgetId(id) } }
 
