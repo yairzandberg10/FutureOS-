@@ -4,6 +4,15 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### ROM: GSI kit without WSL (`gsi_kit.sh`, 2026-12-01)
+
+This PC has no WSL and no D: drive, so the debugfs-based GSI mode cannot run here. `gsi_kit.sh` builds the same result in Git Bash alone. It flashes the GSI (TrebleDroid v416 vanilla, Android 12.1) unchanged, then installs the FutureOS apps over adb after the first boot. The platform apps are signed with the AOSP test key, and as /data apps they get the same signature permissions as priv-apps.
+
+- **Test-key check:** the script loop-mounts the GSI read-only on the rooted phone and compares the certificate of `framework-res.apk`.
+- **Defaults:** the current launcher, dialer, SMS, keyboard and accessibility settings are recorded from the phone, and `install_apps.bat` replays them after the wipe.
+- **Kit:** `C:\futureos-rom\FutureOS-gsi-kit` holds `flash_gsi.bat`, `install_apps.bat` and `restore_stock.bat`. Restoring flashes straight from the read-only phone backup, which is now in `C:\futureos-rom\backup`.
+- **Stage 2:** making FutureSystemUI the SystemUI is planned as a Magisk module that adds the overlay. It is not written yet.
+
 ### ROM: GSI mode, an AOSP base without building AOSP (2026-12-01)
 
 A full AOSP build needs 300GB+ and there is no free way to run one here. `update_rom.sh` can now take a ready-made Android 12 GSI as the base instead of the stock `system_a`: `GSI=<image> bash aosp/rom-repack/update_rom.sh`. Not run yet (no GSI or backup on this PC), nothing flashed.

@@ -45,6 +45,21 @@ GSI=/d/futureos-rom/gsi/<system image>.img.xz bash aosp/rom-repack/update_rom.sh
 - **צריבה: רק באישור.** מעבר מהקושחה של היצרן ל-GSI דורש מחיקת נתונים (factory reset). בדרך כלל צריך גם למחוק את `product_a` כדי לפנות מקום ב-super (`fastboot delete-logical-partition product_a`). דרך החזרה: `restore\system_a.img` ו-`product_a` מהגיבוי של `01_dump.sh`.
 - **סיכונים:** (1) VoLTE על MediaTek ב-GSI ידוע כבעייתי, ובישראל בלי VoLTE אין שיחות. (2) ל-FutureSystemUI אין KeyguardService, ובשלב 2 ה-SystemUI של ה-GSI עלול לעלות בגלל ה-keyguard ולהתנגש בו. (3) `permissions.txt` נלקח מהקושחה של היצרן, ולכן הרשאות שמוגדרות רק ב-GSI לא ייכנסו ל-allowlist. אם הטלפון נתקע באתחול, לבדוק את ה-logcat.
 
+## GSI בלי WSL: `gsi_kit.sh` (1.12)
+במחשב הזה אין WSL ואין כונן D:, ולכן מצב ה-GSI שלמעלה (debugfs) לא רץ בו. `gsi_kit.sh` עושה את אותו הדבר ב-Git Bash בלבד, ולא נוגע בתוכן התמונה:
+```
+OUT=/c/futureos-rom/backup bash aosp/rom-repack/01_dump.sh        # גיבוי, קריאה בלבד
+GSI=/c/futureos-rom/gsi/system-squeak-arm64-ab-vanilla.img.xz bash aosp/rom-repack/gsi_kit.sh
+```
+- **ה-GSI נצרב כמו שהוא.** האפליקציות מותקנות אחרי האתחול הראשון ב-adb. אפליקציה ב-`/data` שחתומה ב-platform key מקבלת כל הרשאת signature (`STATUS_BAR_SERVICE`, `INTERNAL_SYSTEM_WINDOW`) בדיוק כמו priv-app. רק הרשאות שהן privileged בלבד דורשות `/system/priv-app`.
+- **בדיקת מפתח הבדיקה:** Windows לא קורא ext4. לכן הסקריפט דוחף את התמונה לטלפון ועושה לה loop mount לקריאה בלבד (root). משם הוא מושך את `framework-res.apk` ומשווה את התעודה שלו למפתח.
+- **ברירות המחדל** (launcher, חייגן, SMS, מקלדת ושירותי הנגישות של FutureUI) נשמרות מהטלפון לקובץ `defaults.txt`, ו-`install_apps.bat` משחזר אותן אחרי המחיקה.
+- **הערכה** נשמרת ב-`C:\futureos-rom\FutureOS-gsi-kit` (או ב-`D:` אם הוא קיים) וכוללת:
+  - `flash_gsi.bat`: בודק SHA256, מבקש YES, צורב את system_a ומוחק את הנתונים. אם אין מספיק מקום ב-super, הוא מציע למחוק את product_a.
+  - `install_apps.bat`: מתקין את האפליקציות ומשחזר את ברירות המחדל.
+  - `restore_stock.bat`: מחזיר את system_a ואת product_a מ-`backup\images`.
+- **שלב 2 (FutureSystemUI כ-SystemUI):** overlay סטטי לא מותקן מ-`/data`. Magisk נשאר ב-`boot_a` (הקרנל לא מוחלף), ולכן הדרך היא מודול Magisk שמוסיף את `FutureOSSystemOverlay.apk` ל-`/system/overlay` בלי לגעת בתמונה. זה עוד לא נכתב.
+
 ## מגבלות
 - **לא נבדק שהמכשיר עולה עם התמונה.** זה ייבדק רק בצריבה הראשונה, שמחכה לאישור המשתמש.
 - התמונה מניחה צריבה **בלי מחיקת נתונים**. אחרי factory reset לא יוגדרו ברירות מחדל (launcher, חייגן, SMS, נגישות של FutureUI, הרשאות).
