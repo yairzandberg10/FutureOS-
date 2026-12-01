@@ -126,7 +126,6 @@ SOC_ZONE = None            # #25: dict(x=, y=, w=, l=) כשיודעים איפה
 BACK_SOC = 1.6
 LANYARD = dict(x=-23.5, slot_w=1.8, slot_h=1.2, post_d=1.6, post_in=2.2)   # #38: שרוך דרך התפר, סביב עמוד פנימי
 USB_CHAMFER = 0.4          # #40: כניסת USB-C עם שיפוע שמנחה את התקע
-REG_LABEL = dict(text="FutureOS  ·  MODEL F22P  ·  CE", size=1.6, from_top=139.5, depth=0.15)   # #33
 KEY_DISH = 0.2             # #1: מקשי המספרים קעורים 0.2 מ"מ
 KEY_DISH_R = 105.0
 BOTTOM_ROW_DROP = 0.0      # 18.11: 0 (היה 0.4) - אחרי KEYPAD_DROP אין מקום מתחת לשורה התחתונה. #5: שורת * 0 # יורדת 0.4 מ"מ (עוד מרווח נשימה; 0.4 כדי שהסלפי עוד נכנס בחלון)
@@ -137,7 +136,8 @@ SEAM_VENT_H = 0.45
 SEAM_VENTS = [(-BODY_L / 2, -20.0, 20.0), (BODY_L / 2, -20.0, 8.0)]   # (y, x0, x1)
 CAM_RING = 1.6               # רוחב טבעת המצלמה
 CAM_RAISE = 0.6
-LOGO = dict(text="FutureOS", size=4.0, from_top=124.0, depth=0.3)
+# 30.11 (המשתמש): במקום כל הכיתובים בגב - רק סמל ה-FTR, חרוט. h = גובה הסמל במ"מ
+LOGO = dict(h=16.0, from_top=124.0, depth=0.3)
 FINGER = dict(from_top=64.0, w=17.0, l=26.0, depth=0.45, slope=1.5)
 
 # ---------------------------------------------------------------------
@@ -553,11 +553,31 @@ def finger_dimple():
     return loft_rings("finger_dimple", rings, (0, from_top(FINGER["from_top"]), 0))
 
 
-def mirrored_text_cutter(text, size, depth, loc):
-    obj = text_mesh(text, size, 0.0, depth)
-    obj.rotation_euler = (0, math.radians(180), 0)
-    obj.location = loc
-    return obj
+def ftr_outlines(segs=24):
+    """סמל ה-FTR כשלושה מצולעים (f, t, r) ביחידות של 104×112, ציר y כלפי מטה.
+    זהה לקווים ב-marketing/*/fos-data.js (FOS.LOGO): עובי 10, קצוות ישרים."""
+    def arc(cx, cy, r, a0, a1):
+        return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / segs)),
+                 cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / segs))) for i in range(segs + 1)]
+
+    f = ([(0, 107)] + arc(21.5, 23.5, 21.5, 180, 360) + [(43, 28), (33, 28)] + arc(21.5, 23.5, 11.5, 360, 180)
+         + [(10, 53), (27, 53), (27, 63), (10, 63), (10, 107)])
+    t = ([(33, 35), (43, 35), (43, 53), (60, 53), (60, 63), (43, 63)] + arc(54.5, 90.48, 11.5, 180, 0)
+         + [(66, 85.8), (76, 85.8)] + arc(54.5, 90.48, 21.5, 0, 180))
+    # הכתף של ה-r נבלעת בגזע עד x=76, ומשם הקשת החיצונית ממשיכה לבדה
+    join = 180 + math.degrees(math.acos(28 / 38))
+    r = ([(66, 0), (66, 80), (76, 80)] + arc(104, 40, 28, 180, 270) + arc(104, 40, 38, 270, join) + [(76, 0)])
+    return f, t, r
+
+
+def ftr_logo_cutters():
+    """החותכים של הסמל בגב, בתמונת ראי כדי שייקרא נכון מאחור."""
+    k, y0, d = LOGO["h"] / 112, from_top(LOGO["from_top"]), LOGO["depth"]
+    cutters = []
+    for name, pts in zip("ftr", ftr_outlines()):
+        xy = [((52 - u) * k, y0 + (56 - v) * k) for u, v in pts]
+        cutters.append(loft_rings(f"logo_{name}", [[(x, y, z) for x, y in xy] for z in (-d, d)]))
+    return cutters
 
 
 # =====================================================================
@@ -601,8 +621,7 @@ def build_back_housing():
         boolean(tub, [island], "UNION")
     cutters = port_cutters() + seam_vents(False) + [
         rr_prism("cavity", IN_W, IN_L, IN_R, BACK, SPLIT_Z + 1),
-        mirrored_text_cutter(LOGO["text"], LOGO["size"], LOGO["depth"], (0, from_top(LOGO["from_top"]), 0)),
-    ] + [rr_prism(name, d, d, d / 2, -2, BACK + 1, loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
+    ] + ftr_logo_cutters() + [rr_prism(name, d, d, d / 2, -2, BACK + 1, loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
     boolean(tub, cutters, "DIFFERENCE")
     adds = [rr_prism(f"bat_rib{i}", BATTERY_RIBS["l"], BATTERY_RIBS["w"], BATTERY_RIBS["w"] / 2, BACK - 0.01,
                      BACK + BATTERY_RIBS["h"], loc=(0, by, 0)) for i, by in enumerate(BATTERY_RIBS["y"])]
@@ -615,10 +634,6 @@ def build_back_housing():
                              loc=(SOC_ZONE["x"], SOC_ZONE["y"], 0)))
     boolean(tub, adds, "UNION")
     clean_degenerate(tub)
-    # התווית אחרונה ובלי clean_degenerate: האותיות הקטנות מתפרקות בניקוי ומשאירות צלעות פתוחות
-    if not FIT_ONLY:    # בבדיקת ההתאמה החיתוך עובר דרך האותיות ומשאיר צלעות פתוחות
-        boolean(tub, [mirrored_text_cutter(REG_LABEL["text"], REG_LABEL["size"], REG_LABEL["depth"],
-                                           (0, from_top(REG_LABEL["from_top"]), 0))], "DIFFERENCE")
     return tub
 
 
