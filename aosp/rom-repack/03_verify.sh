@@ -35,6 +35,11 @@ n_apps=$(debugfs -R "ls -p $A" "$I" 2>/dev/null | awk -F/ '{print $6}' | grep -c
 echo "allowlisted=$n_allow priv-apps=$n_apps"; [ "$n_allow" = "$n_apps" ] || ok=0
 python3 -c "import xml.dom.minidom,sys;[xml.dom.minidom.parse(f) for f in sys.argv[1:]];print('xml well-formed')" \
   "$W/sysfiles/etc/permissions/privapp-permissions-futureos.xml" "$W/sysfiles/etc/excluded-input-devices.xml" || ok=0
+for o in "$W"/sysfiles/overlay/*.apk; do   # GSI mode with FutureSystemUI only
+  [ -f "$o" ] || continue
+  debugfs -R "dump /system/overlay/$(basename "$o") /tmp/o.apk" "$I" >/dev/null 2>&1
+  if cmp -s /tmp/o.apk "$o"; then echo "OK   /system/overlay/$(basename "$o")"; else echo "BAD  /system/overlay/$(basename "$o")"; ok=0; fi
+done
 echo "== sizes vs super (8 GiB, slot a group main_a)"
 sys=$(stat -c %s "$I"); total=$((sys + 465281024 + 212070400))
 echo "system_a=$sys vendor_a=465281024 product_a=212070400 total=$total limit=8589934592"

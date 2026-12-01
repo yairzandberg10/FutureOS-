@@ -83,6 +83,17 @@ for rel in etc/permissions/privapp-permissions-futureos.xml etc/excluded-input-d
   label "/system/$rel" 0100644 >> "$CMDS"
   echo "  + /system/$rel"
 done
+# GSI mode, GSI_SYSTEMUI=future: static RRO that makes FutureSystemUI the SystemUI
+if [ -d "$SYS/overlay" ]; then
+  if debugfs -R "stat /system/overlay" "$IMG" 2>&1 | grep -q "not found"; then
+    echo "mkdir /system/overlay" >> "$CMDS"; label /system/overlay 040755 >> "$CMDS"
+  fi
+  echo "cd /system/overlay" >> "$CMDS"
+  for o in "$SYS/overlay"/*.apk; do
+    echo "write $o $(basename "$o")" >> "$CMDS"; label "/system/overlay/$(basename "$o")" 0100644 >> "$CMDS"
+    echo "  + /system/overlay/$(basename "$o")"
+  done
+fi
 echo "cd /" >> "$CMDS"
 echo "== writing $count apps"
 debugfs -w -f "$CMDS" "$IMG" > "$OUTD/debugfs.log" 2>&1

@@ -15,6 +15,12 @@ REPO="$(cd "$HERE/../.." && pwd)"
 ROM=/d/futureos-rom
 KIT="$ROM/FutureOS-flash"
 STAGE="$ROM/stage"
+# GSI mode (aosp/rom-repack/README.md, "GSI"): GSI=<path to a test-keys Android 12 GSI> uses it
+# as the base instead of the stock system_a, and writes a separate kit (FutureOS-gsi-flash).
+if [ -n "${GSI:-}" ]; then
+  KIT="$ROM/FutureOS-gsi-flash"
+  source "$(cd "$(dirname "$0")" && pwd)/gsi_prepare.sh"
+fi
 WSLW=//wsl.localhost/Ubuntu/root/fos-work
 AAPT=$(ls -d "$LOCALAPPDATA"/Android/Sdk/build-tools/*/aapt.exe 2>/dev/null | sort -V | tail -1)
 [ -n "$AAPT" ] || AAPT=$(ls -d /c/Users/yairz/AppData/Local/Android/Sdk/build-tools/*/aapt.exe | sort -V | tail -1)
@@ -46,15 +52,22 @@ done
 sort -o "$STAGE/sources.tsv" "$STAGE/sources.tsv"
 awk -F'\t' '{printf "   %-28s %s\n", $1, $2}' "$STAGE/sources.tsv"
 
+wsl -d Ubuntu -u root -- bash -c "rm -rf /root/fos-work/apps /root/fos-work/sysfiles /root/fos-work/out && mkdir -p /root/fos-work && chmod 777 /root/fos-work"
+[ -n "${GSI:-}" ] && gsi_prepare   # base image + test-key check + platform signing (before the allowlist)
+
 echo "== privapp allowlist + touch exclusion"
 python "$(cygpath -w "$HERE/gen_privapp.py")" "$(cygpath -w "$STAGE/apps")" "$(cygpath -w "$ROM/backup/permissions.txt")" "$(cygpath -w "$STAGE/sysfiles")" >/dev/null
+[ -d "$STAGE/overlay" ] && cp -r "$STAGE/overlay" "$STAGE/sysfiles/overlay"
 
 echo "== copy into WSL"
-wsl -d Ubuntu -u root -- bash -c "rm -rf /root/fos-work/apps /root/fos-work/sysfiles /root/fos-work/out && mkdir -p /root/fos-work && chmod 777 /root/fos-work"
 cp -r "$STAGE/apps" "$STAGE/sysfiles" "$WSLW/"
 for s in 02_build_system.sh 03_verify.sh mount_ro.sh; do cp "$HERE/$s" "$WSLW/$s"; done
-[ -f "$WSLW/system_a.orig.img" ] || cp "$ROM/backup/images/system_a.img" "$WSLW/system_a.orig.img"
-[ -f "$WSLW/SHA256SUMS" ] || cp "$ROM/backup/images/SHA256SUMS" "$WSLW/SHA256SUMS"
+if [ -z "${GSI:-}" ] && [ "$(cat "$WSLW/BASE.txt" 2>/dev/null)" != stock ]; then   # a GSI run left its base here
+  cp "$ROM/backup/images/system_a.img" "$WSLW/system_a.orig.img"
+  cp "$ROM/backup/images/SHA256SUMS" "$WSLW/SHA256SUMS"
+  echo stock > "$WSLW/BASE.txt"
+fi
+mkdir -p "$KIT/images"
 
 echo "== build + verify (WSL)"
 wsl -d Ubuntu -u root -- bash -c "cd /root/fos-work && sed -i 's/\r$//' *.sh && bash 02_build_system.sh >/dev/null && bash 03_verify.sh | tee out/verify.log | tail -4"

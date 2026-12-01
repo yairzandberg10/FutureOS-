@@ -47,6 +47,23 @@ jobs:
       # (XML תקין, אין משאב שמוגדר פעמיים בערכים שונים, apps.tsv תואם ל-apps/). בלי בנייה של אנדרואיד.
       - name: Assemble and check aosp/tree
         run: bash aosp/tree/assemble.sh --check
+      # ה-RRO שהופך את FutureSystemUI ל-SystemUI, בשביל מצב ה-GSI של rom-repack (GSI_SYSTEMUI=future).
+      # נבנה כאן ולא במחשב. לא חתום: gsi_prepare.sh חותם אותו במפתח הבדיקה של AOSP.
+      - name: Build FutureOSSystemOverlay.apk (aapt2)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          JAR=$(ls "$ANDROID_HOME"/platforms/*/android.jar | sort -V | tail -1)
+          D=aosp/tree/vendor/futureos/overlay/FutureOSSystemOverlay
+          mkdir -p out
+          "$BT/aapt2" compile --dir "$D/res" -o out/res.zip
+          "$BT/aapt2" link --manifest "$D/AndroidManifest.xml" -I "$JAR" \
+            --min-sdk-version 31 --target-sdk-version 31 -o out/unaligned.apk out/res.zip
+          "$BT/zipalign" -f 4 out/unaligned.apk out/FutureOSSystemOverlay.apk
+      - name: Upload gsi-overlay
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gsi-overlay
+          path: out/FutureOSSystemOverlay.apk
 
   discover-apps:
     name: Discover apps

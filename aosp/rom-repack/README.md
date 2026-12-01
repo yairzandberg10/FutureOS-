@@ -30,6 +30,21 @@
 
 הפלט נשמר ב-`D:\futureos-rom\` ולא ב-OneDrive ולא בגיט: יש שם IMEI, וגודל התמונות כ-3GB.
 
+## GSI: בסיס AOSP בלי לבנות AOSP (1.12)
+בנייה מלאה של AOSP דורשת 300GB ומעלה, ואין דרך חינמית לעשות אותה במחשב הזה. במקום זה לוקחים GSI מוכן של Android 12 (מבוסס AOSP) ומכניסים לתוכו את FutureOS באותו מסלול:
+```
+GSI=/d/futureos-rom/gsi/<system image>.img.xz bash aosp/rom-repack/update_rom.sh
+```
+- **למה זה פותר את מפתח Duoqin:** GSI כזה חתום במפתחות הבדיקה הציבוריים של AOSP. `gsi_prepare.sh` חותם את שש אפליקציות ה-platform שב-`aosp/tree/apps.tsv` באותו מפתח, ולכן FutureSystemUI מקבל את ההרשאות של SystemUI אמיתי (`STATUS_BAR_SERVICE`, `INTERNAL_SYSTEM_WINDOW`) בלי root. הסקריפט משווה את התעודה של `framework-res.apk` שב-GSI לתעודה של מפתח הבדיקה, ועוצר אם הן לא זהות.
+- **מפתח הבדיקה:** `FETCH_TESTKEY=1` מוריד אותו מ-android.googlesource.com אל `D:\futureos-rom\keys\aosp-testkey`. המפתח ציבורי, ולכן "מערכת סגורה" לא נבנית כך. זה שלב בדיקה (M0) ולא מוצר.
+- **שני שלבים:**
+  1. `GSI_SYSTEMUI=aosp` (ברירת המחדל): ה-SystemUI של ה-GSI נשאר. בודקים שהמכשיר עולה, ושהמקלדת, הרדיו, **VoLTE**, המצלמה וה-Wi-Fi עובדים עם ה-vendor של היצרן.
+  2. `GSI_SYSTEMUI=future OVERLAY_APK=<FutureOSSystemOverlay.apk>`: מוסיף ל-`/system/overlay` את ה-RRO שהופך את FutureSystemUI ל-SystemUI. את ה-APK בונה ה-CI (artifact בשם `gsi-overlay` ב-job "AOSP tree check").
+- **הפלט** נשמר בערכה נפרדת, `D:\futureos-rom\FutureOS-gsi-flash`, ולא מחליף את ערכת הקושחה של היצרן.
+- **איזה GSI:** אנדרואיד 12 בלבד (כדי להתאים ל-vendor של היצרן), arm64, A/B, ext4 (debugfs לא עובד על erofs), vanilla, test-keys. האפשרות המוכרת היא TrebleDroid v416 (AOSP 12.1) מ-phhusson/treble_experimentations, שכוללת תיקוני VoLTE ל-MediaTek מאז v400.f. לבדוק שהקובץ ext4 ושהוא test-keys: הסקריפט עוצר בשני המקרים.
+- **צריבה: רק באישור.** מעבר מהקושחה של היצרן ל-GSI דורש מחיקת נתונים (factory reset). בדרך כלל צריך גם למחוק את `product_a` כדי לפנות מקום ב-super (`fastboot delete-logical-partition product_a`). דרך החזרה: `restore\system_a.img` ו-`product_a` מהגיבוי של `01_dump.sh`.
+- **סיכונים:** (1) VoLTE על MediaTek ב-GSI ידוע כבעייתי, ובישראל בלי VoLTE אין שיחות. (2) ל-FutureSystemUI אין KeyguardService, ובשלב 2 ה-SystemUI של ה-GSI עלול לעלות בגלל ה-keyguard ולהתנגש בו. (3) `permissions.txt` נלקח מהקושחה של היצרן, ולכן הרשאות שמוגדרות רק ב-GSI לא ייכנסו ל-allowlist. אם הטלפון נתקע באתחול, לבדוק את ה-logcat.
+
 ## מגבלות
 - **לא נבדק שהמכשיר עולה עם התמונה.** זה ייבדק רק בצריבה הראשונה, שמחכה לאישור המשתמש.
 - התמונה מניחה צריבה **בלי מחיקת נתונים**. אחרי factory reset לא יוגדרו ברירות מחדל (launcher, חייגן, SMS, נגישות של FutureUI, הרשאות).

@@ -4,6 +4,14 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### ROM: GSI mode, an AOSP base without building AOSP (2026-12-01)
+
+A full AOSP build needs 300GB+ and there is no free way to run one here. `update_rom.sh` can now take a ready-made Android 12 GSI as the base instead of the stock `system_a`: `GSI=<image> bash aosp/rom-repack/update_rom.sh`. Not run yet (no GSI or backup on this PC), nothing flashed.
+
+- The GSI is signed with the public AOSP test keys, so `gsi_prepare.sh` re-signs the six platform apps from `aosp/tree/apps.tsv` with the same key. FutureSystemUI then gets the real SystemUI permissions without root and without the Duoqin key. The script stops if the GSI's `framework-res.apk` is not on that key.
+- Two stages: `GSI_SYSTEMUI=aosp` first (does the phone boot, does VoLTE work with the stock vendor), then `GSI_SYSTEMUI=future`, which adds the `FutureOSSystemOverlay` RRO. CI builds that overlay (artifact `gsi-overlay`).
+- Separate kit `D:\futureos-rom\FutureOS-gsi-flash`. Switching to a GSI needs a data wipe, and flashing still waits for the user's approval.
+
 ### AOSP: one device/vendor tree for LineageOS 19.1 (2026-12-01)
 
 The four AOSP workstreams (platform-core, security-privacy, ui-a11y-l10n, updates-dev-docs) had overlays but no device tree, so there was nothing to `lunch`. `aosp/tree/` joins them into one tree. Not built (there is no AOSP checkout and this PC can't build one) and not tested on the device.

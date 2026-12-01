@@ -5,4 +5,6 @@
         android:targetPackage="android"
         android:isStatic="true"
         android:priority="20" />
+    <!-- resources only: without this a hand-built (aapt2) APK has no classes.dex and is rejected -->
+    <application android:hasCode="false" />
 </manifest>
