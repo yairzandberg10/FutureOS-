@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ווידג'ט על מסך הבית: זכוכית שקופה למחצה של הדיזיין סיסטם (--fos-widget-bg:
+<!-- ווידג'ט על מסך הבית: זכוכית שקופה למחצה של הדיזיין סיסטם (טוקן fos-widget-bg:
      #2C2C2E ב-65%, קו שיער 0.5dp לבן 20%), רדיוס 22dp - הרדיוס שהלאנצ'ר חותך בו
      ווידג'טים. הטפט נראה דרכו, והטקסט הלבן נשאר קריא גם על טפט בהיר. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
