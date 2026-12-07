@@ -31,6 +31,8 @@
     <!-- נדרש כדי שהתראת שיחה נכנסת (CATEGORY_CALL) תוכל להציג fullScreenIntent ולתפוס
          את המסך במלואו כשהוא כבוי/נעול - ראו CallService.notifyCallRinging. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- פתיחת מסך השיחה הנכנסת מהרקע (FutureUI מאשר את ה-appop ב-root) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />

@@ -10,6 +10,8 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -242,11 +244,12 @@ private fun ActiveCall(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = FutureDimens.spacingXl, bottom = 20.dp),
+                .padding(top = FutureDimens.spacingMd, bottom = FutureDimens.spacingMd),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(FutureDimens.spacingXs),
         ) {
-            CallerAvatar(name, phoneNumber, theme, ActiveAvatar)
+            // המסך הוא 320x480dp: עם המקלדת פתוחה האווטאר מפנה מקום לספרות
+            if (!isDialpadVisible) CallerAvatar(name, phoneNumber, theme, ActiveAvatar)
             // מספר בלי שם מוצג מתוך RTL - בלי זה התווים מתהפכים.
             CompositionLocalProvider(LocalLayoutDirection provides if (name == phoneNumber) LayoutDirection.Ltr else LayoutDirection.Rtl) {
                 Text(
@@ -269,10 +272,13 @@ private fun ActiveCall(
                 dialing -> stringResource(R.string.dialing)
                 else -> null
             }
-            if (status != null) Text(status, color = theme.mutedTextColor, fontSize = type.body)
-            if (!isOnHold && !dialing) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(CallFormat.duration(duration), color = theme.successColor, fontSize = type.body)
+            // מצב ומונה בשורה אחת - קודם שתי שורות נפרדות, וחסר המקום דחס את האריחים
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FutureDimens.spacingSm)) {
+                if (status != null) Text(status, color = theme.mutedTextColor, fontSize = type.body)
+                if (!isOnHold && !dialing) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Text(CallFormat.duration(duration), color = theme.successColor, fontSize = type.body)
+                    }
                 }
             }
             if (isDialpadVisible) {
@@ -313,7 +319,10 @@ private fun ActiveCall(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = FutureDimens.spacingXl),
+                // אם בכל זאת חסר גובה (מקלדת + הקלטה) האריחים נגללים, ולא נדחסים
+                // מתחת ל"סיים שיחה" כמו קודם.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = FutureDimens.spacingLg),
             verticalArrangement = Arrangement.spacedBy(FutureDimens.spacingSm),
         ) {
             controls.chunked(2).forEachIndexed { rowIndex, row ->
@@ -338,7 +347,7 @@ private fun ActiveCall(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = FutureDimens.spacingXl, end = FutureDimens.spacingXl, top = FutureDimens.spacingMd, bottom = 20.dp),
+                .padding(start = FutureDimens.spacingLg, end = FutureDimens.spacingLg, top = FutureDimens.spacingSm, bottom = FutureDimens.spacingMd),
         ) {
             FutureButton(
                 text = stringResource(R.string.end_call),
@@ -430,11 +439,15 @@ private fun Number(phoneNumber: String, theme: FutureTheme) {
 /** 100dp - אווטאר השיחה הנכנסת (200px בערכה). */
 private val IncomingAvatar = 100.dp
 
-/** 80dp - אווטאר השיחה הפעילה והסיום (160px בערכה). */
-private val ActiveAvatar = 80.dp
+/**
+ * 56dp - אווטאר השיחה הפעילה והסיום. היה 80dp, ויחד עם שתי שורות מצב ושלוש
+ * שורות אריחים של 60dp המסך דרש כ-500dp - יותר מ-480dp של המכשיר, והאריחים
+ * האחרונים נדחסו על "סיים שיחה".
+ */
+private val ActiveAvatar = 56.dp
 
-/** 60dp - אריח פקד בשיחה; שש משבצות בשלוש שורות נכנסות מעל "סיים שיחה". */
-private val ControlHeight = 60.dp
+/** 52dp - אריח פקד בשיחה; שש משבצות בשלוש שורות נכנסות מעל "סיים שיחה" ב-480dp. */
+private val ControlHeight = 52.dp
 
 /** כמה ספרות DTMF מוצגות - מעבר לזה מוצגות האחרונות. */
 private const val DTMF_VISIBLE_DIGITS = 14

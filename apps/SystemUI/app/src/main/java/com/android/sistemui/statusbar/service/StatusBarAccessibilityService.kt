@@ -264,12 +264,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                 FutureUIActions.ACTION_CALL_RINGING -> {
                     suppressForActiveCall = true
                     lockController?.onCallRinging()
-                    // ה-fullScreenIntent הרגיל של ההתראה מופעל אוטומטית ע"י המערכת רק
-                    // כשהמסך כבוי - כשמסך הבית עצמו הוא האפליקציה בחזית צריך לפתוח את
-                    // מסך השיחה במפורש כדי שגם שם השיחה תתקבל במסך מלא, לא רק כהתראה.
-                    if (FutureUIState.foregroundPackage == HOME_PACKAGE) {
-                        sendBroadcast(Intent(FutureUIActions.ACTION_LAUNCH_CALL_UI).setPackage(DIALER_PACKAGE))
-                    }
+                    // מסך השיחה נפתח מכאן, מכל אפליקציה. קודם הוא נפתח רק כש-FutureLauncher
+                    // היה בחזית, ודרך שידור לחייגן - שאז ניסה לפתוח Activity מהרקע, ואנדרואיד 12
+                    // חסם את זה בשקט. התוצאה: שיחה נכנסת נראתה רק כשפותחים את הטלפון. שירות
+                    // נגישות פטור מהחסימה, אז הוא זה שפותח.
+                    if (FutureUIState.foregroundPackage != DIALER_PACKAGE) launchCallScreen()
                 }
                 FutureUIActions.ACTION_CALL_ENDED -> {
                     suppressForActiveCall = false
@@ -277,6 +276,13 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                 }
             }
         }
+    }
+
+    private fun launchCallScreen() {
+        val launch = packageManager.getLaunchIntentForPackage(DIALER_PACKAGE) ?: return
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        runCatching { startActivity(launch) }
+            .onFailure { Log.w("FutureUI", "could not open the call screen", it) }
     }
 
     // דאבל-קליק גלובלי על OK (בכל מסך במערכת) פותח את העוזר הקולי. הלחיצה
