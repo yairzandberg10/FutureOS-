@@ -1590,6 +1590,8 @@ fun SecurityScreen(navController: NavController, theme: ThemeConfig) {
         scanning = false
     }
     val debugSigned = remember { isDebugSigned(context) }
+    val hasFindMyDevice = remember { context.packageManager.getLaunchIntentForPackage("com.google.android.apps.adm") != null }
+    val hasPrivateSpace = android.os.Build.VERSION.SDK_INT >= 35
     val openLockSettings: () -> Unit = { navController.navigate(Screen.LockScreen.route) }
     val openDeveloperOptions: () -> Unit = {
         safeStartActivity(
@@ -1632,6 +1634,46 @@ fun SecurityScreen(navController: NavController, theme: ThemeConfig) {
                             showChevron = false,
                             infoFocusable = true
                         )
+                    }
+                }
+
+                // נעילת הטלפון ראשונה: מסך הנעילה של FutureOS (המסך כאן - LockScreenSettingsScreen,
+                // השמירה ב-FutureUI, כי הקוד ונתוני הפנים מוצפנים במפתח Keystore שלו בלבד),
+                // הביומטריה של אנדרואיד וניסיונות הפתיחה - קודם הם היו מפוזרים בשלושה מקומות במסך.
+                item { SettingHeader("נעילת הטלפון", theme) }
+                item {
+                    SettingsCard(theme) {
+                        SettingItem(tr("מסך נעילה, קוד וזיהוי פנים"), tr("קוד, פתיחה בפנים, שעון, ווידג'טים והתראות"), FutureIcons.Lock, theme) {
+                            openLockSettings()
+                        }
+                        SettingDivider(theme)
+                        SettingItem(tr("זיהוי פנים וביומטריה"), tr("רישום טביעת אצבע או פנים באנדרואיד"), FutureIcons.Face, theme) {
+                            safeStartActivity(
+                                context,
+                                Intent(Settings.ACTION_BIOMETRIC_ENROLL),
+                                tr("המכשיר הזה לא תומך בהרשמה ביומטרית")
+                            )
+                        }
+                        if (status.linked && status.hasPin) {
+                            SettingDivider(theme)
+                            val summary = when {
+                                status.lockoutMs > 0 -> "הטלפון חסום כרגע לניסיונות נוספים (${(status.lockoutMs + 59_999) / 60_000} דק')"
+                                status.failedLastWeek == 0 -> "לא היו ניסיונות שגויים בשבוע האחרון"
+                                else -> "האחרון: ${formatSecurityTime(status.lastFailedAt)}"
+                            }
+                            SettingItem(
+                                when (status.failedLastWeek) {
+                                    0 -> "אין ניסיונות שגויים"
+                                    1 -> "ניסיון שגוי אחד השבוע"
+                                    else -> "${status.failedLastWeek} ניסיונות שגויים השבוע"
+                                },
+                                summary,
+                                FutureIcons.History,
+                                theme,
+                                showChevron = false,
+                                infoFocusable = true
+                            )
+                        }
                     }
                 }
 
@@ -1785,9 +1827,14 @@ fun SecurityScreen(navController: NavController, theme: ThemeConfig) {
                                 )
                             }
                         }
-                        SettingDivider(theme)
+                    }
+                }
+
+                item { SettingHeader("כלי הגנה", theme) }
+                item {
+                    SettingsCard(theme) {
                         SettingItem(
-                            if (scanning && report != null) "סורק…" else "סרוק שוב",
+                            if (scanning && threats != null) "סורק…" else "סרוק שוב",
                             "סריקה מלאה של האפליקציות והרשת",
                             FutureIcons.Refresh,
                             theme,
@@ -1833,75 +1880,36 @@ fun SecurityScreen(navController: NavController, theme: ThemeConfig) {
                     }
                 }
 
-                if (status.linked && status.hasPin) {
-                    item { SettingHeader("ניסיונות פתיחה", theme) }
+                // רק מה שעובד במכשיר: Find My Device כשהוא מותקן, אזור פרטי מאנדרואיד 15.
+                // קודם שתי השורות הוצגו תמיד, ובמכשיר הזה (אנדרואיד 12) שתיהן רק הקפיצו הודעת שגיאה.
+                if (hasFindMyDevice || hasPrivateSpace) {
+                    item { SettingHeader(tr("איתור ופרטיות מתקדמת"), theme) }
                     item {
                         SettingsCard(theme) {
-                            val summary = when {
-                                status.lockoutMs > 0 -> "הטלפון חסום כרגע לניסיונות נוספים (${(status.lockoutMs + 59_999) / 60_000} דק')"
-                                status.failedLastWeek == 0 -> "לא היו ניסיונות שגויים בשבוע האחרון"
-                                else -> "האחרון: ${formatSecurityTime(status.lastFailedAt)}"
+                            if (hasFindMyDevice) {
+                                SettingItem(tr("איתור המכשיר (Find My Device)"), "מיקום, נעילה ומחיקה מרחוק דרך שירות איתור המכשיר", FutureIcons.MyLocation, theme) {
+                                    val launchIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.apps.adm")
+                                    if (launchIntent != null) {
+                                        safeStartActivity(context, launchIntent, tr("לא ניתן לפתוח את Find My Device"))
+                                    } else {
+                                        android.widget.Toast.makeText(context, tr("אפליקציית Find My Device לא מותקנת על המכשיר"), android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             }
-                            SettingItem(
-                                when (status.failedLastWeek) {
-                                    0 -> "אין ניסיונות שגויים"
-                                    1 -> "ניסיון שגוי אחד השבוע"
-                                    else -> "${status.failedLastWeek} ניסיונות שגויים השבוע"
-                                },
-                                summary,
-                                FutureIcons.History,
-                                theme,
-                                showChevron = false,
-                                infoFocusable = true
-                            )
+                            if (hasFindMyDevice && hasPrivateSpace) SettingDivider(theme)
+                            if (hasPrivateSpace) {
+                                SettingItem(tr("אזור פרטי (Private Space)"), tr("אזור מוצפן ומבודד לאפליקציות ונתונים"), FutureIcons.Lock, theme) {
+                                    safeStartActivity(
+                                        context,
+                                        Intent("android.settings.PRIVATE_SPACE_SETTINGS"),
+                                        tr("אזור פרטי לא נתמך בגרסת האנדרואיד של המכשיר הזה")
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
-                // מסך הנעילה של FutureOS - המסך כאן (LockScreenSettingsScreen), והשמירה
-                // ב-FutureUI, כי הקוד ונתוני הפנים מוצפנים במפתח Keystore שלו בלבד.
-                // דורש את הקוד הנוכחי לפני כל שינוי.
-                item { SettingHeader(tr("מסך נעילה"), theme) }
-                item {
-                    SettingsCard(theme) {
-                        SettingItem(tr("מסך נעילה, קוד וזיהוי פנים"), tr("קוד, פתיחה בפנים, שעון, ווידג'טים והתראות"), FutureIcons.Lock, theme) {
-                            openLockSettings()
-                        }
-                    }
-                }
-                item { SettingHeader(tr("ביומטריה"), theme) }
-                item {
-                    SettingsCard(theme) {
-                        SettingItem(tr("זיהוי פנים וביומטריה"), tr("רישום טביעת אצבע או פנים באנדרואיד"), FutureIcons.Face, theme) {
-                            safeStartActivity(
-                                context,
-                                Intent(Settings.ACTION_BIOMETRIC_ENROLL),
-                                tr("המכשיר הזה לא תומך בהרשמה ביומטרית")
-                            )
-                        }
-                    }
-                }
-                item { SettingHeader(tr("איתור ופרטיות מתקדמת"), theme) }
-                item {
-                    SettingsCard(theme) {
-                        SettingItem(tr("איתור המכשיר (Find My Device)"), "מיקום, נעילה ומחיקה מרחוק דרך שירות איתור המכשיר", FutureIcons.MyLocation, theme) {
-                            val launchIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.apps.adm")
-                            if (launchIntent != null) {
-                                safeStartActivity(context, launchIntent, tr("לא ניתן לפתוח את Find My Device"))
-                            } else {
-                                android.widget.Toast.makeText(context, tr("אפליקציית Find My Device לא מותקנת על המכשיר"), android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                        SettingDivider(theme)
-                        SettingItem(tr("אזור פרטי (Private Space)"), tr("אזור מוצפן ומבודד לאפליקציות ונתונים"), FutureIcons.Lock, theme) {
-                            safeStartActivity(
-                                context,
-                                Intent("android.settings.PRIVATE_SPACE_SETTINGS"),
-                                tr("אזור פרטי לא נתמך בגרסת האנדרואיד של המכשיר הזה")
-                            )
-                        }
-                    }
-                }
                 // מה מסך הנעילה לא מגן מפניו - בכנות, כדי שהבדיקות למעלה לא ייתנו תחושת ביטחון כוזבת
                 item { SettingHeader("גבולות ההגנה", theme) }
                 item {

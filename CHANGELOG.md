@@ -4,6 +4,17 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
+
+From a device report. Built in CI only, not yet checked on the phone.
+
+- **Launcher focus:** the shared focus cursor (`FocusGlideStyle`) gets an optional `outsetPx` (default 0, other apps unchanged). On the home screen the cursor now surrounds the tile with a 4dp margin, a 3dp ring and the design system's 14% accent fill. The focused icon grows 8% instead of 15%, so the tile's clip no longer cuts it.
+- **Launcher move mode:** new `moveItem()` replaces neighbour swaps. An icon jumps over a widget to the next free cell instead of getting stuck, and widgets can move right and down (the neighbour cell used to be the widget's own). Moving to another page only scrolls and moves focus when the move worked; before, a blocked move left focus on the wrong page.
+- **Control Center:** on the phone the Control Center accessibility service was off while the status bar was on, so long-press * did nothing. The status bar service now turns the Control Center and Notification Center services back on (root) every time it starts.
+- **Settings > Security:** lock screen, biometrics and unlock attempts are one "Phone lock" section at the top. Scan, malware database update and history moved to their own "Protection tools" section. Find My Device shows only when installed, and Private Space only on Android 15+ (on this Android 12 phone both rows only showed an error).
+
+Device state found, not changed: the default phone app (DIALER role) is Google Phone, so incoming calls never reach FutureOS Phone; the default keyboard is Gboard and the FutureOS keyboard is not enabled; the default home is `bitpit.launcher`.
+
 ### ROM: GSI kit without WSL (`gsi_kit.sh`, 2026-12-01)
 
 This PC has no WSL and no D: drive, so the debugfs-based GSI mode cannot run here. `gsi_kit.sh` builds the same result in Git Bash alone. It flashes the GSI (TrebleDroid v416 vanilla, Android 12.1) unchanged, then installs the FutureOS apps over adb after the first boot. The platform apps are signed with the AOSP test key, and as /data apps they get the same signature permissions as priv-apps.

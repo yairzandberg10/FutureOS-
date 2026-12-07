@@ -350,6 +350,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         showStatusBar()
         scheduleToneSample(150)
         exemptCallAppsFromBackgroundRestriction()
+        ensureSiblingServicesEnabled()
         if (lockController == null) {
             lockController = com.future.futureui.lockscreen.LockScreenController(
                 service = this,
@@ -372,6 +373,31 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         val packages = listOf("com.future.dialer", "com.future.messages", "com.future.clock", packageName)
         controlManager?.runRootCommandAsync(
             packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" }
+        )
+    }
+
+    /**
+     * מרכז הבקרה (* ארוכה) ומרכז ההתראות (# ארוכה) הם שירותי נגישות נפרדים, ואנדרואיד
+     * מכבה שירות נגישות בשקט אחרי קריסה, עדכון או איפוס של היצרן. במכשיר נמצא שורת
+     * המצב פעילה ומרכז הבקרה כבוי - ולכן "אי אפשר לפתוח את מרכז הבקרה", בלי שום הודעה.
+     * השירות הזה רץ תמיד, אז בכל הפעלה הוא מחזיר את שני האחים לרשימה (root, כמו
+     * שאר פעולות המערכת כאן). במצב SystemUI (FutureSystemUI) השירות הזה כבוי בעצמו
+     * (HandoverFeature), כך שאין כאן התנגשות איתו.
+     */
+    private fun ensureSiblingServicesEnabled() {
+        val key = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        val current = runCatching { android.provider.Settings.Secure.getString(contentResolver, key) }.getOrNull().orEmpty()
+        val parts = current.split(':').filter { it.isNotBlank() }
+        val enabled = parts.mapNotNull { android.content.ComponentName.unflattenFromString(it) }.toSet()
+        val missing = listOf(
+            com.future.futureui.controlcenter.service.ControlCenterAccessibilityService::class.java,
+            com.future.futureui.notificationcenter.service.NotificationCenterAccessibilityService::class.java,
+        ).map { android.content.ComponentName(this, it) }.filter { it !in enabled }
+        if (missing.isEmpty()) return
+        val next = (parts + missing.map { it.flattenToShortString() }).joinToString(":")
+        Log.i("FutureUI", "re-enabling accessibility services: ${missing.joinToString { it.shortClassName }}")
+        controlManager?.runRootCommandAsync(
+            "settings put secure enabled_accessibility_services " + com.future.sharednav.root.RootShell.quote(next) + "; settings put secure accessibility_enabled 1"
         )
     }
 

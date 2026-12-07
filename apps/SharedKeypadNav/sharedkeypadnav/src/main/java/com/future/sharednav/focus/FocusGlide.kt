@@ -77,8 +77,9 @@ class FocusGlideState internal constructor(private val scope: CoroutineScope) {
     fun report(id: Any, coords: LayoutCoordinates, style: FocusGlideStyle) {
         val hostCoords = host ?: return
         if (!hostCoords.isAttached || !coords.isAttached) return
-        val rect = hostCoords.localBoundingBoxOf(coords, clipBounds = true)
-        if (rect.width <= 0f || rect.height <= 0f) return
+        val box = hostCoords.localBoundingBoxOf(coords, clipBounds = true)
+        if (box.width <= 0f || box.height <= 0f) return
+        val rect = if (style.outsetPx > 0f) box.inflate(style.outsetPx) else box
 
         fill = style.fill
         ring = style.ring
@@ -172,6 +173,12 @@ class FocusGlideStyle(
     val ring: Color,
     val cornerRadiusPx: Float,
     val ringWidthPx: Float,
+    /**
+     * כמה הסמן חורג מגבולות הפריט לכל צד. 0 - בדיוק על הפריט (ברירת המחדל).
+     * אריח במסך הבית צריך סמן שמקיף אותו במרווח, אחרת האייקון שגדל בפוקוס
+     * נוגע במסגרת והפוקוס נראה קטן מדי.
+     */
+    val outsetPx: Float = 0f,
 )
 
 /** המארח הקרוב (מסך, דיאלוג). null - אין מארח, והפריט מצייר את הפוקוס בעצמו כמו קודם. */

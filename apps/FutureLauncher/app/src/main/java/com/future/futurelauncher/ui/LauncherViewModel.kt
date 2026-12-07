@@ -522,7 +522,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         savePages()
     }
 
-    fun moveItemBetweenPages(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int) {
+    /** true אם הפריט עבר עמוד. */
+    fun moveItemBetweenPages(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int): Boolean {
         val newPages = pages.toMutableList()
         val fromPageItems = newPages[fromPage].toMutableList()
         val toPageItems = newPages[toPage].toMutableList()
@@ -537,7 +538,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             // But if it's an occupied slot, we definitely shouldn't move there.
             if ((itemFrom is LauncherItem.Empty && itemFrom.isOccupiedBy != null) ||
                 (itemTo is LauncherItem.Empty && itemTo.isOccupiedBy != null)) {
-                return
+                return false
             }
         }
 
@@ -550,13 +551,80 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             // התאים הריקים משותפים עם הדפים הנוכחיים - מחזירים את הסימון שלהם
             recalculateOccupiedSlots(pages[fromPage].toMutableList())
             recalculateOccupiedSlots(pages[toPage].toMutableList())
-            return
+            return false
         }
         
         newPages[fromPage] = fromPageItems
         newPages[toPage] = toPageItems
         pages = newPages
         savePages()
+        return true
+    }
+
+    /**
+     * מצב הזזה: מזיז את הפריט שב-[from] צעד אחד בכיוון ([dRow], [dCol]) ומחזיר
+     * את המיקום החדש שלו, או null אם אין לאן.
+     *
+     * קודם כל חץ היה swap עם התא השכן בלבד: תא שווידג'ט תופס חסם את התנועה
+     * בשקט (האייקון "נתקע" ליד ווידג'טים), וווידג'ט לא זז ימינה/למטה בכלל -
+     * התא השכן שלו הוא תא שהוא עצמו תופס. עכשיו:
+     * - פריט רגיל מדלג מעל ווידג'ט עד התא הפנוי (או הפריט) הבא באותו כיוון.
+     * - ווידג'ט זז אם כל התאים שהוא יכסה במקום החדש פנויים (לא סופרים את
+     *   התאים שהוא תופס עכשיו), ואם לא - מנסה צעד נוסף באותו כיוון.
+     */
+    fun moveItem(pageIndex: Int, from: Int, dRow: Int, dCol: Int): Int? {
+        val current = pages.getOrNull(pageIndex) ?: return null
+        // עותק עם תאים ריקים חדשים: recalculateOccupiedSlots משנה אותם במקום,
+        // ונסיון שנכשל לא צריך ללכלך את העמוד שמוצג.
+        val base = current.map { if (it is LauncherItem.Empty) it.copy(isOccupiedBy = null) else it }
+        val item = base.getOrNull(from) ?: return null
+        if (item is LauncherItem.Empty) return null
+        val spanX = (item as? LauncherItem.Widget)?.spanX ?: 1
+        val spanY = (item as? LauncherItem.Widget)?.spanY ?: 1
+        var row = from / GRID_COLUMNS + dRow
+        var col = from % GRID_COLUMNS + dCol
+        while (row in 0..GRID_ROWS - spanY && col in 0..GRID_COLUMNS - spanX) {
+            val target = row * GRID_COLUMNS + col
+            val grid = base.map { if (it is LauncherItem.Empty) it.copy(isOccupiedBy = null) else it }.toMutableList()
+            grid[from] = LauncherItem.Empty()
+            recalculateOccupiedSlots(grid)
+            val placed = if (spanX == 1 && spanY == 1) {
+                when (val there = grid[target]) {
+                    is LauncherItem.Empty -> if (there.isOccupiedBy == null) {
+                        grid[target] = item
+                        true
+                    } else false
+                    else -> {
+                        grid[from] = there
+                        grid[target] = item
+                        true
+                    }
+                }
+            } else {
+                val free = (0 until spanY).all { y ->
+                    (0 until spanX).all { x ->
+                        val cell = grid.getOrNull(target + y * GRID_COLUMNS + x)
+                        cell is LauncherItem.Empty && cell.isOccupiedBy == null
+                    }
+                }
+                if (free) grid[target] = item
+                free
+            }
+            if (placed) {
+                recalculateOccupiedSlots(grid)
+                if (widgetsFit(grid)) {
+                    val newPages = pages.toMutableList()
+                    newPages[pageIndex] = grid
+                    pages = newPages
+                    focusedIndex = target
+                    savePages()
+                    return target
+                }
+            }
+            row += dRow
+            col += dCol
+        }
+        return null
     }
 
     fun swapItems(pageIndex: Int, from: Int, to: Int) {

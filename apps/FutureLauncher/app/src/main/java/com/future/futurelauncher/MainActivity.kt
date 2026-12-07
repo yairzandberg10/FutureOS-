@@ -800,7 +800,7 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                             } else if (viewModel.isEditModeBottomBarFocused) {
                                 // Already in bottom bar, do nothing or wrap
                             } else if (viewModel.isReorderMode) {
-                                if (index + 4 < currentItems.size) viewModel.swapItems(currentPage, index, index + 4)
+                                viewModel.moveItem(currentPage, index, dRow = 1, dCol = 0)
                             } else {
                                 // יורדים מתחת לכל הגובה של הפריט (ווידג'ט 2x2 - שתי שורות),
                                 // ומשבצת שווידג'ט תופס מביאה את הפוקוס אל הווידג'ט עצמו.
@@ -818,7 +818,7 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                         }
                         AndroidKeyEvent.KEYCODE_DPAD_UP -> {
                             if (viewModel.isReorderMode) {
-                                if (index - 4 >= 0) viewModel.swapItems(currentPage, index, index - 4)
+                                viewModel.moveItem(currentPage, index, dRow = -1, dCol = 0)
                             } else if (currentItems.isNotEmpty()) {
                                 // משבצת תפוסה מעל = הווידג'ט שתופס אותה (גם אם העוגן שלו
                                 // בשורה גבוהה יותר). בקצה - עטיפה לשורה התחתונה.
@@ -847,14 +847,16 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                                 viewModel.isTopBarFocused = true
                                 viewModel.topBarSelectedIndex = 0
                             } else if (viewModel.isReorderMode) {
-                                if (index % 4 == 3) {
-                                    if (currentPage < pages.size - 1) {
-                                        viewModel.moveItemBetweenPages(currentPage, index, currentPage + 1, index - 3)
-                                        viewModel.focusedIndex = index - 3
+                                // RTL: ← מתקדם בשורה. בקצה השורה (או כשהכל חסום עד הקצה) -
+                                // לעמוד הבא, ורק אם המעבר הצליח הפוקוס והעמוד עוברים איתו.
+                                if (viewModel.moveItem(currentPage, index, dRow = 0, dCol = 1) == null &&
+                                    currentPage < pages.size - 1 && currentItems.getOrNull(index) !is LauncherItem.Widget
+                                ) {
+                                    val target = index - index % 4
+                                    if (viewModel.moveItemBetweenPages(currentPage, index, currentPage + 1, target)) {
+                                        viewModel.focusedIndex = target
                                         scope.launch { pagerState.animateScrollToPage(currentPage + 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
                                     }
-                                } else if (index + 1 < currentItems.size) {
-                                    viewModel.swapItems(currentPage, index, index + 1)
                                 }
                             } else {
                                 // RTL: ← מתקדם בשורה (index+1). מווידג'ט רחב ממשיכים מהקצה
@@ -882,14 +884,14 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                                 viewModel.isTopBarFocused = true
                                 viewModel.topBarSelectedIndex = 1
                             } else if (viewModel.isReorderMode) {
-                                if (index % 4 == 0) {
-                                    if (currentPage > 0) {
-                                        viewModel.moveItemBetweenPages(currentPage, index, currentPage - 1, index + 3)
-                                        viewModel.focusedIndex = index + 3
+                                if (viewModel.moveItem(currentPage, index, dRow = 0, dCol = -1) == null &&
+                                    currentPage > 0 && currentItems.getOrNull(index) !is LauncherItem.Widget
+                                ) {
+                                    val target = index - index % 4 + 3
+                                    if (viewModel.moveItemBetweenPages(currentPage, index, currentPage - 1, target)) {
+                                        viewModel.focusedIndex = target
                                         scope.launch { pagerState.animateScrollToPage(currentPage - 1, animationSpec = com.future.sharednav.theme.FutureMotion.Springs.layer()) }
                                     }
-                                } else if (index > 0) {
-                                    viewModel.swapItems(currentPage, index, index - 1)
                                 }
                             } else {
                                 // RTL: → חוזר בשורה (index-1); משבצת תפוסה = הווידג'ט שתופס אותה.

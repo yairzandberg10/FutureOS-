@@ -226,6 +226,9 @@ fun ItemPanel(
     val iconSize = if (isEditMode) baseIcon - 8.dp else baseIcon
     // ווידג'ט הוא משטח גדול - הגדלה של 15% הייתה מוציאה אותו מהמסך ומעל שכניו.
     val focusScale = if (item is LauncherItem.Widget) 1.03f else 1.15f
+    // עם הסמן המשותף רק האייקון גדל, בתוך התא - 15% היו נחתכים בקצה התא
+    // (ה-clip של העמודה) ונגעו במסגרת. 8% נשארים בתוך התא.
+    val glideIconScale = 1.08f
     // האייקון "קופץ" לפוקוס בקפיץ lift (overshoot קטן) במקום קפיץ ברירת המחדל,
     // והמסגרת נצבעת פנימה במקום להופיע בבת אחת.
     // Elastic Focus: מחוץ למצב עריכה המסגרת של הפוקוס היא הסמן המשותף של
@@ -239,16 +242,24 @@ fun ItemPanel(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val glideStyle = remember(theme.accentColor, density, item is LauncherItem.Widget) {
         with(density) {
+            // פוקוס של מערכת העיצוב: מילוי 14% בצבע ההדגשה + מסגרת. הסמן מקיף את
+            // התא במרווח (outset) - קודם הוא נצמד לתא, והאייקון שגדל נגע בו, כך
+            // שהפוקוס במסך הבית נראה קטן וקשה לזיהוי על טפט.
             com.future.sharednav.focus.FocusGlideStyle(
-                fill = Color.Transparent,
+                fill = theme.accentColor.copy(alpha = 0.14f),
                 ring = theme.accentColor,
-                cornerRadiusPx = (if (item is LauncherItem.Widget) FutureShapes.radiusXl else FutureShapes.radiusMd).toPx(),
-                ringWidthPx = 2.5.dp.toPx(),
+                cornerRadiusPx = ((if (item is LauncherItem.Widget) FutureShapes.radiusXl else FutureShapes.radiusMd) + 4.dp).toPx(),
+                ringWidthPx = 3.dp.toPx(),
+                outsetPx = (if (item is LauncherItem.Widget) 2.dp else 4.dp).toPx(),
             )
         }
     }
     val scale by animateFloatAsState(
-        if (isFocused || isMoving) focusScale else 1f,
+        when {
+            isMoving -> focusScale
+            isFocused -> if (glide != null && item !is LauncherItem.Widget) glideIconScale else focusScale
+            else -> 1f
+        },
         com.future.sharednav.theme.FutureMotion.Springs.lift(),
         label = "itemScale",
     )
