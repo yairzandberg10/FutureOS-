@@ -75,8 +75,11 @@ not flagged.
 - `deploy-server.yml` copies both files into the Worker's static assets on
   every push to `main` that changes `security/malware-db/`, then checks that
   the server serves them unchanged.
-- A build with no server address does not update the list. It keeps the
-  bundled copy.
+- If the server has no address or does not answer, the phone falls back to
+  the Render static site `futureos-updates` (https://futureos-updates.onrender.com/malware-db/),
+  which Render rebuilds from `security/malware-db/` on every push to `main`.
+  Render needs read access to this repo through its GitHub app, also once the
+  repo is private.
 
 ## Tamper-evident state
 
