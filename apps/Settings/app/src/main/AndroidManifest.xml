@@ -59,6 +59,16 @@
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <!-- שליחת הודעת SOS ואיתור מיקום ידני למגע חירום -->
     <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Future+ encrypted backup (backup/): reads these to back them up, writes them back on restore.
+         SMS is written through the WRITE_SMS app-op, opened only while a restore runs. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <uses-permission android:name="android.permission.MANAGE_APP_OPS_MODES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -178,6 +188,12 @@
         <!-- סנכרון רקע: משוב בתור, תשובות, בדיקת עדכונים (futureserver/FutureServerSyncJob.kt) -->
         <service
             android:name=".futureserver.FutureServerSyncJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Nightly encrypted backup, only while charging on Wi-Fi (backup/BackupJob.kt) -->
+        <service
+            android:name=".backup.BackupJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
