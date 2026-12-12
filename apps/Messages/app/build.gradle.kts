@@ -103,6 +103,8 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    // Installs the app's baseline profile (src/main/baseline-prof.txt) on a phone without Play.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // סנכרון הצ'אט אחרי Push (ChatSyncWorker)
     implementation("androidx.work:work-runtime-ktx:2.10.1")
