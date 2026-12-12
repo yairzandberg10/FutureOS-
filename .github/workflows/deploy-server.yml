@@ -12,7 +12,7 @@ name: Deploy server
 on:
   push:
     branches: [main]
-    paths: ["server/feedback/**", ".github/workflows/deploy-server.yml"]
+    paths: ["server/feedback/**", "security/malware-db/**", ".github/workflows/deploy-server.yml"]
   workflow_dispatch: {}
 
 permissions:
@@ -52,6 +52,12 @@ jobs:
         if: steps.token.outputs.ok == 'yes'
         # כל הטבלאות ב-CREATE ... IF NOT EXISTS, כך שהרצה חוזרת לא מוחקת נתונים
         run: $WRANGLER d1 execute futureos --remote --file=schema.sql --yes
+      - name: Copy the signed malware database
+        if: steps.token.outputs.ok == 'yes'
+        # הטלפונים מורידים את המאגר מהשרת (<api_base>/malware-db/), לא מהריפו, כדי שהריפו יוכל להיות פרטי
+        run: |
+          mkdir -p public/v1/malware-db
+          cp ../../security/malware-db/stalkerware.tsv ../../security/malware-db/stalkerware.tsv.sig public/v1/malware-db/
       - name: Deploy the Worker
         if: steps.token.outputs.ok == 'yes'
         run: $WRANGLER deploy
@@ -71,4 +77,20 @@ jobs:
             else
               echo "$name: not set in GitHub, left unchanged"
             fi
+          done
+      - name: Check that phones can download the malware database
+        if: steps.token.outputs.ok == 'yes'
+        env:
+          API_BASE: ${{ vars.FUTURE_API_BASE }}
+        run: |
+          if [ -z "$API_BASE" ]; then
+            echo "::warning::FUTURE_API_BASE is not set - skipped the download check."; exit 0
+          fi
+          for f in stalkerware.tsv stalkerware.tsv.sig; do
+            for i in 1 2 3 4 5 6; do
+              curl -sSf -o "/tmp/$f" "${API_BASE%/}/malware-db/$f" && break
+              sleep 10
+            done
+            cmp "/tmp/$f" "public/v1/malware-db/$f"
+            echo "$f: served by the server and identical to the repo"
           done
