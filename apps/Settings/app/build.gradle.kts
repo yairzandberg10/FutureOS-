@@ -41,7 +41,12 @@ android {
         buildConfigField("String", "FUTURE_API_BASE", "\"${localProperty("future.api.base")}\"")
         // המפתח הציבורי (SPKI, base64) שבודק את חתימת ה-manifest של העדכונים. ריק = מנוע העדכונים כבוי.
         // יוצרים זוג מפתחות ב-server/feedback/scripts/update-keys.mjs.
-        val updatePubkey = localProperty("future.update.pubkey").filter { it.isLetterOrDigit() || it in "+/=" }
+        // בלי ערך ב-local.properties, נקרא מ-update-pubkey.txt שבמאגר (ה-workflow "Create update signing keys"
+        // כותב אותו). זה מפתח ציבורי, ולכן מותר לו להיות בגיט. הפרטי נמצא רק בסודות של ה-Worker.
+        val updatePubkeyFile = rootProject.file("update-pubkey.txt")
+        val updatePubkey = localProperty("future.update.pubkey")
+            .ifBlank { if (updatePubkeyFile.exists()) updatePubkeyFile.readText() else "" }
+            .filter { it.isLetterOrDigit() || it in "+/=" }
         buildConfigField("String", "FUTURE_UPDATE_PUBKEY", "\"$updatePubkey\"")
     }
 
