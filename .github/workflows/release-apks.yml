@@ -131,7 +131,9 @@ jobs:
         run: if [ -n "$API_BASE" ]; then echo "future.api.base=$API_BASE" >> "apps/$APP/local.properties"; fi
       - name: Assemble release
         working-directory: apps/${{ matrix.app }}
-        run: ./gradlew assembleRelease --console=plain
+        # FUTUREOS_VERSION_CODE עולה בכל ריצה של ה-workflow, כך שגרסה חדשה תמיד מותקנת כשדרוג
+        # מעל הקודמת. מתחיל מ-100 כדי שיהיה גבוה מ-versionCode=1 של כל מה שכבר הותקן.
+        run: FUTUREOS_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100)) ./gradlew assembleRelease --console=plain
       - name: Upload to the "apks" release
         env:
           GH_TOKEN: ${{ github.token }}
