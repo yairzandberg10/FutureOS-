@@ -23,9 +23,11 @@ PRODUCT_PACKAGES += FutureOSSystemOverlay
 PRODUCT_COPY_FILES += \
     vendor/futureos/input/excluded-input-devices.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/excluded-input-devices.xml
 
-# No su in a user build (aosp-port-plan 3d). RootShell returns failure instead.
+# The phone that is sold (user build) is closed: no su and no Terminal.
+# RootShell returns failure instead of su (aosp-port-plan 3d). Terminal stays in
+# userdebug/eng builds for development. The launcher already hides it as developer-only.
 ifeq ($(TARGET_BUILD_VARIANT),user)
-PRODUCT_PACKAGES := $(filter-out su,$(PRODUCT_PACKAGES))
+PRODUCT_PACKAGES := $(filter-out su FutureOSTerminal,$(PRODUCT_PACKAGES))
 endif
 
 # Must stay last: filters the AOSP/Lineage apps that FutureOS replaces.

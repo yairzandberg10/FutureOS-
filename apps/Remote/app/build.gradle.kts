@@ -22,7 +22,8 @@ android {
         applicationId = "com.future.remote"
         minSdk = 31
         targetSdk = 31
-        versionCode = 1
+        // מספר גרסה עולה מה-CI (release-apks.yml), כדי שכל התקנה ועדכון OTA יהיו שדרוג. בבנייה אחרת: 1
+        versionCode = System.getenv("FUTUREOS_VERSION_CODE")?.toIntOrNull()?.takeIf { it > 0 } ?: 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
