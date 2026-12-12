@@ -29,6 +29,12 @@ ACCESS_TEAM_DOMAIN = ""     # למשל <team>.cloudflareaccess.com
 ACCESS_AUD = ""
 ADMIN_EMAIL = ""
 
+# קבצים סטטיים שנפרסים עם ה-Worker. התיקייה לא בגיט: deploy-server.yml מעתיק אליה לפני כל פריסה
+# את מאגר הנוזקות החתום (security/malware-db), והטלפונים מורידים אותו מ-/v1/malware-db/.
+# קובץ שקיים כאן מוגש לפני ה-Worker, כך שהוא לא דורש טוקן מכשיר. החתימה נבדקת בטלפון.
+[assets]
+directory = "./public"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "futureos"

@@ -68,8 +68,15 @@ not flagged.
 - Ed25519 was not used because Android 12 has no platform Ed25519 verifier.
   Switch when the AOSP base is Android 13 or newer, or keep ECDSA. Either is
   fine.
-- Phones fetch from the `main` branch. Updates start reaching phones only
-  after this branch is merged.
+- Phones fetch the list from the FutureOS server, at
+  `<api_base>/malware-db/stalkerware.tsv` and `.sig` (`api_base` is
+  `ro.futureos.api_base`, or `future.api.base` in the build). The repo can be
+  private.
+- `deploy-server.yml` copies both files into the Worker's static assets on
+  every push to `main` that changes `security/malware-db/`, then checks that
+  the server serves them unchanged.
+- A build with no server address does not update the list. It keeps the
+  bundled copy.
 
 ## Tamper-evident state
 
