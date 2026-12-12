@@ -71,8 +71,36 @@ object RootShell {
      * מריץ רצף פקודות ב-su session אחד. ה-exit code הוא של ה-shell, כלומר
      * של הפקודה האחרונה - מי שצריך לדעת על כל פקודה בנפרד יקרא לכאן בנפרד.
      */
-    fun run(commands: List<String>, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Result =
-        exec(listOf("su"), commands, timeoutMs)
+    fun run(commands: List<String>, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Result {
+        if (commands.isEmpty()) return Result("", "", 0)
+        // Commands that SystemActions knows run through Android's system APIs (the
+        // sale build has no su). Neighbouring unknown ones still share one su session,
+        // in their original order. The exit code stays that of the last command.
+        val out = StringBuilder()
+        val err = StringBuilder()
+        var last = Result("", "", 0)
+        val toSu = ArrayList<String>()
+        fun flush() {
+            if (toSu.isEmpty()) return
+            last = exec(listOf("su"), toSu.toList(), timeoutMs)
+            out.append(last.output)
+            err.append(last.error)
+            toSu.clear()
+        }
+        for (command in commands) {
+            val viaApi = SystemActions.tryRun(command)
+            if (viaApi == null) {
+                toSu += command
+                continue
+            }
+            flush()
+            last = viaApi
+            out.append(viaApi.output)
+            err.append(viaApi.error)
+        }
+        flush()
+        return Result(out.toString(), err.toString(), last.exitCode)
+    }
 
     /**
      * מריץ פקודה דרך `sh -c` בלי root - מסלול ה-fallback הנכון כש-su לא

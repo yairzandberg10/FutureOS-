@@ -67,7 +67,11 @@ fun tr(he: String, vararg args: Any?): String {
 /** טוען את Tr עם ה-Context של האפליקציה, כמו StatusBarInsetInstaller. */
 class TrInstaller : ContentProvider() {
     override fun onCreate(): Boolean {
-        context?.let { Tr.init(it) }
+        context?.let {
+            Tr.init(it)
+            // Root commands go through Android's system APIs first (root/SystemActions.kt).
+            com.future.sharednav.root.SystemActions.init(it)
+        }
         return true
     }
 
