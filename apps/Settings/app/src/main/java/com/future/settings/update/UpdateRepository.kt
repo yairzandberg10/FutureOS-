@@ -72,8 +72,14 @@ object UpdateRepository {
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun isConfigured(): Boolean =
+    fun isConfigured(): Boolean = serverConfigured() || distConfigured()
+
+    private fun serverConfigured(): Boolean =
         FutureServerRegistration.resolvedBaseUrl() != null && BuildConfig.FUTURE_UPDATE_PUBKEY.isNotBlank()
+
+    /** אתר ההפצה (render.yaml): עדכונים בלי שרת FutureOS, עם manifest אחד חתום לכל המכשירים. */
+    private fun distConfigured(): Boolean =
+        BuildConfig.FUTURE_DIST_BASE.startsWith("https://") && BuildConfig.FUTURE_DIST_PUBKEY.isNotBlank()
 
     fun autoCheckEnabled(context: Context) = prefs(context).getBoolean(KEY_AUTO, true)
     fun setAutoCheck(context: Context, on: Boolean) = prefs(context).edit().putBoolean(KEY_AUTO, on).apply()
@@ -107,8 +113,13 @@ object UpdateRepository {
     suspend fun check(context: Context): CheckResult = withContext(Dispatchers.IO) {
         reconcilePending(context)
         flushEvents(context)
-        val base = FutureServerRegistration.resolvedBaseUrl()
-        if (base == null || BuildConfig.FUTURE_UPDATE_PUBKEY.isBlank()) return@withContext CheckResult.NotConfigured
+        if (!serverConfigured()) {
+            if (!distConfigured()) return@withContext CheckResult.NotConfigured
+            val installed = installedFuturePackages(context)
+            val offers = checkDist()?.filter { UpdatePolicy.checkOffer(it, installed[it.pkg]) == null }
+            return@withContext finishCheck(context, offers)
+        }
+        val base = FutureServerRegistration.resolvedBaseUrl()!!
         val creds = FutureServerRegistration.loadCredentials(context)
         if (creds == null) {
             FutureServerRegistration.registerInBackgroundIfNeeded(context)
@@ -121,14 +132,78 @@ object UpdateRepository {
         val body = JSONObject().put("apps", apps).put("kinds", JSONArray().put("apk")).put("build", Build.DISPLAY.take(128))
 
         val response = post("$base/update/check", deviceId, token, body.toString())
-        val result = response?.let { parseSigned(it, deviceId, installed) }
+        finishCheck(context, response?.let { parseSigned(it, deviceId, installed) })
+    }
+
+    private fun finishCheck(context: Context, result: List<UpdatePolicy.Offer>?): CheckResult {
         prefs(context).edit()
             .putLong(KEY_LAST_CHECK, System.currentTimeMillis())
             .putString(KEY_LAST_RESULT, if (result == null) "failed" else "ok")
             .apply()
-        if (result == null) return@withContext CheckResult.Failed
+        if (result == null) return CheckResult.Failed
         saveOffers(context, result)
-        CheckResult.Ok(result)
+        return CheckResult.Ok(result)
+    }
+
+    /** GET ל-manifest של אתר ההפצה, בלי פרטי מכשיר. רק https, בלי הפניות, עד 1MB. */
+    private fun checkDist(): List<UpdatePolicy.Offer>? = try {
+        val url = "${BuildConfig.FUTURE_DIST_BASE.trimEnd('/')}/updates/manifest.json"
+        if (!UpdatePolicy.transportAllowed(url, false)) null
+        else {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                instanceFollowRedirects = false
+            }
+            try {
+                if (conn.responseCode != 200) null
+                else {
+                    val bytes = conn.inputStream.use { readCapped(it, 1024 * 1024) }
+                    bytes?.let { parseDist(it.toString(Charsets.UTF_8)) }
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** קורא עד max בתים. null אם הגוף גדול יותר. (readNBytes קיים רק מ-Android 13.) */
+    private fun readCapped(input: java.io.InputStream, max: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) return out.toByteArray()
+            if (out.size() + n > max) return null
+            out.write(buf, 0, n)
+        }
+    }
+
+    /** כמו parseSigned, במפתח של אתר ההפצה ועם manifest לכל המכשירים. */
+    private fun parseDist(responseText: String): List<UpdatePolicy.Offer>? = try {
+        val outer = JSONObject(responseText)
+        val manifestText = outer.getString("manifest")
+        if (!UpdatePolicy.verifySignature(manifestText, outer.getString("sig"), BuildConfig.FUTURE_DIST_PUBKEY)) {
+            null
+        } else {
+            val m = JSONObject(manifestText)
+            if (m.optInt("v") != 1 ||
+                !UpdatePolicy.distManifestValid(m.getString("device_id"), m.getLong("issued_at"), m.getLong("expires_at"), System.currentTimeMillis())
+            ) {
+                null
+            } else {
+                val list = m.getJSONArray("updates")
+                // רשימת אתר ההפצה כוללת את כל האפליקציות; checkOffer משאיר רק מה שמותקן ובגרסה ישנה יותר
+                (0 until list.length()).mapNotNull { i ->
+                    runCatching { offerFromJson(list.getJSONObject(i)) }.getOrNull()
+                        ?.takeIf { UpdatePolicy.isDistOffer(it) }
+                }
+            }
+        }
+    } catch (e: Exception) {
+        null
     }
 
     /** מאמת חתימה, מכשיר ותוקף, ואז כל הצעה בנפרד. null = כל התשובה נדחתה. */
@@ -206,7 +281,8 @@ object UpdateRepository {
     /** הורדה, אימות ושליחה ל-PackageInstaller. רץ על IO. מחזיר את המצב הסופי מבחינת Settings. */
     suspend fun install(context: Context, offer: UpdatePolicy.Offer): Progress = withContext(Dispatchers.IO) {
         val result = runInstall(context, offer)
-        if (result is Progress.Failed) {
+        // לאתר ההפצה אין לאן לדווח: אין שרת
+        if (result is Progress.Failed && !UpdatePolicy.isDistOffer(offer)) {
             queueEvent(context, offer.releaseId, "failed", result.code)
             flushEvents(context)
         }
@@ -216,8 +292,11 @@ object UpdateRepository {
 
     private fun runInstall(context: Context, offer: UpdatePolicy.Offer): Progress {
         if (UpdatePolicy.checkOffer(offer, installedVersion(context, offer.pkg)) != null) return Progress.Failed("version")
-        val base = FutureServerRegistration.resolvedBaseUrl() ?: return Progress.Failed("network")
-        val (deviceId, token) = FutureServerRegistration.loadCredentials(context) ?: return Progress.Failed("network")
+        val dist = UpdatePolicy.isDistOffer(offer)
+        val base = FutureServerRegistration.resolvedBaseUrl()
+        // פרטי המכשיר נשלחים רק לשרת שלנו, לעולם לא ל-GitHub
+        val creds = if (dist) null else (FutureServerRegistration.loadCredentials(context) ?: return Progress.Failed("network"))
+        if (!dist && base == null) return Progress.Failed("network")
         val url = UpdatePolicy.downloadUrl(base, offer) ?: return Progress.Failed("package")
         if (!UpdatePolicy.transportAllowed(url, BuildConfig.DEBUG)) return Progress.Failed("network")
 
@@ -226,12 +305,12 @@ object UpdateRepository {
         if (dir.usableSpace < offer.size * 2) return Progress.Failed("storage")
 
         setProgress(offer.releaseId, Progress.Downloading(0))
-        val downloaded = download(url, deviceId, token, file, offer) { pct -> setProgress(offer.releaseId, Progress.Downloading(pct)) }
+        val downloaded = download(url, creds, file, offer) { pct -> setProgress(offer.releaseId, Progress.Downloading(pct)) }
         if (downloaded != null) {
             file.delete()
             return Progress.Failed(downloaded)
         }
-        queueEvent(context, offer.releaseId, "downloaded", null)
+        if (!dist) queueEvent(context, offer.releaseId, "downloaded", null)
 
         setProgress(offer.releaseId, Progress.Verifying)
         verifyApk(context, file, offer)?.let { code ->
@@ -250,9 +329,9 @@ object UpdateRepository {
     }
 
     /** מוריד בזרימה, עם hash תוך כדי ותקרת גודל. מחזיר null בהצלחה, או קוד שגיאה. */
-    private fun download(url: String, deviceId: String, token: String, file: File, offer: UpdatePolicy.Offer, onPct: (Int) -> Unit): String? {
+    private fun download(url: String, creds: Pair<String, String>?, file: File, offer: UpdatePolicy.Offer, onPct: (Int) -> Unit): String? {
         return try {
-            downloadOrThrow(url, deviceId, token, file, offer, onPct)
+            downloadOrThrow(url, creds, file, offer, onPct)
         } catch (e: java.io.IOException) {
             if ((file.parentFile?.usableSpace ?: 0L) < 1024L * 1024L) "storage" else "network"
         } catch (e: Exception) {
@@ -260,14 +339,8 @@ object UpdateRepository {
         }
     }
 
-    private fun downloadOrThrow(url: String, deviceId: String, token: String, file: File, offer: UpdatePolicy.Offer, onPct: (Int) -> Unit): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            instanceFollowRedirects = false // הפניה לשרת אחר לא מתקבלת
-            setRequestProperty("Authorization", "Bearer $token")
-            setRequestProperty("X-Device-Id", deviceId)
-        }
+    private fun downloadOrThrow(url: String, creds: Pair<String, String>?, file: File, offer: UpdatePolicy.Offer, onPct: (Int) -> Unit): String? {
+        val conn = openDownload(url, creds) ?: return "network"
         try {
             if (conn.responseCode != 200) return "network"
             val digest = MessageDigest.getInstance("SHA-256")
@@ -297,6 +370,40 @@ object UpdateRepository {
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * מהשרת: עם פרטי המכשיר ובלי הפניות (הפניה לשרת אחר לא מתקבלת).
+     * מאתר ההפצה (creds = null): בלי שום פרטים, ועם עד MAX_REDIRECTS הפניות של https בלבד,
+     * כי GitHub מפנה את ההורדה לשרת הקבצים שלו. האמינות באה מה-hash החתום ומחתימת ה-APK.
+     */
+    private fun openDownload(url: String, creds: Pair<String, String>?): HttpURLConnection? {
+        var current = url
+        repeat(UpdatePolicy.MAX_REDIRECTS + 1) {
+            if (!current.startsWith("https://") && !(creds != null && UpdatePolicy.transportAllowed(current, BuildConfig.DEBUG))) return null
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                instanceFollowRedirects = false
+                if (creds != null) {
+                    setRequestProperty("Authorization", "Bearer ${creds.second}")
+                    setRequestProperty("X-Device-Id", creds.first)
+                }
+            }
+            val code = conn.responseCode
+            if (creds == null && code in 300..399) {
+                val next = conn.getHeaderField("Location")
+                conn.disconnect()
+                current = next?.let { URL(URL(current), it).toString() } ?: return null
+                return@repeat
+            }
+            if (code != 200) {
+                conn.disconnect()
+                return null
+            }
+            return conn
+        }
+        return null
     }
 
     /** החבילה, הגרסה והחותמים של הקובץ חייבים להתאים. null = תקין. */

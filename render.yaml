@@ -1,0 +1,24 @@
+# Render Blueprint: the FutureOS distribution site (free static site).
+# It signs the malware list and the app-update manifest at build time with a key derived
+# from DIST_SIGNING_SEED, which Render generates and keeps. Nobody sees the private key.
+# Details: dist/README.md
+services:
+  - type: web
+    runtime: static
+    name: futureos-dist
+    repo: https://github.com/yairzandberg10/FutureOS-
+    branch: main
+    buildCommand: node dist/build.mjs
+    staticPublishPath: dist/out
+    buildFilter:
+      paths:
+        - dist/**
+        - security/malware-db/**
+        - render.yaml
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+    envVars:
+      - key: DIST_SIGNING_SEED
+        generateValue: true

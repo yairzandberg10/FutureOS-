@@ -69,3 +69,4 @@ apps/Wallpapers/app/src/main/assets/firebase.json
 
 # server/feedback: הקבצים הסטטיים נוצרים ב-deploy-server.yml (מאגר הנוזקות), לא נשמרים בגיט
 server/feedback/public/
+dist/out/
