@@ -139,3 +139,34 @@ CREATE TABLE IF NOT EXISTS trip_shares (
   expires_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS trip_shares_expiry ON trip_shares(expires_at);
+
+-- ---------- גיבוי מוצפן (Future+) ----------
+-- הטלפון מצפין לפני השליחה. השרת לא מחזיק את מפתח ההצפנה ולא רואה תוכן.
+-- id נגזר מקוד השחזור בטלפון, ולכן אפשר לשחזר גם בטלפון חדש. auth_hash הוא SHA-256 של
+-- סוד שנגזר מאותו קוד (נקבע בהעלאה הראשונה); בלעדיו אי אפשר לקרוא, להעלות או למחוק.
+CREATE TABLE IF NOT EXISTS backup_accounts (
+  id          TEXT PRIMARY KEY,
+  auth_hash   TEXT NOT NULL,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS backups (
+  account_id  TEXT NOT NULL REFERENCES backup_accounts(id) ON DELETE CASCADE,
+  version     INTEGER NOT NULL,
+  size        INTEGER NOT NULL,
+  sha256      TEXT NOT NULL,
+  chunks      INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL,
+  PRIMARY KEY (account_id, version)
+);
+
+-- D1 מגביל שורה ל-2MB, ולכן הקובץ המוצפן נשמר בחתיכות של 512KB
+CREATE TABLE IF NOT EXISTS backup_chunks (
+  account_id  TEXT NOT NULL,
+  version     INTEGER NOT NULL,
+  idx         INTEGER NOT NULL,
+  data        BLOB NOT NULL,
+  PRIMARY KEY (account_id, version, idx),
+  FOREIGN KEY (account_id, version) REFERENCES backups(account_id, version) ON DELETE CASCADE
+);

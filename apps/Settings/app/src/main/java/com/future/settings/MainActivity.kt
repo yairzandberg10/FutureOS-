@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
         // סנכרון רקע מול שרת FutureOS (משוב, תשובות, בדיקת עדכונים). לא עושה כלום בלי כתובת שרת
         com.future.settings.futureserver.FutureServerSyncJob.schedule(applicationContext)
+        com.future.settings.backup.BackupJob.schedule(applicationContext)
         // מאגר הנוזקות: הורדה יומית של הגרסה החתומה מהריפו (לא תלוי בשרת FutureOS)
         com.future.settings.theme.MalwareDbUpdateJob.schedule(applicationContext)
 

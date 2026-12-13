@@ -1,6 +1,6 @@
 // נקודת הכניסה של ה-Worker: ניתוב בקשות, ו-Cron למיון המשובים.
 // מבנה: /v1/* למכשירים (טוקן מכשיר), /admin/* למשתמש (Cloudflare Access).
-// /v1/update/* הוא מנוע העדכונים (updates.js), השאר משוב וניווט.
+// /v1/update/* הוא מנוע העדכונים (updates.js), /v1/backup/* הגיבוי המוצפן (backup.js), השאר משוב וניווט.
 
 import { HttpError, json, errorResponse } from "./util.js";
 import { register, authenticate, submitFeedback, listFeedback, inbox, deleteMe } from "./devices.js";
@@ -10,6 +10,7 @@ import { createShare, updateShare, viewShare } from "./share.js";
 import { handleAdmin } from "./admin.js";
 import { runTriage } from "./triage.js";
 import { checkUpdates, download, reportEvent } from "./updates.js";
+import { backupRoute, handleBackup } from "./backup.js";
 
 export async function handle(request, env) {
   const url = new URL(request.url);
@@ -59,6 +60,8 @@ export async function handle(request, env) {
       case "POST /v1/update/event":
         return reportEvent(request, env, device);
     }
+    const backup = backupRoute(path);
+    if (backup) return handleBackup(request, env, device, backup);
     const dl = /^\/v1\/update\/download\/([^/]+)$/.exec(path);
     if (dl && method === "GET") return download(env, device, dl[1]);
   }
