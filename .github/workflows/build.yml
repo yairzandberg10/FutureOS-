@@ -138,7 +138,7 @@ jobs:
     strategy:
       fail-fast: false
       # Fewer jobs at once: 30 parallel downloads get "429 Too Many Requests" from Maven Central.
-      max-parallel: 8
+      max-parallel: 6
       matrix:
         app: ${{ fromJSON(needs.discover-apps.outputs.apps) }}
     steps:
@@ -154,25 +154,13 @@ jobs:
           API_BASE: ${{ vars.FUTURE_API_BASE }}
           APP: ${{ matrix.app }}
         run: if [ -n "$API_BASE" ]; then echo "future.api.base=$API_BASE" >> "apps/$APP/local.properties"; fi
-      # Maven Central answers 429 when many jobs download at once, and Gradle then remembers the
-      # jar as missing ("Could not find ...jar") in the cache that setup-gradle saves on main.
-      # Only that failure gets one more try, after a pause, with --refresh-dependencies.
-      # A compile error fails at once, as before.
+      # הורדות תלויות שנכשלות (429 מ-Maven Central) מקבלות עוד ניסיונות; ר' .github/scripts/gradle-retry.sh
       - name: Assemble debug
         working-directory: apps/${{ matrix.app }}
-        run: |
-          set -o pipefail
-          if ./gradlew assembleDebug --console=plain 2>&1 | tee "$RUNNER_TEMP/assemble.log"; then exit 0; fi
-          if grep -Eq "Could not (find|download|GET|get resource) .*(\.jar|\.pom|\.module)|status code 429" "$RUNNER_TEMP/assemble.log"; then
-            echo "::warning::dependency download failed, retrying once with --refresh-dependencies"
-            sleep 30
-            ./gradlew assembleDebug --console=plain --refresh-dependencies
-          else
-            exit 1
-          fi
+        run: $GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh assembleDebug --console=plain
       - name: Run unit tests (if any)
         working-directory: apps/${{ matrix.app }}
-        run: ./gradlew testDebugUnitTest --console=plain
+        run: $GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh testDebugUnitTest --console=plain
       # ה-APK נשמר בריצה, כדי להתקין על המכשיר בלי לבנות במחשב המקומי (ר' CLAUDE.md)
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

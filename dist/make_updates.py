@@ -33,7 +33,8 @@ def pick(names_file):
         old.extend(name for _, name in versions[KEEP:])
     print("\n".join(newest))
     print("---")
-    print("\n".join(old))
+    if old:
+        print("\n".join(old))
 
 
 def badging(aapt2, apk):
