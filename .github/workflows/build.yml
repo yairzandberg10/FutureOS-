@@ -86,7 +86,7 @@ jobs:
       - id: find
         name: Find the apps this change touches
         # Only apps whose folder changed are built (about 5 min each). A change to the
-        # shared module, the build workflow or a manual run builds all of them.
+        # shared module, the build workflow, .github/scripts or a manual run builds all of them.
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
