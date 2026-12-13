@@ -1,0 +1,18 @@
+// CI בלבד: מראת Maven Central של גוגל לפני כל שאר המאגרים.
+// Maven Central עונה 429 כשהרבה jobs של GitHub מורידים יחד; המראה לא מוגבלת כך.
+// מה שלא נמצא במראה (androidx, com.android) ממשיך למאגרים שהפרויקט עצמו מגדיר.
+def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def addMirror = { handler ->
+    handler.maven {
+        name = 'MavenCentralMirror'
+        url = centralMirror
+        content {
+            excludeGroupByRegex 'androidx\\..*'
+            excludeGroupByRegex 'com\\.android\\..*'
+        }
+    }
+}
+beforeSettings { settings ->
+    addMirror(settings.pluginManagement.repositories)
+    addMirror(settings.dependencyResolutionManagement.repositories)
+}
