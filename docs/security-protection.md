@@ -56,10 +56,17 @@ not flagged.
 ## Signed malware-list updates
 
 - `security/malware-db/update.sh` downloads Echap's `ioc.yaml` and converts it
-  with `convert.py`. It signs the result with ECDSA P-256 / SHA-256.
-- The private key is at `~/.futureos/malware-db-signing-key.pem`. It is never
-  in the repo and never on the phone.
-- The public key is embedded in `MalwareIndicators.PUBLIC_KEY`.
+  with `convert.py` into `security/malware-db/stalkerware.tsv`. It does not
+  sign anything.
+- After a push to `main`, the Render static site `futureos-dist`
+  (https://futureos-dist-amxm.onrender.com, see `render.yaml` and
+  `dist/README.md`) builds `malware-db/stalkerware.tsv` and signs it with
+  ECDSA P-256 / SHA-256. The key comes from `DIST_SIGNING_SEED`, which Render
+  generated and nobody has seen.
+- The public key is embedded in `MalwareIndicators.PUBLIC_KEY` (FutureUI,
+  SystemUI, FutureSystemUI) and in `apps/Settings/dist-pubkey.txt`.
+- The old key (`~/.futureos/malware-db-signing-key.pem`) was lost on
+  2026-12-13, so the list moved to the new key.
 - The phone accepts an update only if all of these hold:
   - the signature is valid;
   - the date is newer than the current list (no rollback);
@@ -68,16 +75,10 @@ not flagged.
 - Ed25519 was not used because Android 12 has no platform Ed25519 verifier.
   Switch when the AOSP base is Android 13 or newer, or keep ECDSA. Either is
   fine.
-- Phones fetch the list from the FutureOS server, at
-  `<api_base>/malware-db/stalkerware.tsv` and `.sig` (`api_base` is
-  `ro.futureos.api_base`, or `future.api.base` in the build). The repo can be
-  private.
-- `deploy-server.yml` copies both files into the Worker's static assets on
-  every push to `main` that changes `security/malware-db/`, then checks that
-  the server serves them unchanged.
-- If the server has no address or does not answer, the phone falls back to
-  the Render static site `futureos-updates` (https://futureos-updates.onrender.com/malware-db/),
-  which Render rebuilds from `security/malware-db/` on every push to `main`.
+- Phones fetch the list once a day from the distribution site, at
+  `<dist_base>/malware-db/stalkerware.tsv` and `.sig` (`dist_base` is
+  `apps/Settings/dist-base.txt`). The FutureOS server serves only an unsigned
+  copy, and the old `futureos-updates` site is no longer used for the list.
   Render needs read access to this repo through its GitHub app, also once the
   repo is private.
 
