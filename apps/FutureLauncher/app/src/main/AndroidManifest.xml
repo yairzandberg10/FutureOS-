@@ -24,7 +24,7 @@
     <!-- ווידג'ט "קישוריות": סוג החיבור ועוצמת ה-Wi-Fi (הרשאה רגילה, בלי בקשה) -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"

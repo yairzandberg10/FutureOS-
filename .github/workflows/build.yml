@@ -28,6 +28,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same PR cancels the older run (its minutes are wasted anyway).
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   security-check:
     name: Security gate
@@ -72,25 +77,42 @@ jobs:
       apps: ${{ steps.find.outputs.apps }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       # כל תיקייה תחת apps/ שיש בה settings.gradle.kts היא פרויקט
       # Gradle עצמאי, כלומר אפליקציה. SharedKeypadNav נופל מהרשימה
       # בצדק לפי אותו קריטריון - הוא com.android.library בלי
       # settings.gradle.kts משלו, ויש לו job נפרד למטה.
       - id: find
-        name: Find every standalone Gradle project
+        name: Find the apps this change touches
+        # Only apps whose folder changed are built (about 5 min each). A change to the
+        # shared module, the build workflow or a manual run builds all of them.
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          apps=$(find apps -mindepth 2 -maxdepth 2 -name settings.gradle.kts -printf '%h\n' \
-                 | sed 's|^apps/||' | sort | jq -R -s -c 'split("\n") | map(select(length > 0))')
-          echo "apps=$apps" >> "$GITHUB_OUTPUT"
-          echo "Discovered: $apps"
-      - name: Fail if nothing was discovered
-        run: |
-          count=$(echo '${{ steps.find.outputs.apps }}' | jq 'length')
-          echo "app count: $count"
+          all=$(find apps -mindepth 2 -maxdepth 2 -name settings.gradle.kts -printf '%h\n' | sed 's|^apps/||' | sort)
+          count=$(echo "$all" | grep -c . || true)
+          echo "all apps: $count"
           if [ "$count" -lt 1 ]; then
             echo "::error::No apps discovered - the layout changed and this workflow needs updating."
             exit 1
           fi
+          range=""
+          if [ "$EVENT" = "pull_request" ]; then range="$PR_BASE...$GITHUB_SHA"
+          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then range="$BEFORE..$GITHUB_SHA"
+          fi
+          if [ -z "$range" ] || ! changed=$(git diff --name-only $range); then
+            picked="$all"
+          elif echo "$changed" | grep -qE '^(apps/SharedKeypadNav/|\.github/workflows/build\.yml$)'; then
+            picked="$all"
+          else
+            picked=$(echo "$changed" | grep '^apps/' | cut -d/ -f2 | sort -u | grep -Fxf <(echo "$all") || true)
+          fi
+          apps=$(printf '%s\n' "$picked" | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "Building: $apps"
 
   build-shared-module:
     name: SharedKeypadNav (unit tests)
@@ -111,9 +133,12 @@ jobs:
   build-app:
     name: ${{ matrix.app }}
     needs: discover-apps
+    if: needs.discover-apps.outputs.apps != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Fewer jobs at once: 30 parallel downloads get "429 Too Many Requests" from Maven Central.
+      max-parallel: 8
       matrix:
         app: ${{ fromJSON(needs.discover-apps.outputs.apps) }}
     steps:
@@ -146,12 +171,14 @@ jobs:
       # Android Lint: הדוח נשמר כ-artifact לכל אפליקציה. כרגע לא מכשיל את ה-job
       # (continue-on-error) - בקוד הקיים יש ממצאים ישנים שקודם צריך לנקות או להכניס
       # ל-lint-baseline.xml; אחרי זה להסיר את continue-on-error.
+      # Lint only on a manual run: it doubles each job's minutes and never fails it.
       - name: Android Lint
+        if: github.event_name == 'workflow_dispatch'
         working-directory: apps/${{ matrix.app }}
         continue-on-error: true
         run: ./gradlew lintDebug --console=plain
       - name: Upload lint report
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lint-${{ matrix.app }}

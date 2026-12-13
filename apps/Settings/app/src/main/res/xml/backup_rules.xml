@@ -1,12 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Backup rules for full backup (Android 11 and below).
-   See https://developer.android.com/guide/topics/data/autobackup
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FutureOS: backup is off (allowBackup="false"); nothing is included even if it is turned back on. -->
 <full-backup-content>
-    <!-- טוקן השרת לא נכנס לגיבוי: הוא נרשם מחדש מול השרת על מכשיר אחר -->
-    <exclude domain="sharedpref" path="futureserver_credentials.xml"/>
-    <!-- משובים ולוגים מסוננים שממתינים לשליחה: נשארים במכשיר הזה בלבד -->
-    <exclude domain="sharedpref" path="feedback_store.xml"/>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
 </full-backup-content>

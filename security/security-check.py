@@ -20,9 +20,12 @@ already bitten this project once:
     signature permission (any app could inject key presses)
   * tel: URIs built by string concatenation ("#" truncates the number)
   * an exported *SettingsActivity without android:permission, and
-    allowBackup="true" on the System UI (lock-screen data in backups)
+    an app without allowBackup="false" (app data copied out over adb backup)
   * a GitHub Actions step not pinned to a commit SHA, or a workflow without a
     top-level permissions: block
+  * the closed-phone rules coming back: su or the Terminal in the user ROM,
+    an app other than Settings allowed to install APKs, the update engine
+    no longer checking signatures, or a new place that runs su
 
 Output is English on purpose: the Windows terminal renders Hebrew reversed.
 """
@@ -56,7 +59,7 @@ ALLOWED_EXPORTS = {
 }
 
 KEY_PRESS = re.compile(r"ACTION_(OPTIONS|STAR|POUND)_SHORT_PRESS")
-SYSTEM_UI_APPS = {"FutureUI", "SystemUI"}
+SYSTEM_UI_APPS = {"FutureUI", "SystemUI", "FutureSystemUI"}
 
 # Git-ignored local config: holding keys is exactly their job, so they are not
 # scanned. What matters is that they never get committed (see .gitignore).
@@ -110,14 +113,15 @@ def check_manifests(problems):
             problems.append(f"{rel}: usesCleartextTraffic=true")
         if app.get(ANDROID + "debuggable") == "true":
             problems.append(f"{rel}: android:debuggable=true")
-        if rel.split("/")[0] in SYSTEM_UI_APPS and app.get(ANDROID + "allowBackup") != "false":
-            problems.append(f"{rel}: System UI must set allowBackup=false (lock-screen PIN state)")
+        app_dir = rel.split("/")[1] if rel.startswith("apps/") else rel.split("/")[0]
+        if app_dir != "SharedKeypadNav" and app.get(ANDROID + "allowBackup") != "false":  # library manifest
+            problems.append(f"{rel}: must set allowBackup=false (app data must not leave the phone over adb/backup)")
         for comp in app:
             kind = comp.tag
             if (kind == "activity" and comp.get(ANDROID + "exported") == "true"
                     and comp.get(ANDROID + "name", "").endswith("SettingsActivity")
                     and not comp.get(ANDROID + "permission")
-                    and rel.split("/")[0] in SYSTEM_UI_APPS):
+                    and app_dir in SYSTEM_UI_APPS):
                 problems.append(f"{rel}: exported {comp.get(ANDROID + 'name')} has no android:permission")
             if kind not in ("receiver", "service", "provider"):
                 continue
@@ -191,11 +195,57 @@ def check_workflows(problems):
                 problems.append(f"{rel}:{lineno}: action {m.group(1)}@{m.group(2)} not pinned to a commit SHA")
 
 
+# The phone is closed: no terminal, no root, no APKs from outside. These are the
+# lines that keep it so; removing one of them must fail the build.
+APK_INSTALL_PERMISSIONS = ("REQUEST_INSTALL_PACKAGES", "INSTALL_PACKAGES", "DELETE_PACKAGES")
+APK_INSTALLER_APPS = {"Settings"}  # the signed OTA engine (settings/update/UpdateRepository.kt)
+SU_ALLOWED = {
+    "apps/SharedKeypadNav/sharedkeypadnav/src/main/java/com/future/sharednav/root/RootShell.kt",
+    "apps/Terminal/app/src/main/java/com/future/terminal/ShellSession.kt",  # not in the user ROM
+}
+SU_EXEC = re.compile(r'(ProcessBuilder|exec)\(\s*(listOf|arrayOf)?\(?\s*"su"')
+
+
+def check_closed_phone(problems):
+    mk = ROOT / "aosp/tree/vendor/futureos/config/futureos.mk"
+    text = mk.read_text(encoding="utf-8") if mk.exists() else ""
+    m = re.search(r"ifeq \(\$\(TARGET_BUILD_VARIANT\),user\)(.*?)endif", text, re.S)
+    removed = re.findall(r"filter-out ([^,]+),", m.group(1)) if m else []
+    removed = " ".join(removed).split()
+    for pkg in ("su", "FutureOSTerminal"):
+        if pkg not in removed:
+            problems.append(f"aosp/tree/vendor/futureos/config/futureos.mk: user build no longer removes {pkg}")
+
+    for manifest in walk("AndroidManifest.xml"):
+        rel = manifest.relative_to(ROOT).as_posix()
+        if "src/main" not in rel or not rel.startswith("apps/"):
+            continue
+        app_dir = rel.split("/")[1]
+        text = manifest.read_text(encoding="utf-8", errors="ignore")
+        for perm in APK_INSTALL_PERMISSIONS:
+            if f"android.permission.{perm}\"" in text and app_dir not in APK_INSTALLER_APPS:
+                problems.append(f"{rel}: {perm} - only Settings' signed update engine may install apps")
+
+    upd = ROOT / "apps/Settings/app/src/main/java/com/future/settings/update/UpdateRepository.kt"
+    code = upd.read_text(encoding="utf-8") if upd.exists() else ""
+    for needle in ("verifySignature", "apkContentsSigners", "sha256"):
+        if needle not in code:
+            problems.append(f"{upd.relative_to(ROOT).as_posix()}: update engine no longer checks {needle} before installing")
+
+    for src in walk("*.kt"):
+        rel = src.relative_to(ROOT).as_posix()
+        if rel in SU_ALLOWED or "/src/test/" in rel or "/src/androidTest/" in rel:
+            continue
+        if SU_EXEC.search(src.read_text(encoding="utf-8", errors="ignore")):
+            problems.append(f"{rel}: runs su directly - use RootShell (system APIs first, su only on dev phones)")
+
+
 def main():
     problems = []
     check_manifests(problems)
     check_sources(problems)
     check_workflows(problems)
+    check_closed_phone(problems)
     if problems:
         print(f"FutureOS security check: {len(problems)} problem(s)")
         for p in problems:
