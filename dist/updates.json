@@ -23,14 +23,6 @@
       "size": 4017477,
       "sha256": "8cbfde2e5e190163619c7280dbbe048ae1c7112b0c974bab7e15f2cbfd376759",
       "asset": "Settings-183.apk"
-    },
-    {
-      "pkg": "com.android.sistemui",
-      "version_code": 183,
-      "version_name": "1.0",
-      "size": 3444530,
-      "sha256": "2760c0cf3ba2164f947d991e8f1a7f92549dd82cdcf7578de413bf57176d4cd8",
-      "asset": "SystemUI-183.apk"
     }
   ]
 }

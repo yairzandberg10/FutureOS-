@@ -15,6 +15,9 @@ import subprocess
 import sys
 
 ASSET_RE = re.compile(r"^([A-Za-z0-9_]+)-([0-9]{1,9})\.apk$")
+# Same rule as UpdatePolicy.FUTURE_PKG_RE on the phone and PKG_RE in dist/lib.mjs:
+# an app outside com.future.* is never offered, so it stays out of the list.
+PKG_RE = re.compile(r"^com\.future\.[a-z0-9_.]{1,64}$")
 MAX_APK_BYTES = 90 * 1024 * 1024  # UpdatePolicy.MAX_SIZE on the phone
 KEEP = 2
 
@@ -58,6 +61,9 @@ def build(apk_dir, out_json):
             print(f"skip {name}: {size} bytes is over the phone's update limit", file=sys.stderr)
             continue
         pkg, version_code, version_name = badging(aapt2, path)
+        if not PKG_RE.match(pkg):
+            print(f"skip {name}: {pkg} is not a com.future.* app, phones would refuse it", file=sys.stderr)
+            continue
         if version_code != int(m.group(2)):
             raise SystemExit(f"{name}: file name says {m.group(2)}, APK says {version_code}")
         sha = hashlib.sha256()
