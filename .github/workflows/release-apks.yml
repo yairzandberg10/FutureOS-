@@ -133,7 +133,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         # FUTUREOS_VERSION_CODE עולה בכל ריצה של ה-workflow, כך שגרסה חדשה תמיד מותקנת כשדרוג
         # מעל הקודמת. מתחיל מ-100 כדי שיהיה גבוה מ-versionCode=1 של כל מה שכבר הותקן.
-        run: FUTUREOS_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100)) ./gradlew assembleRelease --console=plain
+        run: FUTUREOS_VERSION_CODE=$((GITHUB_RUN_NUMBER + 100)) "$GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh" assembleRelease --console=plain
       - name: Upload to the "apks" release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -175,7 +175,7 @@ jobs:
           sed '1,/^---$/d' "$RUNNER_TEMP/picked.txt" > "$RUNNER_TEMP/old.txt"
           mkdir -p "$RUNNER_TEMP/apks"
           while read -r name; do
-            [ -n "$name" ] && gh release download apks --pattern "$name" --dir "$RUNNER_TEMP/apks"
+            if [ -n "$name" ]; then gh release download apks --pattern "$name" --dir "$RUNNER_TEMP/apks"; fi
           done < "$RUNNER_TEMP/newest.txt"
           ls -l "$RUNNER_TEMP/apks"
       - name: Write dist/updates.json
@@ -199,6 +199,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # שורה ריקה (אין גרסאות ישנות) לא נחשבת כשל
           while read -r name; do
-            [ -n "$name" ] && gh release delete-asset apks "$name" -y
+            if [ -n "$name" ]; then gh release delete-asset apks "$name" -y; fi
           done < "$RUNNER_TEMP/old.txt"
