@@ -20,7 +20,7 @@ already bitten this project once:
     signature permission (any app could inject key presses)
   * tel: URIs built by string concatenation ("#" truncates the number)
   * an exported *SettingsActivity without android:permission, and
-    allowBackup="true" on the System UI (lock-screen data in backups)
+    an app without allowBackup="false" (app data copied out over adb backup)
   * a GitHub Actions step not pinned to a commit SHA, or a workflow without a
     top-level permissions: block
   * the closed-phone rules coming back: su or the Terminal in the user ROM,
@@ -59,7 +59,7 @@ ALLOWED_EXPORTS = {
 }
 
 KEY_PRESS = re.compile(r"ACTION_(OPTIONS|STAR|POUND)_SHORT_PRESS")
-SYSTEM_UI_APPS = {"FutureUI", "SystemUI"}
+SYSTEM_UI_APPS = {"FutureUI", "SystemUI", "FutureSystemUI"}
 
 # Git-ignored local config: holding keys is exactly their job, so they are not
 # scanned. What matters is that they never get committed (see .gitignore).
@@ -113,14 +113,15 @@ def check_manifests(problems):
             problems.append(f"{rel}: usesCleartextTraffic=true")
         if app.get(ANDROID + "debuggable") == "true":
             problems.append(f"{rel}: android:debuggable=true")
-        if rel.split("/")[0] in SYSTEM_UI_APPS and app.get(ANDROID + "allowBackup") != "false":
-            problems.append(f"{rel}: System UI must set allowBackup=false (lock-screen PIN state)")
+        app_dir = rel.split("/")[1] if rel.startswith("apps/") else rel.split("/")[0]
+        if app_dir != "SharedKeypadNav" and app.get(ANDROID + "allowBackup") != "false":  # library manifest
+            problems.append(f"{rel}: must set allowBackup=false (app data must not leave the phone over adb/backup)")
         for comp in app:
             kind = comp.tag
             if (kind == "activity" and comp.get(ANDROID + "exported") == "true"
                     and comp.get(ANDROID + "name", "").endswith("SettingsActivity")
                     and not comp.get(ANDROID + "permission")
-                    and rel.split("/")[0] in SYSTEM_UI_APPS):
+                    and app_dir in SYSTEM_UI_APPS):
                 problems.append(f"{rel}: exported {comp.get(ANDROID + 'name')} has no android:permission")
             if kind not in ("receiver", "service", "provider"):
                 continue

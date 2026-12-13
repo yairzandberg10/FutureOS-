@@ -1,0 +1,8 @@
+# FutureOS baseline profile: compile this app's own code ahead of time, so the first
+# open on the Qin F22 Pro (MT6768) doesn't run it interpreted. Compose and AndroidX ship
+# their own profiles; androidx.profileinstaller installs both on a phone without Play.
+# Replace with a measured profile (Macrobenchmark BaselineProfileRule) once one is recorded.
+Lcom/future/messages/**;
+HSPLcom/future/messages/**->**(**)**
+Lcom/future/sharednav/**;
+HSPLcom/future/sharednav/**->**(**)**

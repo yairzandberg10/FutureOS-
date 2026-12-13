@@ -34,9 +34,11 @@
     </queries>
 
     <uses-permission android:name="com.future.futureui.permission.SYSTEM_SETTINGS" />
-    <!-- BT-30: allowBackup=false, ולכן כללי גיבוי/חילוץ לא נאכפים - הוסרו. -->
+    <!-- allowBackup=false stops adb/cloud backup; on Android 12 device-to-device transfer still runs, so data_extraction_rules excludes everything. -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
