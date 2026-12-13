@@ -89,6 +89,53 @@ class UpdatePolicyTest {
     }
 
     @Test
+    fun distOffersOnlyFromTheReleaseOfThisRepo() {
+        val ok = "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk"
+        assertNull(UpdatePolicy.checkOffer(offer(path = ok), 1))
+        assertTrue(UpdatePolicy.isDistOffer(offer(path = ok)))
+        assertFalse(UpdatePolicy.isDistOffer(offer()))
+        assertEquals(ok, UpdatePolicy.downloadUrl(null, offer(path = ok)))
+        assertEquals(ok, UpdatePolicy.downloadUrl("https://api.example/v1", offer(path = ok)))
+        // בלי שרת, הצעה עם נתיב של שרת לא יורדת משום מקום
+        assertNull(UpdatePolicy.downloadUrl(null, offer()))
+        for (bad in listOf(
+            "http://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk",
+            "https://github.com/someone/FutureOS-/releases/download/apks/Camera-205.apk",
+            "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/../x.apk",
+            "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/a/b.apk",
+            "https://github.com.evil.example/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk",
+            "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk?x=1",
+        )) {
+            assertEquals(bad, UpdatePolicy.Rejection.BadPath, UpdatePolicy.checkOffer(offer(path = bad), 1))
+            assertFalse(bad, UpdatePolicy.isDistOffer(offer(path = bad)))
+        }
+    }
+
+    /** וקטור שנוצר ב-dist/lib.mjs (Node) עם seed של בדיקה: החתימה של אתר ההפצה עוברת אימות בטלפון. */
+    @Test
+    fun signatureFromTheDistSiteVerifies() {
+        val pub = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqZgWNJMTOUAdvzwx5vfLcfiA7+JVPdliWRPGZDgDhwvdNNELJNDQsOq5ZkGpHfo8UocreE7ZXvzdnHYHkU+ESw=="
+        val manifest = "{\"v\":1,\"device_id\":\"*\",\"issued_at\":1800000000000,\"expires_at\":1831536000000,\"updates\":[{\"release_id\":\"com.future.camera-205\",\"kind\":\"apk\",\"pkg\":\"com.future.camera\",\"version_code\":205,\"version_name\":\"1.0\",\"size\":2048,\"sha256\":\"" +
+            "a".repeat(64) +
+            "\",\"notes_he\":\"\",\"path\":\"https://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk\"}]}"
+        val sig = "MEUCIFt/uQrzATtVjoaq6sHsbM7jUGhtFsbYHy2s8VGjKQLXAiEApsc+dmInz0kGVwmL+WOnZe3aHDREbjT0UmQzTmqsLhY="
+        assertTrue(UpdatePolicy.verifySignature(manifest, sig, pub))
+        assertFalse(UpdatePolicy.verifySignature(manifest.replace("205", "206"), sig, pub))
+    }
+
+    @Test
+    fun distManifestIsForEveryDeviceAndStillExpires() {
+        val now = 1_800_000_000_000L
+        val year = 365L * 24 * 3600 * 1000
+        assertTrue(UpdatePolicy.distManifestValid("*", now, now + year, now))
+        assertFalse("a device manifest is not a dist manifest", UpdatePolicy.distManifestValid("abc", now, now + year, now))
+        assertFalse("expired", UpdatePolicy.distManifestValid("*", now - 2 * year, now - year, now))
+        assertFalse("from the future", UpdatePolicy.distManifestValid("*", now + year, now + 2 * year, now))
+        // ולהפך: manifest של אתר ההפצה לא עובר כ-manifest של מכשיר
+        assertFalse(UpdatePolicy.manifestValid("*", "abc", now, now + year, now))
+    }
+
+    @Test
     fun downloadStaysOnOurServerAndOnHttps() {
         assertEquals(
             "https://api.example/v1/update/download/12345678-1234-1234-1234-123456789abc",

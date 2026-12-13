@@ -143,6 +143,62 @@ jobs:
           if [ -z "$apk" ]; then echo "::error::no release APK for $APP"; exit 1; fi
           cp "$apk" "$APP-release.apk"
           gh release upload apks "$APP-release.apk" --clobber
+          # עותק עם מספר הגרסה בשם: הקובץ שה-manifest החתום מפנה אליו לא משתנה אחרי שפורסם.
+          # מעל 90MB הטלפון לא מוריד עדכון (UpdatePolicy.MAX_SIZE), אז אין טעם לשמור עותק.
+          if [ "$(stat -c %s "$apk")" -le $((90 * 1024 * 1024)) ]; then
+            cp "$apk" "$APP-$((GITHUB_RUN_NUMBER + 100)).apk"
+            gh release upload apks "$APP-$((GITHUB_RUN_NUMBER + 100)).apk" --clobber
+          fi
       - name: Remove the signing key
         if: always()
         run: rm -f ~/.android/debug.keystore
+
+  # הטלפונים מקבלים עדכונים מאתר ההפצה ב-Render (render.yaml, dist/README.md). כאן נכתבת רשימת
+  # הגרסאות האחרונות ל-dist/updates.json ונדחפת ל-main. Render בונה את האתר מחדש מה-commit הזה
+  # וחותם את הרשימה במפתח שרק הוא מחזיק. push של GITHUB_TOKEN לא מפעיל workflows, אז אין לולאה.
+  manifest:
+    name: Update list for phones
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.signing == 'yes' && needs.plan.outputs.apps != '[]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - name: Newest APK of each app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apks --json assets --jq '.assets[].name' > "$RUNNER_TEMP/names.txt"
+          python3 -I dist/make_updates.py pick "$RUNNER_TEMP/names.txt" > "$RUNNER_TEMP/picked.txt"
+          sed '/^---$/,$d' "$RUNNER_TEMP/picked.txt" > "$RUNNER_TEMP/newest.txt"
+          sed '1,/^---$/d' "$RUNNER_TEMP/picked.txt" > "$RUNNER_TEMP/old.txt"
+          mkdir -p "$RUNNER_TEMP/apks"
+          while read -r name; do
+            [ -n "$name" ] && gh release download apks --pattern "$name" --dir "$RUNNER_TEMP/apks"
+          done < "$RUNNER_TEMP/newest.txt"
+          ls -l "$RUNNER_TEMP/apks"
+      - name: Write dist/updates.json
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)
+          if [ -z "$aapt2" ]; then echo "::error::aapt2 not found under ANDROID_HOME"; exit 1; fi
+          AAPT2="$aapt2" python3 -I dist/make_updates.py build "$RUNNER_TEMP/apks" dist/updates.json
+      - name: Push the list to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/updates.json
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Update list for phones: run ${{ github.run_number }}"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          echo "::error::could not push dist/updates.json"; exit 1
+      - name: Delete old versioned APKs (each app keeps two)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while read -r name; do
+            [ -n "$name" ] && gh release delete-asset apks "$name" -y
+          done < "$RUNNER_TEMP/old.txt"

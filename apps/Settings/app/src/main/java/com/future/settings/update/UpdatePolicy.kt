@@ -24,6 +24,19 @@ object UpdatePolicy {
     const val MAX_SIZE = 90L * 1024L * 1024L
 
     private val PATH_RE = Regex("""^update/download/[0-9a-f-]{36}$""")
+
+    /**
+     * עדכון מאתר ההפצה (dist/, בלי שרת): ה-APK עצמו בגרסה "apks" של הריפו ב-GitHub. רק הקידומת הזו,
+     * ושם קובץ פשוט אחריה. השכבות 2 ו-3 שלמעלה לא משתנות: hash וגודל מה-manifest החתום, וחתימת ה-APK.
+     */
+    private val DIST_PATH_RE =
+        Regex("""^https://github\.com/yairzandberg10/FutureOS-/releases/download/apks/[A-Za-z0-9._-]{1,80}\.apk$""")
+
+    /** ה-manifest של אתר ההפצה זהה לכל המכשירים, ולכן מסומן כך במקום מזהה מכשיר. */
+    const val ANY_DEVICE = "*"
+
+    /** כמה הפניות (redirect) מותרות בהורדה מ-GitHub, ורק ל-https. */
+    const val MAX_REDIRECTS = 5
     private val SHA_RE = Regex("""^[0-9a-f]{64}$""")
     private val FUTURE_PKG_RE = Regex("""^com\.future\.[a-z0-9_.]{1,64}$""")
 
@@ -88,6 +101,16 @@ object UpdatePolicy {
             expiresAt + CLOCK_SKEW_MS >= now &&
             expiresAt > issuedAt
 
+    /** manifest מאתר ההפצה: לכל המכשירים, ועדיין חייב להיות בתוקף. */
+    fun distManifestValid(deviceIdInManifest: String, issuedAt: Long, expiresAt: Long, now: Long): Boolean =
+        deviceIdInManifest == ANY_DEVICE &&
+            issuedAt <= now + CLOCK_SKEW_MS &&
+            expiresAt + CLOCK_SKEW_MS >= now &&
+            expiresAt > issuedAt
+
+    /** ההצעה מורידה מאתר ההפצה (GitHub) ולא מהשרת. אז לא שולחים את פרטי המכשיר בהורדה. */
+    fun isDistOffer(offer: Offer): Boolean = DIST_PATH_RE.matches(offer.path)
+
     /**
      * בודק הצעה אחת מול מה שמותקן. installedVersionCode = null כשהחבילה לא מותקנת:
      * המנוע מעדכן רק אפליקציות קיימות, ולא מתקין אפליקציות חדשות.
@@ -99,13 +122,19 @@ object UpdatePolicy {
         offer.versionCode <= installedVersionCode -> Rejection.NotNewer
         offer.size <= 0 || offer.size > MAX_SIZE -> Rejection.BadSize
         !SHA_RE.matches(offer.sha256) -> Rejection.BadHash
-        !PATH_RE.matches(offer.path) -> Rejection.BadPath
+        !PATH_RE.matches(offer.path) && !DIST_PATH_RE.matches(offer.path) -> Rejection.BadPath
         else -> null
     }
 
-    /** כתובת ההורדה תמיד יחסית לשרת שלנו: ההצעה לא יכולה להפנות לשרת אחר. */
-    fun downloadUrl(base: String, offer: Offer): String? =
-        if (PATH_RE.matches(offer.path)) "${base.trimEnd('/')}/${offer.path}" else null
+    /**
+     * כתובת ההורדה: יחסית לשרת שלנו, או הכתובת הקבועה של אתר ההפצה. כל כתובת אחרת נדחית.
+     * base יכול להיות null כשאין שרת, ואז רק הצעה מאתר ההפצה עוברת.
+     */
+    fun downloadUrl(base: String?, offer: Offer): String? = when {
+        DIST_PATH_RE.matches(offer.path) -> offer.path
+        base != null && PATH_RE.matches(offer.path) -> "${base.trimEnd('/')}/${offer.path}"
+        else -> null
+    }
 
     /** HTTPS בלבד. ב-debug מותר גם 127.0.0.1 (שרת הפיתוח דרך adb reverse). */
     fun transportAllowed(url: String, debug: Boolean): Boolean =

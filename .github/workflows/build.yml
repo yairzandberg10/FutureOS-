@@ -211,3 +211,5 @@ jobs:
       - name: Run server tests
         working-directory: server/feedback
         run: npm test
+      - name: Run distribution-site tests (dist/)
+        run: node --test dist/test/dist.test.mjs

@@ -43,6 +43,16 @@ android {
         // יוצרים זוג מפתחות ב-server/feedback/scripts/update-keys.mjs.
         val updatePubkey = localProperty("future.update.pubkey").filter { it.isLetterOrDigit() || it in "+/=" }
         buildConfigField("String", "FUTURE_UPDATE_PUBKEY", "\"$updatePubkey\"")
+        // אתר ההפצה ב-Render (render.yaml): כתובת ומפתח ציבורי, מהקבצים dist-base.txt ו-dist-pubkey.txt
+        // שליד הפרויקט. משמש לעדכונים כשאין שרת FutureOS. ריק = כבוי.
+        fun repoText(name: String): String =
+            rootProject.file(name).takeIf { it.exists() }?.readText()?.trim().orEmpty()
+        val distBase = localProperty("future.dist.base").ifBlank { repoText("dist-base.txt") }
+            .takeIf { Regex("^https://[a-z0-9.-]+(/[A-Za-z0-9._/-]*)?$").matches(it) }.orEmpty().trimEnd('/')
+        val distPubkey = localProperty("future.dist.pubkey").ifBlank { repoText("dist-pubkey.txt") }
+            .filter { it.isLetterOrDigit() || it in "+/=" }
+        buildConfigField("String", "FUTURE_DIST_BASE", "\"$distBase\"")
+        buildConfigField("String", "FUTURE_DIST_PUBKEY", "\"$distPubkey\"")
     }
 
     signingConfigs {
