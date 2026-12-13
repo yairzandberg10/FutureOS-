@@ -80,6 +80,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/translate_saved_widget_info" />
         </receiver>
+        <!-- No usage statistics to Google: ML Kit reports through Google's data transport, and
+             without the CCT backend those events are dropped on the phone and never sent. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
     </application>
 
 </manifest>

@@ -111,6 +111,7 @@ sealed class Screen(val route: String) {
     object About : Screen("about")
     object Feedback : Screen("feedback")
     object Updates : Screen("updates")
+    object Backup : Screen("backup")
     object Ringtone : Screen("ringtone")
     object NotificationSound : Screen("notification_sound")
     object AlarmSound : Screen("alarm_sound")
@@ -244,6 +245,7 @@ fun SettingsApp(
             composable(Screen.About.route) { AboutScreen(navController, theme, viewModel) }
             composable(Screen.Feedback.route) { FeedbackScreen(navController, theme, feedbackPkg, crashId, openFeedbackHistory) }
             composable(Screen.Updates.route) { UpdateScreen(navController, theme) }
+            composable(Screen.Backup.route) { BackupScreen(navController, theme) }
             composable(Screen.Ringtone.route) {
                 SoundPickerScreen(navController, theme, tr("רינגטון"), RingtoneManager.TYPE_RINGTONE, viewModel)
             }
@@ -315,7 +317,8 @@ private val SEARCHABLE_SETTINGS = listOf(
     SearchableSetting(tr("ברירות מחדל"), "default ברירת מחדל חייגן הודעות sms מסך בית launcher", FutureIcons.Tune, Screen.DefaultApps.route),
     SearchableSetting(tr("אודות הטלפון"), tr("about imei גרסה מספר טלפון version"), FutureIcons.Info, Screen.About.route),
     SearchableSetting("שלח משוב", "feedback משוב באג דיווח הצעה bug report קריסה crash", FutureIcons.Chat, Screen.Feedback.route),
-    SearchableSetting("עדכוני תוכנה", "update עדכון עדכונים גרסה תוכנה software ota", FutureIcons.Download, Screen.Updates.route)
+    SearchableSetting("עדכוני תוכנה", "update עדכון עדכונים גרסה תוכנה software ota", FutureIcons.Download, Screen.Updates.route),
+    SearchableSetting("גיבוי Future+", "backup גיבוי שחזור restore אנשי קשר הודעות", FutureIcons.Cloud, Screen.Backup.route)
 ) + com.future.settings.utils.ExtraSystemSettings.ALL_SCREENS.flatMap { screen ->
     // המסך עצמו, ואז כל הגדרה שבו בנפרד - חיפוש "תאורת לילה" מוביל ישר למסך שלה.
     listOf(SearchableSetting(screen.title, screen.keywords, FutureIcons.Tune, screen.route)) +
@@ -479,6 +482,8 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
                         SettingItem(tr("אודות הטלפון"), tr("גרסה, דגם ומספר טלפון"), FutureIcons.Info, theme, modifier = menuFocus(Screen.About.route)) { navController.navigate(Screen.About.route) }
                         SettingDivider(theme)
                         SettingItem("עדכוני תוכנה", "בדיקה והתקנה של עדכונים", FutureIcons.Download, theme, modifier = menuFocus(Screen.Updates.route)) { navController.navigate(Screen.Updates.route) }
+                        SettingDivider(theme)
+                        SettingItem("גיבוי Future+", "גיבוי מוצפן ושחזור", FutureIcons.Cloud, theme, modifier = menuFocus(Screen.Backup.route)) { navController.navigate(Screen.Backup.route) }
                         SettingDivider(theme)
                         SettingItem("שלח משוב", "דיווח על באג או הצעה לשיפור", FutureIcons.Chat, theme, modifier = menuFocus(Screen.Feedback.route)) { navController.navigate(Screen.Feedback.route) }
                     }
