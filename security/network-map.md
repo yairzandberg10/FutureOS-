@@ -11,7 +11,7 @@
 | Navigation | firestore, identitytoolkit, securetoken, firebasestorage (googleapis.com) | שמירת מקומות ומסלולים בחשבון, ופונקציות השרת | כן (REST, בלי ספריות Google) |
 | Messages | Firebase Auth, Firestore, Cloud Messaging | הצ'אט של FutureOS. נבנה רק כשיש google-services.json, ובלעדיו האפליקציה היא SMS/MMS בלבד. | כן |
 | Calendar | api.open-meteo.com | מזג האוויר ביומן | לא |
-| Settings | שרת FutureOS (ro.futureos.api_base), futureos-updates.onrender.com | עדכונים חתומים, מאגר החסימות החתום, משוב | לא |
+| Settings | שרת FutureOS (ro.futureos.api_base), futureos-dist-amxm.onrender.com, github.com (release apks) | עדכונים חתומים, מאגר החסימות החתום, משוב | לא |
 | Settings, Wallpapers | picsum.photos | 90 תמונות רקע קבועות (Unsplash) | לא |
 
 ## מה כבר נסגר
