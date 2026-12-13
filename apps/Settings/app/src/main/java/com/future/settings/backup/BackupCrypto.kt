@@ -53,8 +53,8 @@ object BackupCrypto {
             .map { when (it) { 'O' -> '0'; 'I', 'L' -> '1'; else -> it } }
             .joinToString("")
         if (s.length != CODE_CHARS || s.any { it !in ALPHABET }) return null
-        // 26 תווים = 130 ביט; שני הביטים העליונים חייבים להיות 0
-        if (ALPHABET.indexOf(s[0]) > 3) return null
+        // 26 תווים = 130 ביט; שני הביטים העליונים חייבים להיות 0, אז התו הראשון הוא 0-7
+        if (ALPHABET.indexOf(s[0]) > 7) return null
         return s
     }
 
