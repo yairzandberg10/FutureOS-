@@ -23,6 +23,9 @@ already bitten this project once:
     allowBackup="true" on the System UI (lock-screen data in backups)
   * a GitHub Actions step not pinned to a commit SHA, or a workflow without a
     top-level permissions: block
+  * the closed-phone rules coming back: su or the Terminal in the user ROM,
+    an app other than Settings allowed to install APKs, the update engine
+    no longer checking signatures, or a new place that runs su
 
 Output is English on purpose: the Windows terminal renders Hebrew reversed.
 """
@@ -191,11 +194,57 @@ def check_workflows(problems):
                 problems.append(f"{rel}:{lineno}: action {m.group(1)}@{m.group(2)} not pinned to a commit SHA")
 
 
+# The phone is closed: no terminal, no root, no APKs from outside. These are the
+# lines that keep it so; removing one of them must fail the build.
+APK_INSTALL_PERMISSIONS = ("REQUEST_INSTALL_PACKAGES", "INSTALL_PACKAGES", "DELETE_PACKAGES")
+APK_INSTALLER_APPS = {"Settings"}  # the signed OTA engine (settings/update/UpdateRepository.kt)
+SU_ALLOWED = {
+    "apps/SharedKeypadNav/sharedkeypadnav/src/main/java/com/future/sharednav/root/RootShell.kt",
+    "apps/Terminal/app/src/main/java/com/future/terminal/ShellSession.kt",  # not in the user ROM
+}
+SU_EXEC = re.compile(r'(ProcessBuilder|exec)\(\s*(listOf|arrayOf)?\(?\s*"su"')
+
+
+def check_closed_phone(problems):
+    mk = ROOT / "aosp/tree/vendor/futureos/config/futureos.mk"
+    text = mk.read_text(encoding="utf-8") if mk.exists() else ""
+    m = re.search(r"ifeq \(\$\(TARGET_BUILD_VARIANT\),user\)(.*?)endif", text, re.S)
+    removed = re.findall(r"filter-out ([^,]+),", m.group(1)) if m else []
+    removed = " ".join(removed).split()
+    for pkg in ("su", "FutureOSTerminal"):
+        if pkg not in removed:
+            problems.append(f"aosp/tree/vendor/futureos/config/futureos.mk: user build no longer removes {pkg}")
+
+    for manifest in walk("AndroidManifest.xml"):
+        rel = manifest.relative_to(ROOT).as_posix()
+        if "src/main" not in rel or not rel.startswith("apps/"):
+            continue
+        app_dir = rel.split("/")[1]
+        text = manifest.read_text(encoding="utf-8", errors="ignore")
+        for perm in APK_INSTALL_PERMISSIONS:
+            if f"android.permission.{perm}\"" in text and app_dir not in APK_INSTALLER_APPS:
+                problems.append(f"{rel}: {perm} - only Settings' signed update engine may install apps")
+
+    upd = ROOT / "apps/Settings/app/src/main/java/com/future/settings/update/UpdateRepository.kt"
+    code = upd.read_text(encoding="utf-8") if upd.exists() else ""
+    for needle in ("verifySignature", "apkContentsSigners", "sha256"):
+        if needle not in code:
+            problems.append(f"{upd.relative_to(ROOT).as_posix()}: update engine no longer checks {needle} before installing")
+
+    for src in walk("*.kt"):
+        rel = src.relative_to(ROOT).as_posix()
+        if rel in SU_ALLOWED or "/src/test/" in rel or "/src/androidTest/" in rel:
+            continue
+        if SU_EXEC.search(src.read_text(encoding="utf-8", errors="ignore")):
+            problems.append(f"{rel}: runs su directly - use RootShell (system APIs first, su only on dev phones)")
+
+
 def main():
     problems = []
     check_manifests(problems)
     check_sources(problems)
     check_workflows(problems)
+    check_closed_phone(problems)
     if problems:
         print(f"FutureOS security check: {len(problems)} problem(s)")
         for p in problems:
