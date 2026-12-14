@@ -38,7 +38,7 @@ import com.future.sharednav.focus.animateFocusColor
 fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = FutureShapes.xxl
+    val shape = SystemGlass.shape
     val legibilityShadow = androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.35f), blurRadius = 6f)
 
     if (!manager.isMediaServiceEnabled) {
@@ -48,7 +48,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
                 .height(80.dp)
                 .clip(shape)
                 .focusEffect(isFocused, shape)
-                .background(Color(0x80E0E0E0))
+                .background(SystemGlass.panel)
+                .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(interactionSource = interactionSource, indication = null) { manager.openNotificationAccessSettings() }
                 .focusable(interactionSource = interactionSource)
                 .padding(16.dp),
@@ -69,7 +70,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
                 .height(65.dp)
                 .clip(shape)
                 .focusEffect(isFocused, shape)
-                .background(Color(0x80E0E0E0))
+                .background(SystemGlass.panel)
+                .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -84,9 +86,9 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(SystemGlass.chipSize)
                         .clip(CircleShape)
-                        .background(Color(0xFF616161)),
+                        .background(SystemGlass.chipOff),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -61,6 +62,24 @@ object SystemGlass {
     val hairlineWidth = 0.5.dp
     val chipSize = 40.dp
     val chipOff = Color(0xFF616161)
+}
+
+/**
+ * עיגול האייקון של פקד במרכז הבקרה: צבע אחד לדלוק (ההדגשה של המערכת, ברירת מחדל
+ * לבן) וצבע אחד לכבוי (אפור כהה) - קודם היו כאן ארבעה אפורים שונים, ודלוק וכבוי
+ * כמעט לא נבדלו. הדיו של האייקון מתחלף כדי להישאר קריא על ההדגשה. המעבר מונפש
+ * באותו קצב של צבעי הפוקוס.
+ */
+@Composable
+fun rememberChipColors(isOn: Boolean): Pair<Color, Color> {
+    val accent = rememberSystemAccent()
+    val onInk = if (accent.luminance() > 0.5f) Color(0xFF1C1C1E) else Color.White
+    val spec = com.future.sharednav.theme.FutureMotion.focusColorSpec
+    val bg = androidx.compose.animation.animateColorAsState(
+        if (isOn) accent else SystemGlass.chipOff, spec, label = "chipBg").value
+    val ink = androidx.compose.animation.animateColorAsState(
+        if (isOn) onInk else Color.White, spec, label = "chipInk").value
+    return bg to ink
 }
 
 /**

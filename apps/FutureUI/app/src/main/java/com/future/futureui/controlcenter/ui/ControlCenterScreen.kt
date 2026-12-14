@@ -324,12 +324,12 @@ fun ControlCenterScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .animateContentSize(animationSpec = tween(FutureMotion.DurationSlow))
-                                            .clip(FutureShapes.xxl)
-                                            .background(Color(0x80E0E0E0))
+                                            .clip(SystemGlass.shape)
+                                            .background(SystemGlass.panel)
                                             .border(
-                                                width = if (isGridEditing) 2.dp else 0.5.dp, 
-                                                color = if (isGridEditing) Color.Red else Color.White.copy(alpha = 0.5f), 
-                                                shape = FutureShapes.xxl
+                                                width = if (isGridEditing) 2.dp else SystemGlass.hairlineWidth,
+                                                color = if (isGridEditing) Color.Red else SystemGlass.hairline,
+                                                shape = SystemGlass.shape
                                             )
                                             .onKeyEvent { event ->
                                                 if (isEditMode && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
@@ -520,8 +520,8 @@ fun ControlCenterScreen(
                                 }
                                 "sliders" -> {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        SliderBar(icon = FutureIcons.Brightness6, value = manager.brightnessLevel, onValueChange = { manager.setBrightness(it) }, isDarkBackground = isDarkBackground)
-                                        SliderBar(icon = FutureIcons.AutoMirrored.VolumeUp, value = manager.volumeLevel, onValueChange = { manager.setVolume(it) }, isDarkBackground = isDarkBackground)
+                                        SliderBar(icon = FutureIcons.Brightness6, label = tr("בהירות"), value = manager.brightnessLevel, onValueChange = { manager.setBrightness(it) }, labelColor = clockColor)
+                                        SliderBar(icon = FutureIcons.AutoMirrored.VolumeUp, label = tr("עוצמת קול"), value = manager.volumeLevel, onValueChange = { manager.setVolume(it) }, labelColor = clockColor)
                                     }
                                 }
                                 "bottom_toggles" -> {
