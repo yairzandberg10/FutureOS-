@@ -1,34 +1,34 @@
 package com.future.futureui.controlcenter.logic
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.i18n.tr
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 
 class ControlLayoutManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("control_center_layout", Context.MODE_PRIVATE)
 
     val allAvailableControls = listOf(
-        ControlInfo("wifi", "Wi-Fi", Icons.Rounded.Wifi),
-        ControlInfo("bluetooth", "Bluetooth", Icons.Rounded.Bluetooth),
-        ControlInfo("flashlight", tr("פנס"), Icons.Rounded.FlashlightOn),
-        ControlInfo("airplane", tr("מצב טיסה"), Icons.Rounded.AirplanemodeActive),
-        ControlInfo("data", tr("נתונים"), Icons.Rounded.SignalCellularAlt),
-        ControlInfo("dnd", tr("נא לא להפריע"), Icons.Rounded.DoNotDisturbOn),
-        ControlInfo("location", tr("מיקום"), Icons.Rounded.LocationOn),
-        ControlInfo("rotation", tr("סיבוב"), Icons.Rounded.ScreenRotation),
-        ControlInfo("battery", tr("סוללה"), Icons.Rounded.BatterySaver),
-        ControlInfo("night", tr("לילה"), Icons.Rounded.Nightlight),
-        ControlInfo("settings", tr("הגדרות"), Icons.Rounded.Settings),
-        ControlInfo("camera", tr("מצלמה"), Icons.Rounded.CameraAlt),
-        ControlInfo("search", tr("חיפוש"), Icons.Rounded.Search),
-        ControlInfo("music", tr("מוזיקה"), Icons.Rounded.MusicNote),
-        ControlInfo("account", tr("חשבון"), Icons.Rounded.Person),
-        ControlInfo("calendar", tr("יומן"), Icons.Rounded.CalendarMonth),
-        ControlInfo("security", tr("אבטחה"), Icons.Rounded.Security),
-        ControlInfo("predictive_text", tr("ניבוי טקסט"), Icons.Rounded.Spellcheck)
+        ControlInfo("wifi", "Wi-Fi", FutureIcons.Wifi),
+        ControlInfo("bluetooth", "Bluetooth", FutureIcons.Bluetooth),
+        ControlInfo("flashlight", tr("פנס"), FutureIcons.FlashlightOn),
+        ControlInfo("airplane", tr("מצב טיסה"), FutureIcons.AirplanemodeActive),
+        ControlInfo("data", tr("נתונים"), FutureIcons.SignalCellularAlt),
+        ControlInfo("dnd", tr("נא לא להפריע"), FutureIcons.DoNotDisturbOn),
+        ControlInfo("location", tr("מיקום"), FutureIcons.LocationOn),
+        ControlInfo("rotation", tr("סיבוב"), FutureIcons.ScreenRotation),
+        ControlInfo("battery", tr("סוללה"), FutureIcons.BatterySaver),
+        ControlInfo("night", tr("לילה"), FutureIcons.Nightlight),
+        ControlInfo("settings", tr("הגדרות"), FutureIcons.Settings),
+        ControlInfo("camera", tr("מצלמה"), FutureIcons.Camera),
+        ControlInfo("search", tr("חיפוש"), FutureIcons.Search),
+        ControlInfo("music", tr("מוזיקה"), FutureIcons.MusicNote),
+        ControlInfo("account", tr("חשבון"), FutureIcons.Person),
+        ControlInfo("calendar", tr("יומן"), FutureIcons.CalendarToday),
+        ControlInfo("security", tr("אבטחה"), FutureIcons.Security),
+        ControlInfo("predictive_text", tr("ניבוי טקסט"), FutureIcons.Spellcheck)
     )
 
     private val defaultSectionOrder = listOf("toggles", "media", "grid", "sliders", "bottom_toggles")

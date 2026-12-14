@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.ui.components
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.theme.FutureTypography
 import com.future.sharednav.theme.FutureShapes
 import androidx.compose.animation.*
@@ -12,9 +14,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -179,7 +178,7 @@ fun FocusableIcon(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isRemove) Icons.Rounded.Remove else Icons.Rounded.Add,
+                        imageVector = if (isRemove) FutureIcons.Remove else FutureIcons.Add,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(12.dp)
