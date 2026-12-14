@@ -27,7 +27,15 @@ import com.future.sharednav.focus.animateFocusFloat
 import com.future.sharednav.focus.focusScale
 
 @Composable
-fun HeaderActionButton(icon: ImageVector, color: Color, onClick: () -> Unit, isPower: Boolean = false) {
+fun HeaderActionButton(
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit,
+    isPower: Boolean = false,
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    /** צבע האייקון בלבד, כשהוא שונה מ-[color] (למשל "נקה הכל" דרוך באדום). */
+    iconColor: Color? = null,
+) {
     // עטיפה דקה סביב TopBarIconButton המשותף (מודול SharedKeypadNav) - חתימת
     // הקריאה נשארת זהה כדי שקריאות קיימות ב-FutureUI לא ישתנו.
     com.future.sharednav.components.TopBarIconButton(
@@ -36,7 +44,23 @@ fun HeaderActionButton(icon: ImageVector, color: Color, onClick: () -> Unit, isP
         textColor = if (isPower) Color.Red else color,
         accentColor = Color.White,
         onClick = onClick,
+        focusRequester = focusRequester,
+        iconColor = iconColor,
     )
+}
+
+/**
+ * הזכוכית של שכבות המערכת (מרכז הבקרה ומרכז ההתראות) - מקור אחד, כדי ששתי
+ * השכבות ייראו אותו דבר: משטח בהיר שקוף-למחצה בפינות של 28dp (--fos-radius-headsup,
+ * "משטחי זכוכית של מעטפת המערכת"), קו שיער לבן, ועיגול אייקון של 40dp.
+ */
+object SystemGlass {
+    val panel = Color(0x80E0E0E0)
+    val shape = com.future.sharednav.theme.FutureShapes.xxl
+    val hairline = Color.White.copy(alpha = 0.5f)
+    val hairlineWidth = 0.5.dp
+    val chipSize = 40.dp
+    val chipOff = Color(0xFF616161)
 }
 
 /**
