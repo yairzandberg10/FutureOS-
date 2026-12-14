@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
+import kotlinx.coroutines.launch
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.*
 import androidx.savedstate.SavedStateRegistry
@@ -297,6 +298,16 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     private var swallowNextOkUp = false
 
     private val lifecycleRegistry = LifecycleRegistry(this)
+    // ה-Recomposer של שורת המצב שייך לשירות ולא לחלון (ר' showStatusBar), כדי
+    // שההרכבה תשרוד את הסרת החלון והוספתו מחדש ב-bringStatusBarToFront.
+    private val barRecomposeScope = kotlinx.coroutines.CoroutineScope(
+        androidx.compose.ui.platform.AndroidUiDispatcher.CurrentThread + kotlinx.coroutines.SupervisorJob()
+    )
+    private val barRecomposer by lazy {
+        androidx.compose.runtime.Recomposer(barRecomposeScope.coroutineContext).also { r ->
+            barRecomposeScope.launch { r.runRecomposeAndApplyChanges() }
+        }
+    }
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
     private val store = ViewModelStore()
 
@@ -421,10 +432,12 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             maybeReplaceSystemPowerMenu(pkg, event.className?.toString(), event)
             lockController?.onForegroundChanged(pkg, event.className?.toString())
             if (pkg != null && pkg != packageName) onHome.value = pkg == HOME_PACKAGE
-            // הגוון נדגם מיד כשהחלון החדש התחיל להצטייר, ושוב אחרי שהמעבר נגמר
-            scheduleToneSample(120)
+            // הגוון נדגם מיד כשהחלון החדש התחיל להצטייר, ושוב אחרי שהמעבר נגמר.
+            // 40ms ולא 120ms: השורה מחליפה צבע כמעט יחד עם האפליקציה (צילום מסך
+            // לוקח עוד כ-30ms). הדגימה השנייה מתקנת אם הראשונה תפסה פריים של המעבר.
+            scheduleToneSample(TONE_FIRST_SAMPLE_MS)
             mainHandler.removeCallbacks(toneFollowUpRunnable)
-            mainHandler.postDelayed(toneFollowUpRunnable, 520)
+            mainHandler.postDelayed(toneFollowUpRunnable, TONE_FOLLOW_UP_MS)
         }
     }
     override fun onInterrupt() {}
@@ -583,6 +596,16 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             statusBarParams = params
 
             statusBarView = ComposeView(this).apply {
+                // ההרכבה חיה כל עוד השירות חי, ולא נהרסת כשהחלון יורד מה-WindowManager.
+                // bringStatusBarToFront מסיר ומוסיף את החלון בכל פתיחה של מרכז הבקרה,
+                // מרכז ההתראות או מסך הנעילה; עם ברירת המחדל (dispose on detach) השורה
+                // נבנתה שם מאפס - כל המאזינים, ה-TelephonyCallback והאייקונים נרשמו מחדש.
+                // Recomposer משלנו: זה של החלון מבוטל ברגע שהחלון יורד, ואיתו ההרכבה.
+                setParentCompositionContext(barRecomposer)
+                setViewCompositionStrategy(
+                    androidx.compose.ui.platform.ViewCompositionStrategy
+                        .DisposeOnLifecycleDestroyed(this@StatusBarAccessibilityService)
+                )
                 setViewTreeLifecycleOwner(this@StatusBarAccessibilityService)
                 setViewTreeSavedStateRegistryOwner(this@StatusBarAccessibilityService)
                 setViewTreeViewModelStoreOwner(this@StatusBarAccessibilityService)
@@ -976,7 +999,10 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             lockController?.dispose()
             lockController = null
             recentSnapshots.dispose()
-            statusBarView?.let { windowManager.removeView(it) }
+            statusBarView?.let {
+                windowManager.removeView(it)
+                it.disposeComposition()
+            }
             statusBarView = null
         } catch (e: Exception) {
             Log.e("FutureUI", "Error tearing down status bar", e)
@@ -998,6 +1024,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             android.util.Log.w("StatusBarAccessibilityS", "onDestroy failed", e)
         }
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        barRecomposer.cancel()
+        barRecomposeScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         store.clear()
         super.onDestroy()
     }
@@ -1009,6 +1037,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         private const val DOUBLE_CLICK_WINDOW_MS = 300L
         /** Android 12 מתיר צילום מסך אחד לשירות נגישות כל 333ms. */
         private const val MIN_SHOT_INTERVAL_MS = 340L
+        /** הדגימה הראשונה אחרי מעבר חלון. */
+        private const val TONE_FIRST_SAMPLE_MS = 40L
+        /** הדגימה השנייה, אחרי שאנימציית המעבר (200ms + קפיץ) נגמרה. חייבת להיות
+         *  לפחות MIN_SHOT_INTERVAL_MS אחרי הראשונה, אחרת היא נדחית בכל מקרה. */
+        private const val TONE_FOLLOW_UP_MS = 400L
         const val ACTION_SHOW_POWER_MENU = "com.future.futureui.ACTION_SHOW_POWER_MENU"
         const val ACTION_LOCK_NOW = "com.future.futureui.ACTION_LOCK_NOW"
         private val POWER_MENU_CLASS_HINTS = listOf("globalactions", "ActionsDialog", "PowerMenu", "ShutdownDialog")
