@@ -293,7 +293,12 @@ const P = {
   troubleshoot: "M10 3.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4Z|M14.4 14.4l5.8 5.8|M6 10.4h1.8L9 8.2l1.8 4 1.2-1.8H14",
   settings_remote: "M8.4 7.6h7.2a1 1 0 0 1 1 1v11.8H7.4V8.6a1 1 0 0 1 1-1Z|M12 10.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z|M9 4.6a4.4 4.4 0 0 1 6 0|M6.6 2.4a7.6 7.6 0 0 1 10.8 0",
   air: "M3.4 8.8h10.4a2.6 2.6 0 1 0-2.6-2.6|M3.4 12.4h15a2.6 2.6 0 1 1-2.6 2.6|M3.4 16h7",
-  fiber_manual_record: "M12 6.4a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2Z"
+  fiber_manual_record: "M12 6.4a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2Z",
+  /* control center (2026-12-14): the four quick toggles that had no glyph */
+  data_saver_on: "M13 4.1A8 8 0 1 1 4.1 13|M4.6 9.2A8 8 0 0 1 9.2 4.6|M12 8.6v6.8|M8.6 12h6.8",
+  mobile_off: `M7 4.6a1.8 1.8 0 0 1 1.8-1.8h6.4A1.8 1.8 0 0 1 17 4.6v14.8a1.8 1.8 0 0 1-1.8 1.8H8.8A1.8 1.8 0 0 1 7 19.4Z|M10.4 5.8h3.2|d:12 18.2|${SLASH}`,
+  screenshot: "M7 4.6a1.8 1.8 0 0 1 1.8-1.8h6.4A1.8 1.8 0 0 1 17 4.6v14.8a1.8 1.8 0 0 1-1.8 1.8H8.8A1.8 1.8 0 0 1 7 19.4Z|M9.6 9.8V7.8h2|M14.4 14.2v2h-2",
+  wifi_tethering: "d:12 12.4|M8.6 15.8A4.8 4.8 0 0 1 8.6 9|M15.4 9a4.8 4.8 0 0 1 0 6.8|M5.8 18.6A8.8 8.8 0 0 1 5.8 6.2|M18.2 6.2a8.8 8.8 0 0 1 0 12.4"
 };
 
 export function FosIcon({ name, size = 24, color = "currentColor", opacity = 1, fill = 0, strokeWidth = 1.6, weight, style, ...rest }) {

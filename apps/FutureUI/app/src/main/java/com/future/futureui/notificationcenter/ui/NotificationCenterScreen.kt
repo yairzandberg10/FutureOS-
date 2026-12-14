@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -54,6 +55,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.future.futureui.controlcenter.service.MediaControlService
 import com.future.futureui.controlcenter.ui.components.focusEffect
+import com.future.futureui.controlcenter.ui.components.HeaderActionButton
+import com.future.futureui.controlcenter.ui.components.SystemGlass
+import com.future.futureui.utils.cascadeIn
+import com.future.sharednav.icons.FutureIcons
 import com.future.futureui.notificationcenter.logic.NotificationCenterManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -153,13 +158,23 @@ fun NotificationCenterScreen(
         }
     }
 
+    // הגל של הפתיחה רץ רק על הכרטיסים שגלויים ברגע הפתיחה. כרטיס שגוללים אליו
+    // אחר כך, או התראה חדשה שמגיעה כשהמסך פתוח, לא "צונחים" שוב.
+    var openWaveDone by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(OPEN_WAVE_WINDOW_MS)
+        openWaveDone = true
+    }
+
     CompositionLocalProvider(
         LocalLayoutDirection provides com.future.sharednav.i18n.Tr.layoutDirection,
         com.future.futureui.controlcenter.ui.components.LocalOverlayIsDark provides isDarkBackground,
     ) {
-        // אותה שכבה כמו מרכז הבקרה: נופלת מהקצה העליון בקפיץ layer, או נכנסת
-        // מהצד כשעוברים אליה ממרכז הבקרה. קודם זה היה קפיץ LowBouncy איטי
-        // שלא מהטוקנים, והיציאה לא רצה בכלל (החלון הוסר מיד).
+        // אותה שכבה ואותה תנועה כמו מרכז הבקרה: השכבה נופלת מהקצה העליון בקפיץ
+        // layer (או נכנסת מהצד כשעוברים אליה ממרכז הבקרה), והכותרת והכרטיסים
+        // נכנסים בגל (cascadeIn) - graphicsLayer בלבד, בלי מדידה מחדש של הרשימה.
+        // קודם כל כרטיס נכנס ב-AnimatedVisibility משלו (הגדלה מ-0.85, החלקה של חצי
+        // גובה ו-fade) אחרי שהשכבה כבר נחתה, וזה נראה כמו שתי אנימציות שלא מסונכרנות.
         val overlay = motion ?: remember { com.future.futureui.utils.OverlayMotion().also { it.enter() } }
         if (motion != null) com.future.futureui.utils.OverlayExitWatcher(motion, onExitFinished)
         AnimatedVisibility(
@@ -168,7 +183,7 @@ fun NotificationCenterScreen(
             exit = overlay.exitTransition(),
         ) {
             Box(modifier = modifier.fillMaxSize()) {
-                // רקע עם טשטוש (Blur) אם קיימת תמונת רקע
+                // אותו רקע כמו מרכז הבקרה: הטפט מטושטש ושכבה לבנה שקופה מעליו
                 if (wallpaper != null) {
                     Image(
                         bitmap = wallpaper,
@@ -177,8 +192,6 @@ fun NotificationCenterScreen(
                         contentScale = ContentScale.Crop
                     )
                 }
-
-                // שכבת כיסוי חצי שקופה
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -193,11 +206,11 @@ fun NotificationCenterScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(top = com.future.futureui.statusbar.logic.StatusBarLayoutManager.HEIGHT_DP.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    // כותרת עליונה: שעון ותאריך
+                    // כותרת כמו במרכז הבקרה: שעה ותאריך בצד אחד, כפתורי הפעולה בצד השני
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().cascadeIn(0),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
@@ -212,29 +225,55 @@ fun NotificationCenterScreen(
                                 )
                             )
                             Text(
-                                text = currentDate,
-                                fontSize = FutureTypography.label,
-                                color = subTextColor,
+                                // OK ראשון על "נקה הכל" רק מזהיר, והאזהרה מופיעה כאן במקום התאריך
+                                text = if (clearArmed) "לחצו OK שוב כדי לנקות הכל" else currentDate,
+                                fontSize = FutureTypography.caption,
+                                color = if (clearArmed) textColor else subTextColor,
+                                fontWeight = if (clearArmed) FontWeight.SemiBold else FontWeight.Normal,
                                 style = androidx.compose.ui.text.TextStyle(
                                     shadow = androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.3f), blurRadius = 8f)
                                 )
                             )
                         }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HeaderActionButton(
+                                icon = FutureIcons.Delete,
+                                color = textColor,
+                                iconColor = if (clearArmed) Color.Red else null,
+                                focusRequester = clearAllFocusRequester,
+                                // OK ראשון רק מזהיר, שני (תוך 4 שניות) מנקה - כמו בתפריט הכיבוי (F29)
+                                onClick = {
+                                    if (clearArmed || !hasNotifications) {
+                                        clearArmed = false
+                                        ncManager.clearAll()
+                                    } else {
+                                        clearArmed = true
+                                    }
+                                },
+                            )
+                            HeaderActionButton(
+                                icon = if (ncManager.controlManager.isDndOn) FutureIcons.NotificationsOff else FutureIcons.Notifications,
+                                color = textColor,
+                                onClick = { ncManager.toggleDnd() },
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // רשימת התראות נגללת
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 16.dp)
                     ) {
                         if (ncManager.notifications.isEmpty()) {
-                            // תצוגה כשאין התראות
-                            item {
+                            item(key = "empty") {
                                 Box(
-                                    modifier = Modifier.fillParentMaxSize(),
+                                    modifier = Modifier.fillParentMaxSize().cascadeIn(1),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -245,96 +284,58 @@ fun NotificationCenterScreen(
                                 }
                             }
                         } else {
-                            // הצגת כל התראה ברשימה - כניסה מדורגת (stagger לפי אינדקס) כדי
-                            // שההתראות "יזרמו" פנימה אחת אחרי השנייה במקום לקפוץ כולן ביחד.
-                        itemsIndexed(ncManager.notifications, key = { _, sbn -> sbn.key }) { index, sbn ->
-                            // גל רק ב-4 ההתראות הראשונות ורק בפתיחה. התראה שגוללים אליה
-                            // מופיעה מיד - אחרת כל גלילה הייתה מריצה את הגל מחדש.
-                            val visibleState = remember {
-                                MutableTransitionState(index >= 4)
-                            }
-                            var isDismissing by remember { mutableStateOf(false) }
-
-                            LaunchedEffect(Unit) {
-                                if (!visibleState.targetState) {
-                                    delay(60L + index * 30L)
-                                    visibleState.targetState = true
+                            itemsIndexed(ncManager.notifications, key = { _, sbn -> sbn.key }) { index, sbn ->
+                                // גל רק ב-4 הכרטיסים הראשונים ורק בפתיחה
+                                val waveIndex = remember { if (!openWaveDone && index < 4) index + 1 else -1 }
+                                // מחיקה: הכרטיס עף הצידה ודועך (graphicsLayer), ורק אז יוצא
+                                // מהרשימה. animateItem מזיז את הכרטיסים שמתחתיו למעלה בקפיץ,
+                                // במקום shrinkVertically שמדד מחדש את כל הרשימה בכל פריים.
+                                val dismiss = remember { Animatable(0f) }
+                                var isDismissing by remember { mutableStateOf(false) }
+                                LaunchedEffect(isDismissing) {
+                                    if (isDismissing) {
+                                        dismiss.animateTo(1f, FutureMotion.exit())
+                                        ncManager.dismissNotification(sbn)
+                                    }
                                 }
-                            }
-                            LaunchedEffect(isDismissing) {
-                                if (isDismissing) {
-                                    visibleState.targetState = false
-                                    delay(260)
-                                    ncManager.dismissNotification(sbn)
-                                }
-                            }
 
-                            AnimatedVisibility(
-                                visibleState = visibleState,
-                                // כניסה: נופלת ומתנפחת בקפיץ dialog - transform בלבד, בלי
-                                // expandVertically שמדד מחדש את כל הרשימה בכל פריים.
-                                // מחיקה: ההתראה עפה הצידה עד הסוף, והמקום שלה נסגר, כך
-                                // שההתראות שמתחת עולות אליו.
-                                enter = fadeIn(animationSpec = FutureMotion.enter()) +
-                                    slideInVertically(FutureMotion.Springs.dialogOffset) { -it / 2 } +
-                                    scaleIn(FutureMotion.Springs.dialog(), initialScale = 0.85f),
-                                exit = fadeOut(animationSpec = FutureMotion.exit()) +
-                                    slideOutHorizontally(FutureMotion.Springs.layerOffset) { it } +
-                                    shrinkVertically(animationSpec = tween(FutureMotion.DurationStandard, delayMillis = 60, easing = FutureMotion.EasingStandard))
-                            ) {
-                                NotificationItem(
-                                    sbn = sbn,
-                                    onSwitchToControlCenter = onSwitchToControlCenter,
-                                    onDismiss = { isDismissing = true },
-                                    onOpen = { ncManager.launchApp(sbn.packageName) },
-                                    onMuteApp = { ncManager.openNotificationSettings(sbn.packageName) },
-                                    textColor = textColor,
-                                    subTextColor = subTextColor,
-                                    isDarkBackground = isDarkBackground,
-                                    focusRequester = if (index == 0) initialFocusRequester else null
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = FutureMotion.enter(),
+                                            placementSpec = FutureMotion.Springs.layerOffset,
+                                            fadeOutSpec = FutureMotion.exit(),
+                                        )
+                                        .then(if (waveIndex > 0) Modifier.cascadeIn(waveIndex) else Modifier)
+                                        .graphicsLayer {
+                                            val p = dismiss.value
+                                            translationX = p * size.width
+                                            alpha = 1f - p
+                                        }
+                                ) {
+                                    NotificationItem(
+                                        sbn = sbn,
+                                        onSwitchToControlCenter = onSwitchToControlCenter,
+                                        onDismiss = { isDismissing = true },
+                                        onOpen = { ncManager.launchApp(sbn.packageName) },
+                                        onMuteApp = { ncManager.openNotificationSettings(sbn.packageName) },
+                                        textColor = textColor,
+                                        subTextColor = subTextColor,
+                                        isDarkBackground = isDarkBackground,
+                                        focusRequester = if (index == 0) initialFocusRequester else null
+                                    )
+                                }
                             }
                         }
-                        }
-                    }
-
-                    // כפתורי פעולה בתחתית (נקה הכל והשתק)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        NotificationCenterButton(
-                            text = if (clearArmed) "לחצו OK שוב" else tr("נקה הכל"),
-                            icon = Icons.Rounded.DeleteSweep,
-                            // OK ראשון רק מזהיר, שני (תוך 4 שניות) מנקה - כמו בתפריט הכיבוי (F29)
-                            onClick = {
-                                if (clearArmed || !hasNotifications) {
-                                    clearArmed = false
-                                    ncManager.clearAll()
-                                } else {
-                                    clearArmed = true
-                                }
-                            },
-                            modifier = Modifier.weight(1f),
-                            color = Color.Black.copy(alpha = 0.3f),
-                            focusRequester = clearAllFocusRequester
-                        )
-                        NotificationCenterButton(
-                            text = tr("השתק"),
-                            icon = if (ncManager.controlManager.isDndOn) Icons.Rounded.NotificationsOff else Icons.Rounded.NotificationsActive,
-                            onClick = { ncManager.toggleDnd() },
-                            modifier = Modifier.weight(1f),
-                            color = Color.Black.copy(alpha = 0.3f)
-                        )
                     }
                 }
             }
         }
     }
 }
+
+/** כמה זמן אחרי הפתיחה כרטיס חדש עוד מצטרף לגל (אחר כך הוא מופיע בלי גל). */
+private const val OPEN_WAVE_WINDOW_MS = 400L
 
 /**
  * פריט התראה בודד ברשימה
@@ -412,14 +413,8 @@ fun NotificationItem(
         }
     }
 
-    val shape = FutureShapes.xxl
-    // הרקע של הכרטיס נגזר מכיוון הטקסט (isDarkBackground) ולא מהטפט עצמו, כדי
-    // שהניגודיות טקסט-מול-כרטיס תישמר גם כשהטפט שמתחת בהיר או כהה באופן בלתי צפוי.
-    val cardBackground by if (isDarkBackground) {
-        animateFocusColor(isFocused, Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.38f))
-    } else {
-        animateFocusColor(isFocused, Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.42f))
-    }
+    // אותה זכוכית ואותה צורה כמו הגלולות והרשת במרכז הבקרה (SystemGlass)
+    val shape = SystemGlass.shape
     val legibilityShadow = androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.35f), blurRadius = 6f)
 
     Box(
@@ -430,7 +425,8 @@ fun NotificationItem(
             .clip(shape)
             // סימון אחד בלבד: הטבעת של focusEffect. קודם נוספה עליה עוד מסגרת אפורה
             // של 2dp, כך שכרטיס ממוקד קיבל שתי טבעות זו בתוך זו.
-            .background(cardBackground)
+            .background(SystemGlass.panel)
+            .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .onKeyEvent { event ->
                 if (!isFocused) return@onKeyEvent false
@@ -507,8 +503,8 @@ fun NotificationItem(
                 if (showOptions) showOptions = false else isExpanded = !isExpanded
             })
             .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
-            // כרטיס מעט "שמן" יותר (8dp -> 13dp, אייקון 32 -> 38, תקציר בשתי שורות).
-            .padding(horizontal = 14.dp, vertical = 13.dp)
+            // ריווח כמו בגלולות של מרכז הבקרה: העיגול 6dp מהקצה
+            .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
         // מעבר חלק (fade צולב) בין תוכן ההתראה הרגיל לתפריט האפשרויות, במקום
         // חיתוך קשה - כך שפתיחת/סגירת התפריט מרגישה כמו טרנזישן מכוון ולא כמו
@@ -551,11 +547,12 @@ fun NotificationItem(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     // אייקון האפליקציה (בצד ימין ב-RTL)
+                    // עיגול 40dp כמו המתגים במרכז הבקרה
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(SystemGlass.chipSize)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f)),
+                            .background(SystemGlass.chipOff),
                         contentAlignment = Alignment.Center
                     ) {
                         if (appIcon != null) {
@@ -565,14 +562,14 @@ fun NotificationItem(
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
-                            Icon(Icons.Rounded.Notifications, contentDescription = null, tint = subTextColor, modifier = Modifier.size(18.dp))
+                            Icon(FutureIcons.Notifications, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
                     // תוכן ההתראה: שם אפליקציה ותקציר הודעה
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp, top = 4.dp, bottom = 4.dp)) {
                         Text(
                             // שם האפליקציה פעם אחת: כותרת זהה לשם (או שמתחילה בו) לא מוכפלת (N-03)
                             text = when {
@@ -599,44 +596,6 @@ fun NotificationItem(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * כפתור מעוצב עבור מרכז ההתראות (בסגנון Pill שקוף חצי-כהה)
- */
-@Composable
-fun NotificationCenterButton(
-    text: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    color: Color,
-    focusRequester: FocusRequester? = null
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = CircleShape
-
-    Box(
-        modifier = modifier
-            .height(38.dp)
-            .focusEffect(isFocused, shape)
-            .clip(shape)
-            .background(animateFocusColor(isFocused, Color.White.copy(alpha = 0.25f), color).value)
-            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus(),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = text, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = FutureTypography.label)
         }
     }
 }

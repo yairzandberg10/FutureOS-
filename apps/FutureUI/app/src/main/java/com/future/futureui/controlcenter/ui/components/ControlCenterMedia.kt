@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.ui.components
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.i18n.tr
 
 import com.future.sharednav.theme.FutureTypography
@@ -14,8 +16,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -38,7 +38,7 @@ import com.future.sharednav.focus.animateFocusColor
 fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = FutureShapes.xxl
+    val shape = SystemGlass.shape
     val legibilityShadow = androidx.compose.ui.graphics.Shadow(color = Color.Black.copy(alpha = 0.35f), blurRadius = 6f)
 
     if (!manager.isMediaServiceEnabled) {
@@ -48,7 +48,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
                 .height(80.dp)
                 .clip(shape)
                 .focusEffect(isFocused, shape)
-                .background(Color(0x80E0E0E0))
+                .background(SystemGlass.panel)
+                .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(interactionSource = interactionSource, indication = null) { manager.openNotificationAccessSettings() }
                 .focusable(interactionSource = interactionSource)
                 .padding(16.dp),
@@ -69,7 +70,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
                 .height(65.dp)
                 .clip(shape)
                 .focusEffect(isFocused, shape)
-                .background(Color(0x80E0E0E0))
+                .background(SystemGlass.panel)
+                .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
@@ -84,13 +86,13 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(SystemGlass.chipSize)
                         .clip(CircleShape)
-                        .background(Color(0xFF616161)),
+                        .background(SystemGlass.chipOff),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.MusicNote,
+                        imageVector = FutureIcons.MusicNote,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(18.dp)
@@ -196,16 +198,16 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MediaControlButton(icon = Icons.Rounded.SkipPrevious, onClick = { manager.previousTrack() }, tint = Color.White)
+                    MediaControlButton(icon = FutureIcons.SkipPrevious, onClick = { manager.previousTrack() }, tint = Color.White)
                     Spacer(modifier = Modifier.width(24.dp))
                     MediaControlButton(
-                        icon = if (manager.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        icon = if (manager.isPlaying) FutureIcons.Pause else FutureIcons.PlayArrow,
                         onClick = { manager.togglePlayPause() },
                         isLarge = true,
                         tint = Color.White
                     )
                     Spacer(modifier = Modifier.width(24.dp))
-                    MediaControlButton(icon = Icons.Rounded.SkipNext, onClick = { manager.nextTrack() }, tint = Color.White)
+                    MediaControlButton(icon = FutureIcons.SkipNext, onClick = { manager.nextTrack() }, tint = Color.White)
                 }
             }
         }

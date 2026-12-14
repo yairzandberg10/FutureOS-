@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.ui
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.i18n.tr
 
 import com.future.sharednav.theme.FutureTypography
@@ -16,13 +18,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AirplanemodeActive
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.NotificationsOff
-import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -115,7 +110,7 @@ fun PowerMenuScreen(
                         modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp)
                     )
                     PowerMenuRow(
-                        icon = Icons.Rounded.Close,
+                        icon = FutureIcons.Close,
                         label = "ביטול",
                         tint = Color.White,
                         circle = Color.White.copy(alpha = 0.12f),
@@ -123,7 +118,7 @@ fun PowerMenuScreen(
                         modifier = Modifier.focusRequester(confirmFocusRequester)
                     )
                     PowerMenuRow(
-                        icon = if (armed == "power") Icons.Rounded.PowerSettingsNew else Icons.Rounded.RestartAlt,
+                        icon = if (armed == "power") FutureIcons.PowerSettingsNew else FutureIcons.RestartAlt,
                         label = if (armed == "power") tr("כיבוי") else tr("הפעלה מחדש"),
                         tint = if (armed == "power") Color(0xFFFF453A) else Color.White,
                         circle = if (armed == "power") Color(0xFFFF453A).copy(alpha = 0.18f) else Color(0xFF30D158).copy(alpha = 0.2f),
@@ -138,7 +133,7 @@ fun PowerMenuScreen(
                         modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp)
                     )
                     PowerMenuRow(
-                        icon = Icons.Rounded.Close,
+                        icon = FutureIcons.Close,
                         label = "ביטול",
                         tint = Color.White,
                         circle = Color.White.copy(alpha = 0.12f),
@@ -146,14 +141,14 @@ fun PowerMenuScreen(
                         modifier = Modifier.focusRequester(focusRequester)
                     )
                     PowerMenuRow(
-                        icon = Icons.Rounded.PowerSettingsNew,
+                        icon = FutureIcons.PowerSettingsNew,
                         label = tr("כיבוי"),
                         tint = Color(0xFFFF453A),
                         circle = Color(0xFFFF453A).copy(alpha = 0.18f),
                         onClick = { armedAt = android.os.SystemClock.uptimeMillis(); armed = "power" },
                     )
                     PowerMenuRow(
-                        icon = Icons.Rounded.RestartAlt,
+                        icon = FutureIcons.RestartAlt,
                         label = tr("הפעלה מחדש"),
                         tint = Color.White,
                         circle = Color(0xFF30D158).copy(alpha = 0.2f),
@@ -170,7 +165,7 @@ fun PowerMenuScreen(
                     }
                     if (onAirplane != null) {
                         PowerMenuRow(
-                            icon = Icons.Rounded.AirplanemodeActive,
+                            icon = FutureIcons.AirplanemodeActive,
                             label = tr("מצב טיסה"),
                             status = if (airplaneOn == true) tr("פועל") else tr("כבוי"),
                             statusOn = airplaneOn == true,
@@ -181,7 +176,7 @@ fun PowerMenuScreen(
                     }
                     if (onSilent != null) {
                         PowerMenuRow(
-                            icon = Icons.Rounded.NotificationsOff,
+                            icon = FutureIcons.NotificationsOff,
                             label = tr("מצב שקט"),
                             status = if (silentOn == true) tr("פועל") else tr("כבוי"),
                             statusOn = silentOn == true,
@@ -192,7 +187,7 @@ fun PowerMenuScreen(
                     }
                     if (onScreenshot != null) {
                         PowerMenuRow(
-                            icon = Icons.Rounded.Screenshot,
+                            icon = FutureIcons.Screenshot,
                             label = tr("צילום מסך"),
                             tint = Color.White,
                             circle = Color.White.copy(alpha = 0.12f),

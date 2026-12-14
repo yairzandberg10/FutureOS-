@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.logic
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.i18n.tr
 
 import android.app.AlarmManager
@@ -14,10 +16,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.NoteAdd
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.future.sharednav.root.RootShell
@@ -68,38 +66,38 @@ object GridCatalog {
 
     val all: List<GridControl> = listOf(
         // קול
-        GridControl("ringer_mode", tr("צלצול"), Icons.AutoMirrored.Rounded.VolumeUp, true, GridCategory.SOUND, optimistic = false),
-        GridControl("mute_media", tr("השתקת מדיה"), Icons.Rounded.MusicOff, true, GridCategory.SOUND),
+        GridControl("ringer_mode", tr("צלצול"), FutureIcons.AutoMirrored.VolumeUp, true, GridCategory.SOUND, optimistic = false),
+        GridControl("mute_media", tr("השתקת מדיה"), FutureIcons.MusicNote, true, GridCategory.SOUND),
         // מסך
-        GridControl("auto_brightness", tr("בהירות אוטומטית"), Icons.Rounded.BrightnessAuto, true, GridCategory.DISPLAY),
-        GridControl("extra_dim", tr("עמעום נוסף"), Icons.Rounded.BrightnessLow, true, GridCategory.DISPLAY),
-        GridControl("long_timeout", tr("מסך דלוק 10 דק'"), Icons.Rounded.Timer, true, GridCategory.DISPLAY),
-        GridControl("dark_theme", tr("ערכת נושא כהה"), Icons.Rounded.DarkMode, true, GridCategory.DISPLAY),
-        GridControl("text_size", tr("גודל טקסט"), Icons.Rounded.FormatSize, true, GridCategory.DISPLAY, optimistic = false),
-        GridControl("sleep_mode", tr("מצב שינה"), Icons.Rounded.Bedtime, true, GridCategory.DISPLAY),
+        GridControl("auto_brightness", tr("בהירות אוטומטית"), FutureIcons.BrightnessAuto, true, GridCategory.DISPLAY),
+        GridControl("extra_dim", tr("עמעום נוסף"), FutureIcons.Brightness6, true, GridCategory.DISPLAY),
+        GridControl("long_timeout", tr("מסך דלוק 10 דק'"), FutureIcons.Timer, true, GridCategory.DISPLAY),
+        GridControl("dark_theme", tr("ערכת נושא כהה"), FutureIcons.DarkMode, true, GridCategory.DISPLAY),
+        GridControl("text_size", tr("גודל טקסט"), FutureIcons.FormatSize, true, GridCategory.DISPLAY, optimistic = false),
+        GridControl("sleep_mode", tr("מצב שינה"), FutureIcons.Nightlight, true, GridCategory.DISPLAY),
         // כלים מהירים - פותחים אפליקציה ישר על הפעולה
-        GridControl("quick_timer", tr("טיימר 5 דק'"), Icons.Rounded.HourglassTop, false, GridCategory.QUICK),
-        GridControl("quick_record", tr("הקלטה מהירה"), Icons.Rounded.FiberManualRecord, false, GridCategory.QUICK),
-        GridControl("new_note", tr("פתק חדש"), Icons.AutoMirrored.Rounded.NoteAdd, false, GridCategory.QUICK),
-        GridControl("next_alarm", tr("אין מעורר"), Icons.Rounded.AlarmOff, true, GridCategory.QUICK, closesPanel = true, optimistic = false),
+        GridControl("quick_timer", tr("טיימר 5 דק'"), FutureIcons.HourglassEmpty, false, GridCategory.QUICK),
+        GridControl("quick_record", tr("הקלטה מהירה"), FutureIcons.FiberManualRecord, false, GridCategory.QUICK),
+        GridControl("new_note", tr("פתק חדש"), FutureIcons.Description, false, GridCategory.QUICK),
+        GridControl("next_alarm", tr("אין מעורר"), FutureIcons.Alarm, true, GridCategory.QUICK, closesPanel = true, optimistic = false),
         // פעולות
-        GridControl("keypad_lock", tr("נעילת מקשים"), Icons.Rounded.Lock, false, GridCategory.ACTIONS),
-        GridControl("screenshot", tr("צילום מסך"), Icons.Rounded.Screenshot, false, GridCategory.ACTIONS),
-        GridControl("screen_record", tr("הקלטת מסך"), Icons.Rounded.Videocam, true, GridCategory.ACTIONS, closesPanel = true),
-        GridControl("screen_off", tr("כיבוי מסך"), Icons.Rounded.MobileOff, false, GridCategory.ACTIONS),
+        GridControl("keypad_lock", tr("נעילת מקשים"), FutureIcons.Lock, false, GridCategory.ACTIONS),
+        GridControl("screenshot", tr("צילום מסך"), FutureIcons.Screenshot, false, GridCategory.ACTIONS),
+        GridControl("screen_record", tr("הקלטת מסך"), FutureIcons.Videocam, true, GridCategory.ACTIONS, closesPanel = true),
+        GridControl("screen_off", tr("כיבוי מסך"), FutureIcons.MobileOff, false, GridCategory.ACTIONS),
         // פותח "שלח משוב" ב-Settings על האפליקציה שהייתה בחזית. שום דבר לא נשלח בלי תצוגה מקדימה
-        GridControl("report_bug", tr("דווח על באג"), Icons.Rounded.BugReport, false, GridCategory.ACTIONS),
+        GridControl("report_bug", tr("דווח על באג"), FutureIcons.Troubleshoot, false, GridCategory.ACTIONS),
         // אפליקציות - רק כלים שפותחים "על הדרך"; השאר כבר במסך הבית
-        GridControl("app_calculator", tr("מחשבון"), Icons.Rounded.Calculate, false, GridCategory.APPS),
-        GridControl("app_clock", tr("שעון"), Icons.Rounded.Alarm, false, GridCategory.APPS),
-        GridControl("app_notes", tr("פתקים"), Icons.Rounded.StickyNote2, false, GridCategory.APPS),
-        GridControl("app_assistant", tr("עוזרי"), Icons.Rounded.Mic, false, GridCategory.APPS),
-        GridControl("app_remote", tr("שלט"), Icons.Rounded.SettingsRemote, false, GridCategory.APPS),
+        GridControl("app_calculator", tr("מחשבון"), FutureIcons.Calculate, false, GridCategory.APPS),
+        GridControl("app_clock", tr("שעון"), FutureIcons.Alarm, false, GridCategory.APPS),
+        GridControl("app_notes", tr("פתקים"), FutureIcons.Description, false, GridCategory.APPS),
+        GridControl("app_assistant", tr("עוזרי"), FutureIcons.Mic, false, GridCategory.APPS),
+        GridControl("app_remote", tr("שלט"), FutureIcons.SettingsRemote, false, GridCategory.APPS),
         // מערכת
-        GridControl("hotspot", tr("נקודה חמה"), Icons.Rounded.WifiTethering, true, GridCategory.SYSTEM, closesPanel = true, optimistic = false),
-        GridControl("data_saver", tr("חוסך נתונים"), Icons.Rounded.DataSaverOn, true, GridCategory.SYSTEM),
-        GridControl("set_wifi", tr("רשתות Wi-Fi"), Icons.Rounded.NetworkWifi, false, GridCategory.SYSTEM),
-        GridControl("set_accessibility", tr("נגישות"), Icons.Rounded.Accessibility, false, GridCategory.SYSTEM),
+        GridControl("hotspot", tr("נקודה חמה"), FutureIcons.WifiTethering, true, GridCategory.SYSTEM, closesPanel = true, optimistic = false),
+        GridControl("data_saver", tr("חוסך נתונים"), FutureIcons.DataSaverOn, true, GridCategory.SYSTEM),
+        GridControl("set_wifi", tr("רשתות Wi-Fi"), FutureIcons.Wifi, false, GridCategory.SYSTEM),
+        GridControl("set_accessibility", tr("נגישות"), FutureIcons.Accessibility, false, GridCategory.SYSTEM),
     )
 
     private val byId = all.associateBy { it.id }
@@ -184,8 +182,8 @@ class GridControlManager(private val context: Context) {
     private fun readState(id: String): Reading = try {
         when (id) {
             "ringer_mode" -> when (audio?.ringerMode) {
-                AudioManager.RINGER_MODE_VIBRATE -> Reading(true, tr("רטט"), Icons.Rounded.Vibration)
-                AudioManager.RINGER_MODE_SILENT -> Reading(true, tr("שקט"), Icons.Rounded.NotificationsOff)
+                AudioManager.RINGER_MODE_VIBRATE -> Reading(true, tr("רטט"), FutureIcons.Vibration)
+                AudioManager.RINGER_MODE_SILENT -> Reading(true, tr("שקט"), FutureIcons.NotificationsOff)
                 else -> Reading(false)
             }
             "text_size" -> {
@@ -198,7 +196,7 @@ class GridControlManager(private val context: Context) {
             }
             "next_alarm" -> {
                 val at = alarms?.nextAlarmClock?.triggerTime
-                if (at == null) Reading(false) else Reading(true, tr("מעורר {0}", formatAlarm(at)), Icons.Rounded.AlarmOn)
+                if (at == null) Reading(false) else Reading(true, tr("מעורר {0}", formatAlarm(at)), FutureIcons.Alarm)
             }
             "sleep_mode" -> prefs.getBoolean(KEY_SLEEP_ON, false) &&
                 readInt(NS_SECURE, "reduce_bright_colors_activated", 0) == 1

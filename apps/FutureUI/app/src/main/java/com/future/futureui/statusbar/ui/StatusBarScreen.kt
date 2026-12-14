@@ -426,10 +426,12 @@ fun StatusBarScreen(
 }
 
 private const val TAG = "StatusBarScreen"
-// האייקונים 16dp והרווח ביניהם 3dp: בשורה בגובה 28dp זה ההבדל בין סמלים
-// שנראים לסמלים שנבלעים.
+// אייקוני ההתראות (צד ההתחלה) 16dp. אייקוני המצב בצד הסוף (שעון מעורר, רמקול,
+// נא לא להפריע, בלוטות', Wi-Fi, קליטה) 18dp והרווח ביניהם 1.5dp: בשורה בגובה
+// 28dp הם נקראים טוב יותר כשהם גדולים וצמודים, כמו קבוצה אחת.
 private val IconSize = 16.dp
-private val GlyphGap = 3.dp
+private val StatusIconSize = 18.dp
+private val GlyphGap = 1.5.dp
 
 /** צבע התוכן (טקסט ואייקונים) - מתחלף ומונפש בין לבן לכהה לפי הרקע. */
 private val LocalInk = compositionLocalOf { Color.White }
@@ -489,8 +491,8 @@ private fun BarText(text: String, size: androidx.compose.ui.unit.TextUnit, weigh
 }
 
 @Composable
-private fun SysIcon(icon: ImageVector, tint: Color = LocalInk.current) {
-    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(IconSize))
+private fun SysIcon(icon: ImageVector, tint: Color = LocalInk.current, size: androidx.compose.ui.unit.Dp = StatusIconSize) {
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size))
 }
 
 /** כמו אנדרואיד: עד 4 אייקונים, ואם יש עוד - נקודה. */
@@ -502,9 +504,9 @@ private fun NotificationIcons(apps: List<NotifApp>) {
             val glyph = appGlyph(app.packageName)
             val icon = app.smallIcon
             when {
-                glyph != null -> SysIcon(glyph)
+                glyph != null -> SysIcon(glyph, size = IconSize)
                 icon != null -> Image(icon, null, colorFilter = ColorFilter.tint(LocalInk.current), modifier = Modifier.size(IconSize))
-                else -> SysIcon(FutureIcons.Notifications)
+                else -> SysIcon(FutureIcons.Notifications, size = IconSize)
             }
         }
         if (apps.size > MAX_NOTIF_ICONS) {
@@ -526,13 +528,13 @@ private fun LeveledIcon(icon: ImageVector, level: Int) {
     val fraction = level.coerceIn(0, 4) / 4f
     // הפסים עולים משמאל לימין גם בעברית
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(Modifier.size(IconSize)) {
+        Box(Modifier.size(StatusIconSize)) {
             Icon(icon, null, tint = ink.copy(alpha = 0.3f), modifier = Modifier.matchParentSize())
             if (fraction > 0f) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clipToBounds()) {
                     Icon(
                         icon, null, tint = ink,
-                        modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).requiredSize(IconSize),
+                        modifier = Modifier.wrapContentSize(Alignment.CenterStart, unbounded = true).requiredSize(StatusIconSize),
                     )
                 }
             }
@@ -566,8 +568,8 @@ private fun BatteryPill(percent: Int, charging: Boolean, saver: Boolean, colors:
     }
     val body = if (saver) colors.warningColor else ink.copy(alpha = 0.85f)
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (charging) Icon(FutureIcons.Bolt, contentDescription = null, tint = colors.successColor, modifier = Modifier.size(13.dp))
-        Canvas(modifier = Modifier.size(width = 25.dp, height = 12.dp)) {
+        if (charging) Icon(FutureIcons.Bolt, contentDescription = null, tint = colors.successColor, modifier = Modifier.size(14.dp))
+        Canvas(modifier = Modifier.size(width = 27.dp, height = 13.dp)) {
             val nubWidth = 1.8.dp.toPx()
             val bodyWidth = size.width - nubWidth
             val strokeWidth = 1.2.dp.toPx()

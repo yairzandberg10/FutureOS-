@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.ui
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.i18n.tr
 
 import com.future.sharednav.theme.FutureMotion
@@ -19,9 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -238,7 +237,7 @@ fun ControlCenterScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             HeaderActionButton(
-                                icon = if (isEditMode) Icons.Rounded.Check else Icons.Rounded.Edit,
+                                icon = if (isEditMode) FutureIcons.Check else FutureIcons.Edit,
                                 color = clockColor,
                                 onClick = { 
                                     if (isEditMode) {
@@ -252,8 +251,8 @@ fun ControlCenterScreen(
                                     isEditMode = !isEditMode 
                                 }
                             )
-                            HeaderActionButton(icon = Icons.Rounded.Settings, color = clockColor, onClick = onSettingsClick)
-                            HeaderActionButton(icon = Icons.Rounded.PowerSettingsNew, color = clockColor, onClick = onPowerClick, isPower = true)
+                            HeaderActionButton(icon = FutureIcons.Settings, color = clockColor, onClick = onSettingsClick)
+                            HeaderActionButton(icon = FutureIcons.PowerSettingsNew, color = clockColor, onClick = onPowerClick, isPower = true)
                         }
                     }
 
@@ -325,12 +324,12 @@ fun ControlCenterScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .animateContentSize(animationSpec = tween(FutureMotion.DurationSlow))
-                                            .clip(FutureShapes.xxl)
-                                            .background(Color(0x80E0E0E0))
+                                            .clip(SystemGlass.shape)
+                                            .background(SystemGlass.panel)
                                             .border(
-                                                width = if (isGridEditing) 2.dp else 0.5.dp, 
-                                                color = if (isGridEditing) Color.Red else Color.White.copy(alpha = 0.5f), 
-                                                shape = FutureShapes.xxl
+                                                width = if (isGridEditing) 2.dp else SystemGlass.hairlineWidth,
+                                                color = if (isGridEditing) Color.Red else SystemGlass.hairline,
+                                                shape = SystemGlass.shape
                                             )
                                             .onKeyEvent { event ->
                                                 if (isEditMode && (event.key == Key.DirectionCenter || event.key == Key.Enter)) {
@@ -521,8 +520,8 @@ fun ControlCenterScreen(
                                 }
                                 "sliders" -> {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        SliderBar(icon = Icons.Rounded.Brightness6, value = manager.brightnessLevel, onValueChange = { manager.setBrightness(it) }, isDarkBackground = isDarkBackground)
-                                        SliderBar(icon = Icons.AutoMirrored.Rounded.VolumeUp, value = manager.volumeLevel, onValueChange = { manager.setVolume(it) }, isDarkBackground = isDarkBackground)
+                                        SliderBar(icon = FutureIcons.Brightness6, label = tr("בהירות"), value = manager.brightnessLevel, onValueChange = { manager.setBrightness(it) }, labelColor = clockColor)
+                                        SliderBar(icon = FutureIcons.AutoMirrored.VolumeUp, label = tr("עוצמת קול"), value = manager.volumeLevel, onValueChange = { manager.setVolume(it) }, labelColor = clockColor)
                                     }
                                 }
                                 "bottom_toggles" -> {

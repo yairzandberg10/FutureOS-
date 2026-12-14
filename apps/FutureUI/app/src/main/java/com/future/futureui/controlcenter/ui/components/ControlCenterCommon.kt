@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
@@ -27,7 +28,15 @@ import com.future.sharednav.focus.animateFocusFloat
 import com.future.sharednav.focus.focusScale
 
 @Composable
-fun HeaderActionButton(icon: ImageVector, color: Color, onClick: () -> Unit, isPower: Boolean = false) {
+fun HeaderActionButton(
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit,
+    isPower: Boolean = false,
+    focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
+    /** צבע האייקון בלבד, כשהוא שונה מ-[color] (למשל "נקה הכל" דרוך באדום). */
+    iconColor: Color? = null,
+) {
     // עטיפה דקה סביב TopBarIconButton המשותף (מודול SharedKeypadNav) - חתימת
     // הקריאה נשארת זהה כדי שקריאות קיימות ב-FutureUI לא ישתנו.
     com.future.sharednav.components.TopBarIconButton(
@@ -36,7 +45,41 @@ fun HeaderActionButton(icon: ImageVector, color: Color, onClick: () -> Unit, isP
         textColor = if (isPower) Color.Red else color,
         accentColor = Color.White,
         onClick = onClick,
+        focusRequester = focusRequester,
+        iconColor = iconColor,
     )
+}
+
+/**
+ * הזכוכית של שכבות המערכת (מרכז הבקרה ומרכז ההתראות) - מקור אחד, כדי ששתי
+ * השכבות ייראו אותו דבר: משטח בהיר שקוף-למחצה בפינות של 28dp (--fos-radius-headsup,
+ * "משטחי זכוכית של מעטפת המערכת"), קו שיער לבן, ועיגול אייקון של 40dp.
+ */
+object SystemGlass {
+    val panel = Color(0x80E0E0E0)
+    val shape = com.future.sharednav.theme.FutureShapes.xxl
+    val hairline = Color.White.copy(alpha = 0.5f)
+    val hairlineWidth = 0.5.dp
+    val chipSize = 40.dp
+    val chipOff = Color(0xFF616161)
+}
+
+/**
+ * עיגול האייקון של פקד במרכז הבקרה: צבע אחד לדלוק (ההדגשה של המערכת, ברירת מחדל
+ * לבן) וצבע אחד לכבוי (אפור כהה) - קודם היו כאן ארבעה אפורים שונים, ודלוק וכבוי
+ * כמעט לא נבדלו. הדיו של האייקון מתחלף כדי להישאר קריא על ההדגשה. המעבר מונפש
+ * באותו קצב של צבעי הפוקוס.
+ */
+@Composable
+fun rememberChipColors(isOn: Boolean): Pair<Color, Color> {
+    val accent = rememberSystemAccent()
+    val onInk = if (accent.luminance() > 0.5f) Color(0xFF1C1C1E) else Color.White
+    val spec = com.future.sharednav.theme.FutureMotion.focusColorSpec
+    val bg = androidx.compose.animation.animateColorAsState(
+        if (isOn) accent else SystemGlass.chipOff, spec, label = "chipBg").value
+    val ink = androidx.compose.animation.animateColorAsState(
+        if (isOn) onInk else Color.White, spec, label = "chipInk").value
+    return bg to ink
 }
 
 /**

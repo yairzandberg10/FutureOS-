@@ -1,5 +1,7 @@
 package com.future.futureui.controlcenter.ui.components
 
+import com.future.sharednav.icons.FutureIcons
+
 import com.future.sharednav.theme.FutureTypography
 import com.future.sharednav.theme.FutureShapes
 import androidx.compose.animation.*
@@ -12,9 +14,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -51,7 +50,7 @@ fun TogglePill(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = FutureShapes.xxl
+    val shape = SystemGlass.shape
 
     // מקש Options הפיזי נחסם ברמת המערכת ולעולם לא מגיע כ-Key.Menu לכאן - זו הדרך
     // האמיתית שהוא מפעיל את "החלפת הקיצור" הזה כשהוא ממוקד במצב עריכה.
@@ -64,7 +63,8 @@ fun TogglePill(
             // והטבעת נחתכת (נראה כמו פוקוס "שבור").
             .focusEffect(isFocused, shape)
             .clip(shape)
-            .background(Color(0x80E0E0E0))
+            .background(SystemGlass.panel)
+            .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
             .padding(6.dp)
             .onKeyEvent { event ->
                 if (isEditMode && event.type == KeyEventType.KeyDown && event.key == Key.Menu) {
@@ -84,17 +84,18 @@ fun TogglePill(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val (chipBg, chipInk) = rememberChipColors(isOn)
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(SystemGlass.chipSize)
                     .clip(CircleShape)
-                    .background(if (isOn) Color(0xFF6E6969) else Color(0xFF616161)),
+                    .background(chipBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = chipInk,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -138,12 +139,13 @@ fun FocusableIcon(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(54.dp)
     ) {
+        val (chipBg, chipInk) = rememberChipColors(isOn)
         Box(
             modifier = Modifier
-                .size(38.dp)
+                .size(SystemGlass.chipSize)
                 .focusEffect(isFocused, CircleShape)
                 .clip(CircleShape)
-                .background(if (isOn) Color(0xFF969494).copy(alpha = 0.9f) else Color(0xFF616161).copy(alpha = 0.8f))
+                .background(chipBg)
                 .onKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown) {
                         if (event.key == Key.Menu || event.key == Key.Settings || event.key == Key.F1 || event.key == Key.Back) {
@@ -163,7 +165,7 @@ fun FocusableIcon(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color.White,
+                tint = chipInk,
                 modifier = Modifier.size(20.dp)
             )
 
@@ -179,7 +181,7 @@ fun FocusableIcon(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isRemove) Icons.Rounded.Remove else Icons.Rounded.Add,
+                        imageVector = if (isRemove) FutureIcons.Remove else FutureIcons.Add,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(12.dp)
@@ -222,7 +224,7 @@ fun FocusableSection(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val shape = FutureShapes.xl
+    val shape = SystemGlass.shape
 
     // מקש Options הפיזי נחסם ברמת המערכת ולעולם לא מגיע כ-Key.Menu לכאן - זו הדרך
     // האמיתית שהוא מפעיל את onMenuClick (עריכת אריחי הרשת) כשהסקשן ממוקד במצב עריכה.
