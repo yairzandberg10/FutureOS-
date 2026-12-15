@@ -10,7 +10,21 @@ const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc6
 
 export const MANIFEST_DAYS = 365;
 export const MAX_APK_BYTES = 90 * 1024 * 1024; // same cap as UpdatePolicy.MAX_SIZE on the phone
-export const APK_URL_PREFIX = 'https://github.com/yairzandberg10/FutureOS-/releases/download/apks/';
+// Where phones download the APKs. Today the code repo's "apks" release. Before the code repo goes
+// private, set APK_HOST=releases on the Render site so phones use the public files-only repo
+// FutureOS-releases instead (the workflow mirrors every APK there once RELEASES_TOKEN is set).
+// Only these two values exist on purpose: the phone (UpdatePolicy.DIST_PATH_RE) accepts only them.
+export const APK_URL_PREFIXES = {
+  code: 'https://github.com/yairzandberg10/FutureOS-/releases/download/apks/',
+  releases: 'https://github.com/yairzandberg10/FutureOS-releases/releases/download/apks/',
+};
+export function apkUrlPrefix(host = process.env.APK_HOST) {
+  if (!host) return APK_URL_PREFIXES.code;
+  const p = APK_URL_PREFIXES[host];
+  if (!p) throw new Error(`APK_HOST must be "code" or "releases", got "${host}"`);
+  return p;
+}
+export const APK_URL_PREFIX = APK_URL_PREFIXES.code;
 
 const PKG_RE = /^com\.future\.[a-z0-9_.]{1,64}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
@@ -73,7 +87,7 @@ export function entryProblem(e) {
  * with device_id "*" and a long lifetime, because a static site can't sign per request.
  * The phone still refuses anything that isn't newer than what is installed.
  */
-export function buildManifest(updates, now = Date.now()) {
+export function buildManifest(updates, now = Date.now(), prefix = apkUrlPrefix()) {
   const apps = Array.isArray(updates?.apps) ? updates.apps : [];
   const seen = new Set();
   const list = [];
@@ -91,7 +105,7 @@ export function buildManifest(updates, now = Date.now()) {
       size: e.size,
       sha256: e.sha256,
       notes_he: e.notes_he ?? '',
-      path: APK_URL_PREFIX + e.asset,
+      path: prefix + e.asset,
     });
   }
   return JSON.stringify({

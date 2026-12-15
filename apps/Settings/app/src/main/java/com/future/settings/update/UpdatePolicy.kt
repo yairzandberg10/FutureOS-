@@ -26,11 +26,13 @@ object UpdatePolicy {
     private val PATH_RE = Regex("""^update/download/[0-9a-f-]{36}$""")
 
     /**
-     * עדכון מאתר ההפצה (dist/, בלי שרת): ה-APK עצמו בגרסה "apks" של הריפו ב-GitHub. רק הקידומת הזו,
-     * ושם קובץ פשוט אחריה. השכבות 2 ו-3 שלמעלה לא משתנות: hash וגודל מה-manifest החתום, וחתימת ה-APK.
+     * עדכון מאתר ההפצה (dist/, בלי שרת): ה-APK עצמו בגרסה "apks" של ריפו ב-GitHub. רק שני ריפואים:
+     * FutureOS- (הקוד, היום) ו-FutureOS-releases (ריפו ציבורי לקבצים בלבד, כדי שהקוד יוכל להיות פרטי
+     * בלי לשבור עדכונים בטלפונים שכבר נמכרו). אחרי הקידומת רק שם קובץ פשוט. השכבות 2 ו-3 שלמעלה
+     * לא משתנות: hash וגודל מה-manifest החתום, וחתימת ה-APK.
      */
     private val DIST_PATH_RE =
-        Regex("""^https://github\.com/yairzandberg10/FutureOS-/releases/download/apks/[A-Za-z0-9._-]{1,80}\.apk$""")
+        Regex("""^https://github\.com/yairzandberg10/FutureOS-(releases)?/releases/download/apks/[A-Za-z0-9._-]{1,80}\.apk$""")
 
     /** ה-manifest של אתר ההפצה זהה לכל המכשירים, ולכן מסומן כך במקום מזהה מכשיר. */
     const val ANY_DEVICE = "*"

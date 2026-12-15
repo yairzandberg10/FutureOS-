@@ -149,6 +149,21 @@ jobs:
             cp "$apk" "$APP-$((GITHUB_RUN_NUMBER + 100)).apk"
             gh release upload apks "$APP-$((GITHUB_RUN_NUMBER + 100)).apk" --clobber
           fi
+      # עותק לריפו הקבצים הציבורי FutureOS-releases, כדי שריפו הקוד יוכל להיות פרטי בלי לשבור עדכונים
+      # בטלפונים (dist/README.md, "ריפו קבצים ציבורי"). רק כשיש סוד RELEASES_TOKEN; בלעדיו אין שינוי.
+      - name: Mirror to the public files repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          APP: ${{ matrix.app }}
+          MIRROR: yairzandberg10/FutureOS-releases
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "RELEASES_TOKEN is not set - no mirror."; exit 0; fi
+          gh release view apks -R "$MIRROR" >/dev/null 2>&1 || \
+            gh release create apks -R "$MIRROR" --title "APKs לטלפון" --notes "עותק של הגרסאות מריפו הקוד. הטלפונים מורידים מכאן." --prerelease
+          gh release upload apks "$APP-release.apk" -R "$MIRROR" --clobber
+          if [ -f "$APP-$((GITHUB_RUN_NUMBER + 100)).apk" ]; then
+            gh release upload apks "$APP-$((GITHUB_RUN_NUMBER + 100)).apk" -R "$MIRROR" --clobber
+          fi
       - name: Remove the signing key
         if: always()
         run: rm -f ~/.android/debug.keystore
@@ -202,4 +217,12 @@ jobs:
           # שורה ריקה (אין גרסאות ישנות) לא נחשבת כשל
           while read -r name; do
             if [ -n "$name" ]; then gh release delete-asset apks "$name" -y; fi
+          done < "$RUNNER_TEMP/old.txt"
+      - name: Delete the same old APKs from the public files repo
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then exit 0; fi
+          while read -r name; do
+            if [ -n "$name" ]; then gh release delete-asset apks "$name" -y -R yairzandberg10/FutureOS-releases || true; fi
           done < "$RUNNER_TEMP/old.txt"

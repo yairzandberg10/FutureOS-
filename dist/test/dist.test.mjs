@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { APK_URL_PREFIX, buildManifest, entryProblem, keyFromSeed, publicKeyB64, signB64, verifyB64 } from '../lib.mjs';
+import { APK_URL_PREFIX, APK_URL_PREFIXES, apkUrlPrefix, buildManifest, entryProblem, keyFromSeed, publicKeyB64, signB64, verifyB64 } from '../lib.mjs';
 
 const SEED = 'a'.repeat(44);
 const entry = () => ({
@@ -55,4 +55,13 @@ test('bad entries stop the build', () => {
   }
   assert.throws(() => buildManifest({ apps: [entry(), entry()] }), /twice/);
   assert.equal(entryProblem(entry()), null);
+});
+
+test('APK host: code repo by default, public files repo only by name', () => {
+  assert.equal(apkUrlPrefix(undefined), APK_URL_PREFIXES.code);
+  assert.equal(apkUrlPrefix(''), APK_URL_PREFIXES.code);
+  assert.equal(apkUrlPrefix('releases'), APK_URL_PREFIXES.releases);
+  assert.throws(() => apkUrlPrefix('https://evil.example/'), /APK_HOST/);
+  const m = JSON.parse(buildManifest({ apps: [entry()] }, Date.now(), APK_URL_PREFIXES.releases));
+  assert.equal(m.updates[0].path, APK_URL_PREFIXES.releases + 'Calculator-205.apk');
 });

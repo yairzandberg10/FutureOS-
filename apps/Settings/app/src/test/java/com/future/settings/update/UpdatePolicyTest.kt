@@ -98,6 +98,11 @@ class UpdatePolicyTest {
         assertEquals(ok, UpdatePolicy.downloadUrl("https://api.example/v1", offer(path = ok)))
         // בלי שרת, הצעה עם נתיב של שרת לא יורדת משום מקום
         assertNull(UpdatePolicy.downloadUrl(null, offer()))
+        // ריפו הקבצים הציבורי (כשריפו הקוד יהיה פרטי)
+        val mirror = "https://github.com/yairzandberg10/FutureOS-releases/releases/download/apks/Camera-205.apk"
+        assertNull(UpdatePolicy.checkOffer(offer(path = mirror), 1))
+        assertTrue(UpdatePolicy.isDistOffer(offer(path = mirror)))
+        assertEquals(mirror, UpdatePolicy.downloadUrl(null, offer(path = mirror)))
         for (bad in listOf(
             "http://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk",
             "https://github.com/someone/FutureOS-/releases/download/apks/Camera-205.apk",
@@ -105,6 +110,10 @@ class UpdatePolicyTest {
             "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/a/b.apk",
             "https://github.com.evil.example/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk",
             "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk?x=1",
+            "https://github.com/yairzandberg10/FutureOS-releasesx/releases/download/apks/Camera-205.apk",
+            "https://github.com/yairzandberg10/FutureOS-other/releases/download/apks/Camera-205.apk",
+            "https://github.com/yairzandberg10/FutureOS-releases/releases/download/other/Camera-205.apk",
+            "https://github.com/someone/FutureOS-releases/releases/download/apks/Camera-205.apk",
         )) {
             assertEquals(bad, UpdatePolicy.Rejection.BadPath, UpdatePolicy.checkOffer(offer(path = bad), 1))
             assertFalse(bad, UpdatePolicy.isDistOffer(offer(path = bad)))
