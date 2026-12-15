@@ -35,7 +35,7 @@ import com.future.sharednav.nav.digitForKey
 import com.future.sharednav.theme.FutureTheme
 import java.math.RoundingMode
 import java.text.DecimalFormat
-import kotlin.math.pow
+import com.future.tools.logic.FinanceMath
 import com.future.sharednav.focus.animateFocusColor
 
 // אותו פורמט ואותו עיגול כמו במחשבון הטיפים - מספר של 2 ספרות אחרי הנקודה בכל המסכים הכספיים
@@ -194,22 +194,17 @@ fun QuickFinanceCalculatorScreen(theme: FutureTheme, onBack: () -> Unit) {
                 ) {
                     when (mode) {
                         FinanceMode.DISCOUNT -> {
-                            val discountAmount = primary * secondary / 100.0
+                            val discountAmount = FinanceMath.percentOf(primary, secondary)
                             FinanceResultRow(tr("סכום ההנחה"), moneyFormat.format(discountAmount), theme = theme)
                             FinanceResultRow(tr("מחיר סופי"), moneyFormat.format(primary - discountAmount), theme = theme, isAccent = true)
                         }
                         FinanceMode.TAX -> {
-                            val taxAmount = primary * secondary / 100.0
+                            val taxAmount = FinanceMath.percentOf(primary, secondary)
                             FinanceResultRow(tr("סכום המע\"מ"), moneyFormat.format(taxAmount), theme = theme)
                             FinanceResultRow(tr("מחיר כולל מע\"מ"), moneyFormat.format(primary + taxAmount), theme = theme, isAccent = true)
                         }
                         FinanceMode.LOAN -> {
-                            val monthlyRate = secondary / 100.0 / 12.0
-                            val payment = if (monthlyRate == 0.0) {
-                                primary / months
-                            } else {
-                                primary * monthlyRate * (1 + monthlyRate).pow(months) / ((1 + monthlyRate).pow(months) - 1)
-                            }
+                            val payment = FinanceMath.loanMonthlyPayment(primary, secondary, months)
                             val totalPaid = payment * months
                             FinanceResultRow(tr("החזר חודשי"), moneyFormat.format(payment), theme = theme, isAccent = true)
                             FinanceResultRow(tr("סה\"כ ריבית"), moneyFormat.format(totalPaid - primary), theme = theme)
