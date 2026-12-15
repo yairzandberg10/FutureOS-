@@ -12,7 +12,7 @@
 רק בדיקת דוגמה או כלום: Bluetooth, Calendar, Camera, Contact, Files, Flashlight, FutureLauncher, FutureSystemUI, FutureUI, Guide, Music, Notes, Recorder, Remote, Sfarim, SystemUI, Tasks, Terminal, Translate, Wallpapers.
 
 סדר עדיפות להוספה (מה שהכי כואב אם נשבר):
-1. **Tasks:** בחירת שעת תזכורת ("היום" בערב לא נופל לשעה שעברה, ממצא TK1), שמירה ומחיקה.
+1. **Tasks:** (נוספו 15.12: אפשרויות התזכורת ותוויות היום, כולל מעבר שעון) שמירה ומחיקה עדיין חסרות.
 2. **Calendar:** תאריך עברי, חגים וזמני היום לפי מיקום (חישובים טהורים).
 3. **FutureLauncher:** `moveItem()` ברשת, מחיקה עם אישור, עמודים.
 4. **Contact / Dialer:** פורמט מספרים ישראליים, חיפוש T9.
