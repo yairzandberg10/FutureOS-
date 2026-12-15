@@ -226,6 +226,15 @@ def check_closed_phone(problems):
             if f"android.permission.{perm}\"" in text and app_dir not in APK_INSTALLER_APPS:
                 problems.append(f"{rel}: {perm} - only Settings' signed update engine may install apps")
 
+    cpl = ROOT / "apps/FutureUI/app/src/main/java/com/future/futureui/security/ClosedPhoneLock.kt"
+    cpl_code = cpl.read_text(encoding="utf-8") if cpl.exists() else ""
+    for needle in ("DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY", "DISALLOW_DEBUGGING_FEATURES", "ro.futureos.locked"):
+        if needle not in cpl_code:
+            problems.append(f"apps/FutureUI/.../security/ClosedPhoneLock.kt: sold phone no longer enforces {needle}")
+    sb = ROOT / "apps/FutureUI/app/src/main/java/com/future/futureui/statusbar/service/StatusBarAccessibilityService.kt"
+    if "ClosedPhoneLock.apply" not in (sb.read_text(encoding="utf-8") if sb.exists() else ""):
+        problems.append("FutureUI status bar service no longer applies ClosedPhoneLock at start")
+
     upd = ROOT / "apps/Settings/app/src/main/java/com/future/settings/update/UpdateRepository.kt"
     code = upd.read_text(encoding="utf-8") if upd.exists() else ""
     for needle in ("verifySignature", "apkContentsSigners", "sha256"):
