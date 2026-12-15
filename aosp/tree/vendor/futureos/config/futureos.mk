@@ -28,6 +28,9 @@ PRODUCT_COPY_FILES += \
 # userdebug/eng builds for development. The launcher already hides it as developer-only.
 ifeq ($(TARGET_BUILD_VARIANT),user)
 PRODUCT_PACKAGES := $(filter-out su FutureOSTerminal,$(PRODUCT_PACKAGES))
+# FutureOS Settings hides developer mode and the developer screen (ADB, OEM unlock)
+# when this is set. See apps/Settings/.../utils/DeviceLock.kt.
+PRODUCT_SYSTEM_PROPERTIES += ro.futureos.locked=1
 endif
 
 # Must stay last: filters the AOSP/Lineage apps that FutureOS replaces.
