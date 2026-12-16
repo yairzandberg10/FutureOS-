@@ -10,11 +10,11 @@
     },
     {
       "pkg": "com.future.calculator",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 2906902,
-      "sha256": "ec77379c6e0007cc134525bf62cf671880607588896861284f56a6b4f70848e2",
-      "asset": "Calculator-184.apk"
+      "sha256": "55f318b5585283410230fa46606fdebb7c8c4d215c0e57c59f06683dbf21e630",
+      "asset": "Calculator-188.apk"
     },
     {
       "pkg": "com.future.calendar",
@@ -34,35 +34,35 @@
     },
     {
       "pkg": "com.future.clock",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3355294,
-      "sha256": "bea0d04787814ee8a9cf727a0dd8765c91f65118ac1af24b667ade443762e567",
-      "asset": "Clock-184.apk"
+      "sha256": "a7ff242d51d525de4c232726d23286c368d53bce8e98cfe50e156c16c44babbb",
+      "asset": "Clock-188.apk"
     },
     {
       "pkg": "com.future.contact",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3329638,
-      "sha256": "dcea14dfd12422a9a1cf6bf2e1df42ef81ab2c7522a019e55deef9f6555460f7",
-      "asset": "Contact-184.apk"
+      "sha256": "abeb591bc0d9093326134fb825abf783f8c208fab3a0a72c65dc7905856ddbd3",
+      "asset": "Contact-188.apk"
     },
     {
       "pkg": "com.future.dialer",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 4498035,
-      "sha256": "411f740c16c50e15bd18eae3b1463fd99232e0979c4bcfa672db92ba414921bf",
-      "asset": "Dialer-184.apk"
+      "sha256": "91247115494a3cfa8b94c78184f1ce0a702d6b8b7f3348f23e7bc6a237c08442",
+      "asset": "Dialer-188.apk"
     },
     {
       "pkg": "com.future.files",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3350254,
-      "sha256": "97ae5be12c648010e30242fe6927017ed076826875e9fbdcf47cbc8c66a4ad04",
-      "asset": "Files-184.apk"
+      "sha256": "59c4c4a1a725926e9240ca27cd18ff704b41859426dd775dbd92bea1b3dc23f2",
+      "asset": "Files-188.apk"
     },
     {
       "pkg": "com.future.fitness",
@@ -82,11 +82,11 @@
     },
     {
       "pkg": "com.future.futurelauncher",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
-      "size": 3539398,
-      "sha256": "61077ef7479c692133dee7fc130973bf49252abef24db865cc09649a1a64bf73",
-      "asset": "FutureLauncher-184.apk"
+      "size": 3539402,
+      "sha256": "1843a69a91c0ff3dd2f0028a4bd2b322ff8f90281fcb09aec42b08380c098aee",
+      "asset": "FutureLauncher-188.apk"
     },
     {
       "pkg": "com.future.systemui",
@@ -98,19 +98,19 @@
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 187,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3494282,
-      "sha256": "298690125bc10dee452862239e90be748384f57fe45209ab2ced0024bd628e10",
-      "asset": "FutureUI-187.apk"
+      "sha256": "d54dcfd906e3d7261058d49f4851d32844c014590843cd67c373bb4e880ddeee",
+      "asset": "FutureUI-188.apk"
     },
     {
       "pkg": "com.future.gallery",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
-      "size": 3042562,
-      "sha256": "9303143d2bd0f6a024465a7cae3534abced38a1d0cf16505e6a4829de6a9c622",
-      "asset": "Gallery-184.apk"
+      "size": 3058946,
+      "sha256": "eb1409d20153c29d5861f05c7543adb27267c0f5a76386b8d8e2492c7ff1fdad",
+      "asset": "Gallery-188.apk"
     },
     {
       "pkg": "com.future.guide",
@@ -130,11 +130,11 @@
     },
     {
       "pkg": "com.future.messages",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 6483523,
-      "sha256": "165db8e779f6b1c18f86e1313e627378cb5fef2ac88c20ce0673b54058679a17",
-      "asset": "Messages-184.apk"
+      "sha256": "bf99b7ea235c073187c6141798f82ecefa6a0c3f159f3960c63d67139a13f839",
+      "asset": "Messages-188.apk"
     },
     {
       "pkg": "com.future.music",
@@ -154,19 +154,19 @@
     },
     {
       "pkg": "com.future.notes",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3483517,
-      "sha256": "12e98d515078c7a2982962e07870dc76256296fa3edc9c77804fa6f04ce29c00",
-      "asset": "Notes-184.apk"
+      "sha256": "9c782026982da54d7139e16c36fff13c4fe46cc0f92b203f73f74949c1b45901",
+      "asset": "Notes-188.apk"
     },
     {
       "pkg": "com.future.recorder",
-      "version_code": 184,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 3059819,
-      "sha256": "f9495c95bafa5a47e5d99ce211fea431447327653972ce31846b5fee69b01aad",
-      "asset": "Recorder-184.apk"
+      "sha256": "4e1c3545bd1b266ca117ade102621d869ac039d31c2ebd3fdec13a5a61f6e53b",
+      "asset": "Recorder-188.apk"
     },
     {
       "pkg": "com.future.remote",
@@ -178,11 +178,11 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 186,
+      "version_code": 188,
       "version_name": "1.0",
       "size": 4017477,
-      "sha256": "33677e73760c11b5381789e8ac02b0f557d901adc0d9374c2183adc6708097df",
-      "asset": "Settings-186.apk"
+      "sha256": "295f016a32d1f09446b233794a5783c377100d57ebeb7112b3c978e72a26d28a",
+      "asset": "Settings-188.apk"
     },
     {
       "pkg": "com.future.sfarim",
