@@ -14,6 +14,7 @@ import com.future.sharednav.icons.FutureIcons
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.future.dialer.data.model.CallRecord
 import com.future.dialer.data.model.CallType
+import com.future.dialer.logic.PhoneMatching
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -55,16 +56,13 @@ object CallFormat {
         if (call.duration <= 0L) null else duration(call.duration)
 
     /** "4:12", ומשעה ומעלה "1:02:03" (קודם שיחה של 62 דקות הוצגה "62:03"). */
-    fun duration(seconds: Long): String =
-        if (seconds >= 3600) "%d:%02d:%02d".format(seconds / 3600, (seconds % 3600) / 60, seconds % 60)
-        else "%d:%02d".format(seconds / 60, seconds % 60)
+    fun duration(seconds: Long): String = PhoneMatching.duration(seconds)
 
     /** מספר טלפון בתוך טקסט RTL: LRI…PDI מבודד אותו כדי ש-"+972…" לא יוצג הפוך. */
-    fun isolate(number: String): String = "⁦$number⁩"
+    fun isolate(number: String): String = PhoneMatching.isolate(number)
 
     /** שם לתצוגה בשורה עברית: שם איש קשר כמו שהוא, ומספר (כשאין שם) עטוף בבידוד. */
-    fun displayName(name: String): String =
-        if (name.any { it in '0'..'9' } && name.all { it in '0'..'9' || it in "+-() *#,;" }) isolate(name) else name
+    fun displayName(name: String): String = PhoneMatching.displayName(name)
 
     /** "נכנסת · 4:12" - הכיוון, ואחריו המשך רק אם הייתה שיחה. */
     fun summaryOf(call: CallRecord): String =

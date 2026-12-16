@@ -2,21 +2,15 @@ package com.future.files.data
 
 import com.future.sharednav.i18n.tr
 
+import com.future.files.logic.FileRules
+import com.future.files.logic.EntrySort
+import com.future.files.logic.FileSorting
 import java.io.File
 import java.nio.file.Files as NioFiles
 
 data class FileEntry(val file: File, val isDirectory: Boolean, val sizeBytes: Long)
 
 enum class FileCategory { TEXT, IMAGE, AUDIO, PDF, VIDEO, APK, OTHER }
-
-private val TEXT_EXTENSIONS = setOf(
-    "txt", "md", "json", "xml", "csv", "log", "kt", "kts", "java", "py", "js", "ts",
-    "html", "htm", "css", "yml", "yaml", "ini", "conf", "cfg", "sh", "c", "cpp", "h",
-    "hpp", "gradle", "properties", "toml", "sql", "gitignore", "env"
-)
-private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp")
-private val AUDIO_EXTENSIONS = setOf("mp3", "wav", "ogg", "m4a", "flac", "aac", "opus")
-private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "3gp", "avi", "mov", "m4v")
 
 /** תיקיות שהמשתמש לעולם לא צריך לגעת בהן - נתוני אפליקציות פנימיים, תיקיות
  * גיבוי של המערכת, וכל תיקייה עם נקודה בתחילת השם (מוסתרת מוסכמתית). */
@@ -55,36 +49,20 @@ fun File.displayName(isTopLevel: Boolean): String {
     return name
 }
 
-private val SCRIPT_EXTENSIONS = setOf("sh", "bash", "py", "bat", "cmd", "ps1", "js", "rb", "pl")
-
 /** קובץ שמכיל קוד להרצה - מוצג כטקסט לקריאה בלבד, אף פעם לא מורץ מהקבצים. */
-fun isScript(file: File): Boolean = file.extension.lowercase() in SCRIPT_EXTENSIONS
+fun isScript(file: File): Boolean = FileRules.isScriptExtension(file.extension)
 
 /**
  * האם [file] בתוך האחסון של המשתמש. תיקיות מערכת (data, system, cache, proc...)
  * ונתוני אפליקציות לא נגישים מהקבצים, גם דרך קישור סמלי שמוביל אליהן.
  */
 fun isInsideUserStorage(file: File, root: File): Boolean = try {
-    val path = file.canonicalPath
-    val rootPath = root.canonicalPath
-    (path == rootPath || path.startsWith("$rootPath/")) &&
-        !path.startsWith("$rootPath/Android/data") && !path.startsWith("$rootPath/Android/obb")
+    FileRules.isPathInsideUserStorage(file.canonicalPath, root.canonicalPath)
 } catch (e: Exception) {
     false
 }
 
-fun categorize(file: File): FileCategory {
-    val ext = file.extension.lowercase()
-    return when {
-        ext == "apk" -> FileCategory.APK
-        ext == "pdf" -> FileCategory.PDF
-        ext in IMAGE_EXTENSIONS -> FileCategory.IMAGE
-        ext in AUDIO_EXTENSIONS -> FileCategory.AUDIO
-        ext in VIDEO_EXTENSIONS -> FileCategory.VIDEO
-        ext in TEXT_EXTENSIONS || ext.isEmpty() -> FileCategory.TEXT
-        else -> FileCategory.OTHER
-    }
-}
+fun categorize(file: File): FileCategory = FileRules.categoryOf(file.extension)
 
 /** סדר הרשימה - נבחר בכפתור המיון שבשורה העליונה. תיקיות תמיד לפני קבצים. */
 enum class SortOrder(val label: String) { NAME(tr("שם")), DATE(tr("תאריך")), SIZE(tr("גודל")), TYPE(tr("סוג")) }
@@ -107,23 +85,8 @@ class CopyProgress {
 fun isDeveloperMode(context: android.content.Context): Boolean =
     android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
 
-/** תיקיות מערכת - מוסתרות תמיד. תיקיות אחרות (למשל logs או project.v2) מוצגות למשתמש. */
-private val SYSTEM_FOLDERS = setOf(
-    "android", "lost.dir", "backups", "backup", "bugreports", "mtklog", "debuglogger", "data", "obb", "system", "cache", "temp", "tmp",
-)
-
-/** סיומות של קבצים טכניים - מוסתרות כשמצב מפתח כבוי. */
-private val TECHNICAL_EXTENSIONS = setOf(
-    "xml", "log", "apk", "apks", "xapk", "dex", "so", "bin", "db", "db-journal", "tmp", "ini", "cfg", "conf",
-    "prop", "dat", "lock", "bak", "json", "nomedia",
-)
-
-
-private fun isTechnical(entry: File): Boolean {
-    val lower = entry.name.lowercase()
-    return if (entry.isDirectory) lower in SYSTEM_FOLDERS
-    else entry.extension.lowercase() in TECHNICAL_EXTENSIONS
-}
+/** תיקיית מערכת או קובץ טכני (ר' FileRules.isTechnical). תיקיות כמו logs או project.v2 מוצגות. */
+private fun isTechnical(entry: File): Boolean = FileRules.isTechnical(entry.name, entry.isDirectory)
 
 /** קישור סמלי - לא נעקב בשום פעולה (מחיקה, העתקה), כדי לא לגעת במקור שלו. */
 private fun isLink(file: File): Boolean = NioFiles.isSymbolicLink(file.toPath())
@@ -146,7 +109,7 @@ private fun deleteTree(file: File): Boolean {
 class FileRepository {
 
     /** null כשהתיקייה לא נקראת (שגיאת קריאה) - כדי להבדיל ממצב "תיקייה ריקה". */
-    fun listDirectory(dir: File, isRoot: Boolean, sort: SortOrder = SortOrder.NAME, developer: Boolean = false): List<FileEntry>? {
+    fun listDirectory(dir: File, isRoot: Boolean, sort: SortOrder = SortOrder.NAME, developer: Boolean = false, root: File = rootDirectory()): List<FileEntry>? {
         return try {
             val entries = (dir.listFiles() ?: return null)
                 .filter { entry ->
@@ -155,25 +118,21 @@ class FileRepository {
                     if (isRoot && name in ROOT_HIDDEN_NAMES) return@filter false
                     if (!developer && isTechnical(entry)) return@filter false
                     // קישור שמוביל אל מחוץ לאחסון (למשל אל /data) לא מוצג בכלל.
-                    if (entry.isDirectory && !isInsideUserStorage(entry, rootDirectory())) return@filter false
+                    if (entry.isDirectory && !isInsideUserStorage(entry, root)) return@filter false
                     true
                 }
                 .map { FileEntry(it, it.isDirectory, if (it.isFile) it.length() else 0L) }
-            // סדר אלפביתי אמיתי (ICU, עברית): עברית לחוד ואנגלית לחוד, כל אחת לפי
-            // הא"ב שלה, בלי תלות באותיות גדולות. קודם השמות התערבבו.
-            val collator = java.text.Collator.getInstance(java.util.Locale("he")).apply { strength = java.text.Collator.SECONDARY }
-            val byName = Comparator<FileEntry> { a, b -> collator.compare(a.file.name, b.file.name) }
-            val bySort: Comparator<FileEntry> = when (sort) {
-                SortOrder.NAME -> byName
-                SortOrder.DATE -> compareByDescending { it.file.lastModified() }
-                SortOrder.SIZE -> compareByDescending<FileEntry> { it.sizeBytes }.then(byName)
-                // FL-D09 / FL-N04: לפי קטגוריה (טקסט, תמונה, שמע, PDF, וידאו...) ואז סיומת ושם.
-                // לתיקיות אין סיומת ("com.apkpure.aegon" לא נחשב סיומת "aegon"), הן ממוינות לפי שם.
-                SortOrder.TYPE -> compareBy<FileEntry> { if (it.isDirectory) 0 else categorize(it.file).ordinal }
-                    .thenBy { if (it.isDirectory) "" else it.file.extension.lowercase() }
-                    .then(byName)
-            }
-            entries.sortedWith(compareByDescending<FileEntry> { it.isDirectory }.then(bySort))
+            // זמן השינוי נקרא פעם אחת לכל פריט, לא בכל השוואה של המיון.
+            val modified = entries.associate { it.file.path to it.file.lastModified() }
+            entries.sortedWith(
+                FileSorting.comparator<FileEntry>(
+                    EntrySort.valueOf(sort.name),
+                    isDirectory = { it.isDirectory },
+                    name = { it.file.name },
+                    modified = { modified[it.file.path] ?: 0L },
+                    size = { it.sizeBytes },
+                )
+            )
         } catch (e: Exception) {
             null
         }
@@ -200,6 +159,8 @@ class FileRepository {
 
     fun renameEntry(file: File, newName: String): Boolean {
         if (!isValidEntryName(newName)) return false
+        // "שמור" בלי שינוי: קודם הקובץ "קיים" והוצגה שגיאה "לא ניתן לשנות את השם".
+        if (FileRules.isSameName(file.name, newName)) return true
         return try {
             val target = File(file.parentFile, newName)
             if (target.exists()) false else file.renameTo(target)
@@ -210,12 +171,7 @@ class FileRepository {
 
     /** מוודא ששם קובץ/תיקייה חדש לא יכול להזיז את הקובץ לנתיב אחר (לא מכיל
      * מפריד תיקיות) ולא שם רזרבי כמו "." או "..". */
-    private fun isValidEntryName(name: String): Boolean {
-        if (name.isBlank()) return false
-        if (name == "." || name == "..") return false
-        if (name.contains("/") || name.contains("\\")) return false
-        return true
-    }
+    private fun isValidEntryName(name: String): Boolean = FileRules.isValidEntryName(name)
 
     /** העתקה עם התקדמות וביטול. ביטול באמצע מוחק את מה שכבר הועתק. */
     fun copyEntry(source: File, destDir: File, progress: CopyProgress = CopyProgress(), targetName: String = source.name): Boolean {
@@ -288,15 +244,8 @@ class FileRepository {
     }
 
     /** שם פנוי בתיקייה: אם השם תפוס - "שם (2)", "שם (3)"... (לקבצים - לפני הסיומת). */
-    fun availableName(destDir: File, name: String, isDirectory: Boolean): String {
-        if (!File(destDir, name).exists()) return name
-        val dot = if (isDirectory) -1 else name.lastIndexOf('.').takeIf { it > 0 } ?: -1
-        val base = if (dot > 0) name.substring(0, dot) else name
-        val ext = if (dot > 0) name.substring(dot) else ""
-        var n = 2
-        while (File(destDir, "$base ($n)$ext").exists()) n++
-        return "$base ($n)$ext"
-    }
+    fun availableName(destDir: File, name: String, isDirectory: Boolean): String =
+        FileRules.availableName(name, isDirectory) { File(destDir, it).exists() }
 
     fun createFolder(parent: File, name: String): Boolean {
         // אותה בדיקה כמו בשינוי שם - "a/b" יצר קודם שתי תיקיות מקוננות בשקט
@@ -309,18 +258,7 @@ class FileRepository {
         }
     }
 
-    fun formatSize(bytes: Long): String {
-        if (bytes <= 0) return "0 B"
-        val units = arrayOf("B", "KB", "MB", "GB")
-        var value = bytes.toDouble()
-        var unitIndex = 0
-        while (value >= 1024 && unitIndex < units.size - 1) {
-            value /= 1024
-            unitIndex++
-        }
-        // בייטים שלמים בלי ".0" (14 B, לא 14.0 B).
-        return if (unitIndex == 0) "%d B".format(bytes) else "%.1f %s".format(value, units[unitIndex])
-    }
+    fun formatSize(bytes: Long): String = FileRules.formatSize(bytes)
 
     /**
      * כל הקבצים של המשתמש (בלי תיקיות), לקטגוריות ולקבצים האחרונים במסך הבית.
@@ -352,8 +290,8 @@ class FileRepository {
     }
 
     /** הקבצים של קטגוריה במסך הבית, ממוינים לפי [sort]. */
-    fun categoryEntries(scanned: List<ScannedFile>, category: HomeCategory, sort: SortOrder): List<FileEntry> {
-        val root = rootDirectory().absolutePath
+    fun categoryEntries(scanned: List<ScannedFile>, category: HomeCategory, sort: SortOrder, rootPath: String = rootDirectory().absolutePath): List<FileEntry> {
+        val root = rootPath
         val matching = scanned.filter { category.matches(it.entry.file, root) }
         val collator = java.text.Collator.getInstance(java.util.Locale("he")).apply { strength = java.text.Collator.SECONDARY }
         val sorted = when (sort) {

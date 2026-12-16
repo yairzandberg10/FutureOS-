@@ -61,12 +61,9 @@ private val FileListSaver = Saver<List<FileEntry>, ArrayList<String>>(
  */
 private class PickRequest(private val mimeTypes: List<String>) {
     fun accepts(file: File): Boolean {
-        if (mimeTypes.isEmpty() || mimeTypes.any { it == "*/*" || it == "*" }) return true
+        if (com.future.files.logic.FileRules.mimeAccepted(mimeTypes, null)) return true
         val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
-            ?: return false
-        return mimeTypes.any { pattern ->
-            pattern == mime || (pattern.endsWith("/*") && mime.startsWith(pattern.removeSuffix("*")))
-        }
+        return com.future.files.logic.FileRules.mimeAccepted(mimeTypes, mime)
     }
 
     companion object {

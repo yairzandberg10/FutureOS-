@@ -40,13 +40,7 @@ import com.future.sharednav.components.FutureButtonVariant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private fun formatElapsed(millis: Long): String {
-    val totalCentis = millis / 10
-    val minutes = totalCentis / 6000
-    val seconds = (totalCentis / 100) % 60
-    val centis = totalCentis % 100
-    return "%02d:%02d.%02d".format(minutes, seconds, centis)
-}
+private fun formatElapsed(millis: Long): String = com.future.clock.logic.ClockFormat.stopwatch(millis)
 
 /**
  * מצב שעון העצר ברמת התהליך: מעבר לשונית אחרת הורס את הקומפוזיציה של המסך,

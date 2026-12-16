@@ -94,8 +94,9 @@ class MainActivity : ComponentActivity() {
                 setIntent(Intent())
                 mutableStateOf(insert?.let {
                     // INSERT חשוף לכל אפליקציה: רק תווי מספר טלפון, ובאורך סביר
-                    it.getStringExtra(ContactsContract.Intents.Insert.PHONE).orEmpty()
-                        .filter { c -> c.isDigit() || c in "+*#,;() -" }.take(64)
+                    com.future.contact.logic.ContactLogic.sanitizeInsertNumber(
+                        it.getStringExtra(ContactsContract.Intents.Insert.PHONE)
+                    )
                 })
             }
 
@@ -255,9 +256,10 @@ class MainActivity : ComponentActivity() {
                     } },
                     delete = { contact -> withWrite {
                         // הפוקוס חוזר לשורה הסמוכה (אחרי איש הקשר, ואם הוא אחרון - לפניו) ולא לראש המסך
-                        val inTab = if (tab == ContactsTab.FAVORITES) contacts.filter { it.isFavorite && !it.isBlocked } else contacts
-                        val at = inTab.indexOfFirst { it.id == contact.id }
-                        if (at >= 0) lastSelectedContactId = (inTab.getOrNull(at + 1) ?: inTab.getOrNull(at - 1))?.id
+                        val inTab = com.future.contact.logic.ContactLogic.contactsInTab(contacts, favoritesOnly = tab == ContactsTab.FAVORITES)
+                        if (inTab.any { it.id == contact.id }) {
+                            lastSelectedContactId = com.future.contact.logic.ContactLogic.neighborAfterRemoval(inTab, contact.id)
+                        }
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { repository.deleteContact(contact.id) }
                             if (ok) {

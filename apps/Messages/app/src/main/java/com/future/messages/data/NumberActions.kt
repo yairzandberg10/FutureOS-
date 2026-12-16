@@ -15,19 +15,14 @@ import android.util.Log
 object NumberActions {
     private const val TAG = "NumberActions"
 
-    /** מספר טלפון "סביר" - ספרות, ואולי + בהתחלה ורווחים/מקפים. */
-    fun looksLikePhoneNumber(text: String): Boolean {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return false
-        val digits = trimmed.count { it.isDigit() }
-        return digits >= 3 && trimmed.all { it.isDigit() || it in "+-() *#" }
-    }
+    /** מספר טלפון "סביר" - ספרות, ואולי + בהתחלה ורווחים/מקפים (ר' MessageLogic). */
+    fun looksLikePhoneNumber(text: String): Boolean = com.future.messages.logic.MessageLogic.looksLikePhoneNumber(text)
 
     /** מספר בתוך טקסט RTL: LRI…PDI מבודד אותו כדי ש-"+972…" לא יוצג כ-"972…+" (M21). */
-    fun isolateLtr(text: String): String = "⁦$text⁩"
+    fun isolateLtr(text: String): String = com.future.messages.logic.MessageLogic.isolateLtr(text)
 
     /** שם לתצוגה: שם איש קשר כמו שהוא, ומספר טלפון (שיחה בלי איש קשר) עטוף ב-LRI…PDI. */
-    fun displayName(name: String): String = if (looksLikePhoneNumber(name)) isolateLtr(name.trim()) else name
+    fun displayName(name: String): String = com.future.messages.logic.MessageLogic.displayName(name)
 
     /** מזהה איש הקשר שהמספר שייך לו, או null. */
     fun contactIdFor(context: Context, number: String): Long? = try {

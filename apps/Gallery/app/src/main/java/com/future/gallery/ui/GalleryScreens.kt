@@ -63,6 +63,7 @@ import com.future.gallery.data.Album
 import com.future.gallery.data.MediaItem
 import com.future.gallery.data.SortOption
 import com.future.gallery.data.sortedBy
+import com.future.gallery.logic.GalleryLogic
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.FutureButton
 import com.future.sharednav.components.FutureChip
@@ -111,9 +112,7 @@ internal object ThumbCache {
 }
 
 /** רמות הזום: מ-1x (כל התמונה) עד 8x; OK מדלג בין 1/2/4, 1 ו-3 בצעדים רציפים. */
-private const val ZOOM_MAX = 8f
-private const val ZOOM_STEP = 1.25f
-private val ZOOM_PRESETS = listOf(1f, 2f, 4f)
+private const val ZOOM_STEP = GalleryLogic.ZOOM_STEP
 
 @Composable
 fun GalleryHomeScreen(
@@ -462,26 +461,17 @@ fun MediaViewerScreen(
     // התמונה מוצגת ב-Fit: הגבולות של הפאן נגזרים מהגודל המוצג בפועל, לא מהמכל.
     val (renderedW, renderedH) = remember(bitmap, boxSize) {
         val bmp = bitmap
-        if (bmp == null || boxSize.width == 0 || boxSize.height == 0) {
-            boxSize.width.toFloat() to boxSize.height.toFloat()
-        } else {
-            val bitmapAspect = bmp.width.toFloat() / bmp.height.toFloat()
-            val boxAspect = boxSize.width.toFloat() / boxSize.height.toFloat()
-            if (bitmapAspect > boxAspect) boxSize.width.toFloat() to (boxSize.width.toFloat() / bitmapAspect)
-            else (boxSize.height.toFloat() * bitmapAspect) to boxSize.height.toFloat()
-        }
+        GalleryLogic.fitSize(bmp?.width ?: 0, bmp?.height ?: 0, boxSize.width, boxSize.height)
     }
 
     fun clampPan() {
-        val maxX = renderedW * (zoomTarget - 1f) / 2f
-        val maxY = renderedH * (zoomTarget - 1f) / 2f
-        panX = panX.coerceIn(-maxX, maxX)
-        panY = panY.coerceIn(-maxY, maxY)
+        panX = GalleryLogic.clampPan(panX, renderedW, zoomTarget)
+        panY = GalleryLogic.clampPan(panY, renderedH, zoomTarget)
     }
 
     fun setZoom(z: Float) {
-        zoomTarget = z.coerceIn(1f, ZOOM_MAX)
-        if (zoomTarget <= 1.001f) { zoomTarget = 1f; panX = 0f; panY = 0f } else clampPan()
+        zoomTarget = GalleryLogic.clampZoom(z)
+        if (zoomTarget == 1f) { panX = 0f; panY = 0f } else clampPan()
         zoomBadgeTick++
     }
 
@@ -511,12 +501,9 @@ fun MediaViewerScreen(
     }
 
     fun goTo(delta: Int) {
-        if (currentIndex < 0 || zoomTarget > 1f) return
-        val nextIndex = currentIndex + delta
-        if (nextIndex in items.indices) {
-            direction = delta
-            onNavigate(items[nextIndex])
-        }
+        val nextIndex = GalleryLogic.navigateIndex(currentIndex, delta, items.size, zoomed = zoomTarget > 1f) ?: return
+        direction = delta
+        onNavigate(items[nextIndex])
     }
 
     fun share() {
@@ -565,7 +552,7 @@ fun MediaViewerScreen(
                     when (event.key) {
                         Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                             if (bitmap != null && event.nativeKeyEvent.repeatCount == 0) {
-                                setZoom(ZOOM_PRESETS.firstOrNull { it > zoomTarget + 0.01f } ?: 1f)
+                                setZoom(GalleryLogic.nextZoomPreset(zoomTarget))
                             }
                             true
                         }
@@ -594,7 +581,7 @@ fun MediaViewerScreen(
         ) {
             AnimatedVisibility(visible = !immersive, enter = fadeIn(), exit = fadeOut()) {
                 // GAL-N01: המונה בבידוד LTR - בתוך RTL הוא הוצג "200 / 1".
-                ViewerHeader(item = item, position = if (items.size > 1 && currentIndex >= 0) "${Char(0x2066)}${currentIndex + 1} / ${items.size}${Char(0x2069)}" else null, theme = theme)
+                ViewerHeader(item = item, position = GalleryLogic.positionLabel(currentIndex, items.size), theme = theme)
             }
 
             Box(

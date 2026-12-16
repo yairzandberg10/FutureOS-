@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.future.notes.data.Note
 import com.future.notes.data.NoteRepository
+import com.future.notes.logic.NoteLogic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -19,7 +20,8 @@ class NoteViewModel(private val repository: NoteRepository) : ViewModel() {
         .map { it.trim() }
         .flatMapLatest { query ->
             if (query.isEmpty()) repository.allNotes
-            else repository.searchNotes(query)
+            // % ו-_ מחופשים כטקסט רגיל ולא כתבנית LIKE
+            else repository.searchNotes(NoteLogic.escapeLike(query))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

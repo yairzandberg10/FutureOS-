@@ -737,11 +737,7 @@ private fun TimeWheel(
     // (4 ואז 5 נתן 05). המאגר ללוגיקה נשמר מחוץ ל-state, ו-typed רק מציג את ההדגשה.
     val typedBuffer = remember { arrayOf("") }
     LaunchedEffect(isFocused) { if (!isFocused) { typed = ""; typedBuffer[0] = "" } }
-    fun wrap(v: Int) = when {
-        v > range.last -> range.first
-        v < range.first -> range.last
-        else -> v
-    }
+    fun wrap(v: Int) = com.future.clock.logic.ClockFormat.wrapInRange(v, range)
     val shape = FutureShapes.textField
     val accent = theme.readableAccentColor
     Column(

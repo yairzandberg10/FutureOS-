@@ -54,6 +54,7 @@ import com.future.gallery.data.ImageEditor
 import com.future.gallery.data.MediaItem
 import com.future.gallery.data.PhotoFilter
 import com.future.gallery.data.StickerKind
+import com.future.gallery.logic.GalleryLogic
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.FutureChip
 import com.future.sharednav.components.FutureMenuRow
@@ -206,7 +207,7 @@ fun PhotoEditorScreen(item: MediaItem, theme: FutureTheme, onBack: () -> Unit, o
             }
             try {
                 val rendered = ImageEditor.renderFinal(fullSource, state)
-                ImageEditor.saveAsNewImage(context, rendered, item.displayName.substringBeforeLast('.').ifBlank { "IMG" })
+                ImageEditor.saveAsNewImage(context, rendered, GalleryLogic.editedBaseName(item.displayName))
             } catch (e: OutOfMemoryError) {
                 null
             }
@@ -257,8 +258,8 @@ fun PhotoEditorScreen(item: MediaItem, theme: FutureTheme, onBack: () -> Unit, o
                     Key.Eight -> state.copy(cropCenterY = (state.cropCenterY + step).coerceIn(0f, 1f))
                     Key.Four -> state.copy(cropCenterX = (state.cropCenterX - step).coerceIn(0f, 1f))
                     Key.Six -> state.copy(cropCenterX = (state.cropCenterX + step).coerceIn(0f, 1f))
-                    Key.One -> state.copy(cropZoom = (state.cropZoom - 0.1f).coerceAtLeast(1f))
-                    Key.Three -> state.copy(cropZoom = (state.cropZoom + 0.1f).coerceAtMost(4f))
+                    Key.One -> state.copy(cropZoom = GalleryLogic.stepCropZoom(state.cropZoom, -0.1f))
+                    Key.Three -> state.copy(cropZoom = GalleryLogic.stepCropZoom(state.cropZoom, 0.1f))
                     else -> return false
                 }
                 return true
@@ -446,9 +447,9 @@ private fun EditorToolPanel(
     Column(modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp), verticalArrangement = Arrangement.Center) {
         when (tool) {
             EditorTool.ROTATE -> ChipRow {
-                item { FutureChip(tr("סובב שמאלה"), theme, onClick = { onStateChange(state.copy(rotationDegrees = ((state.rotationDegrees - 90) % 360 + 360) % 360)) }) }
-                item { FutureChip(tr("סובב ימינה"), theme, onClick = { onStateChange(state.copy(rotationDegrees = (state.rotationDegrees + 90) % 360)) }) }
-                item { FutureChip("180°", theme, onClick = { onStateChange(state.copy(rotationDegrees = (state.rotationDegrees + 180) % 360)) }) }
+                item { FutureChip(tr("סובב שמאלה"), theme, onClick = { onStateChange(state.copy(rotationDegrees = GalleryLogic.rotate(state.rotationDegrees, -90))) }) }
+                item { FutureChip(tr("סובב ימינה"), theme, onClick = { onStateChange(state.copy(rotationDegrees = GalleryLogic.rotate(state.rotationDegrees, 90))) }) }
+                item { FutureChip("180°", theme, onClick = { onStateChange(state.copy(rotationDegrees = GalleryLogic.rotate(state.rotationDegrees, 180))) }) }
             }
             EditorTool.FLIP -> ChipRow {
                 item { FutureChip(tr("הפוך אופקית"), theme, selected = state.flipHorizontal, onClick = { onStateChange(state.copy(flipHorizontal = !state.flipHorizontal)) }) }

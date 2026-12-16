@@ -70,7 +70,6 @@ class SmsRepository(appContext: Context) {
      */
     fun repairFutureIncomingDates() {
         val now = System.currentTimeMillis()
-        val hour = 3_600_000L
         try {
             val fixes = context.contentResolver.query(
                 Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms._ID, Telephony.Sms.DATE),
@@ -80,10 +79,9 @@ class SmsRepository(appContext: Context) {
                 buildList<Pair<Long, Long>> { while (c.moveToNext()) add(c.getLong(0) to c.getLong(1)) }
             } ?: return
             for ((id, date) in fixes) {
-                val hours = (date - now + hour - 1) / hour
                 context.contentResolver.update(
                     ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, id),
-                    ContentValues().apply { put(Telephony.Sms.DATE, date - hours * hour) }, null, null
+                    ContentValues().apply { put(Telephony.Sms.DATE, com.future.messages.logic.MessageLogic.correctedFutureDate(date, now)) }, null, null
                 )
             }
         } catch (e: Exception) {
@@ -93,13 +91,7 @@ class SmsRepository(appContext: Context) {
 
     fun getConversations(): List<Conversation> {
         lastConversationsFailed = false
-        data class ThreadAccumulator(
-            var address: String? = null,
-            var lastText: String = "",
-            var lastDate: Long = 0L,
-            var unread: Int = 0
-        )
-        val byThread = LinkedHashMap<Long, ThreadAccumulator>()
+        val byThread = com.future.messages.logic.ConversationAggregator()
 
         val projection = arrayOf(
             Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY,
@@ -120,15 +112,9 @@ class SmsRepository(appContext: Context) {
                     val address = cursor.getString(addressCol) ?: continue
                     val isRead = cursor.getInt(readCol) == 1
 
-                    val acc = byThread.getOrPut(threadId) { ThreadAccumulator() }
                     // התוצאות ממוינות מהחדש לישן - הרשומה הראשונה שאנחנו רואים
-                    // לכל thread_id היא ההודעה האחרונה בו.
-                    if (acc.address == null) {
-                        acc.address = address
-                        acc.lastText = cursor.getString(bodyCol) ?: ""
-                        acc.lastDate = cursor.getLong(dateCol)
-                    }
-                    if (!isRead) acc.unread++
+                    // לכל thread_id היא ההודעה האחרונה בו (ר' ConversationAggregator).
+                    byThread.add(threadId, address, cursor.getString(bodyCol), cursor.getLong(dateCol), isRead)
                 }
             }
         } catch (e: Exception) {
@@ -136,18 +122,7 @@ class SmsRepository(appContext: Context) {
             lastConversationsFailed = true
         }
 
-        return byThread.entries
-            .mapNotNull { (threadId, acc) ->
-                val address = acc.address ?: return@mapNotNull null
-                Conversation(
-                    threadId = threadId,
-                    contact = resolveContact(address),
-                    lastMessageText = acc.lastText,
-                    lastMessageTimestamp = acc.lastDate,
-                    unreadCount = acc.unread
-                )
-            }
-            .sortedByDescending { it.lastMessageTimestamp }
+        return byThread.conversations { resolveContact(it) }
     }
 
     fun getMessages(threadId: Long): List<Message> {

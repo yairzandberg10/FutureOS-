@@ -85,8 +85,7 @@ fun GroupComposeScreen(
     LaunchedEffect(Unit) { queryFocusRequester.requestFocus() }
 
     val filteredContacts = remember(allContacts, query) {
-        if (query.isBlank()) allContacts
-        else allContacts.filter { it.name.contains(query, ignoreCase = true) || it.phoneNumber.contains(query) }
+        com.future.messages.logic.MessageLogic.filterGroupContacts(allContacts, query)
     }
     val selectedContacts = remember(allContacts, selectedNumbers) {
         allContacts.filter { selectedNumbers.contains(it.phoneNumber) }

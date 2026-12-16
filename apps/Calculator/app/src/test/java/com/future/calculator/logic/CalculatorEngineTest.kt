@@ -85,7 +85,8 @@ class CalculatorEngineTest {
     @Test fun percentThenOperatorAppliesPendingAddition() = assertEquals("225", type("200", "+", "10", "%", "+", "5", "=").display)
 
     @Test fun oddRootOfNegativeNumber() {
+        // ∛-8 = -2. קודם ה-3 שהוקלד אחרי הפעולה "ירש" את המינוס של -8 (ונבדק -0.5).
         val s = CalculatorEngine.operator(CalcState(display = "-8", startFresh = false), CalcOp.ROOT)
-        assertEquals("-0.5", CalculatorEngine.equals(CalculatorEngine.inputDigit(s, "3")).first.display)
+        assertEquals("-2", CalculatorEngine.equals(CalculatorEngine.inputDigit(s, "3")).first.display)
     }
 }

@@ -200,32 +200,15 @@ object ImageEditor {
     }
 
     fun cropRect(rotated: Bitmap, state: EditState): RectF {
-        val aspect = state.cropAspect.ratio
-        val fullW = rotated.width.toFloat()
-        val fullH = rotated.height.toFloat()
-
-        var cropW: Float
-        var cropH: Float
-        if (aspect == null) {
-            cropW = fullW
-            cropH = fullH
-        } else if (fullW / fullH > aspect) {
-            cropH = fullH
-            cropW = fullH * aspect
-        } else {
-            cropW = fullW
-            cropH = fullW / aspect
-        }
-        cropW /= state.cropZoom
-        cropH /= state.cropZoom
-
-        val centerX = state.cropCenterX * fullW
-        val centerY = state.cropCenterY * fullH
-        var left = centerX - cropW / 2f
-        var top = centerY - cropH / 2f
-        left = left.coerceIn(0f, (fullW - cropW).coerceAtLeast(0f))
-        top = top.coerceIn(0f, (fullH - cropH).coerceAtLeast(0f))
-        return RectF(left, top, (left + cropW).coerceAtMost(fullW), (top + cropH).coerceAtMost(fullH))
+        val b = com.future.gallery.logic.GalleryLogic.cropBox(
+            fullW = rotated.width.toFloat(),
+            fullH = rotated.height.toFloat(),
+            ratio = state.cropAspect.ratio,
+            zoom = state.cropZoom,
+            centerX = state.cropCenterX,
+            centerY = state.cropCenterY,
+        )
+        return RectF(b.left, b.top, b.right, b.bottom)
     }
 
     /** מפיק את התמונה הסופית: סיבוב/היפוך, חיתוך, צבע, וינייטה, ואז המדבקות. */

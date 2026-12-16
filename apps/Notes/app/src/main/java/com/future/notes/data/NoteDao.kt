@@ -8,7 +8,8 @@ interface NoteDao {
     @Query("SELECT * FROM notes ORDER BY isPinned DESC, timestamp DESC")
     fun getAllNotes(): Flow<List<Note>>
 
-    @Query("SELECT * FROM notes WHERE title LIKE '%' || :query || '%' OR content LIKE '%' || :query || '%' ORDER BY isPinned DESC, timestamp DESC")
+    // :query מגיע מוברח (NoteLogic.escapeLike) - % ו-_ שהמשתמש הקליד הם טקסט ולא תבנית.
+    @Query("SELECT * FROM notes WHERE title LIKE '%' || :query || '%' ESCAPE '\\' OR content LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY isPinned DESC, timestamp DESC")
     fun searchNotes(query: String): Flow<List<Note>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

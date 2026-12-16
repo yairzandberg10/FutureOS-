@@ -98,9 +98,6 @@ class VoiceNote(private val context: Context) {
             d
         } catch (e: Exception) { 0L }
 
-        fun format(ms: Long): String {
-            val s = ms / 1000
-            return "%d:%02d".format(s / 60, s % 60)
-        }
+        fun format(ms: Long): String = com.future.notes.logic.NoteLogic.formatDuration(ms)
     }
 }

@@ -1,5 +1,6 @@
 package com.future.futureui.statusbar.ui
 
+import com.future.futureui.statusbar.logic.StatusBarFormat
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
@@ -140,7 +141,7 @@ fun StatusBarScreen(
 
     // ---- שעון, סוללה, צלצול, מנורה, ומצבי הרדיו (Wi-Fi/Bluetooth/טיסה) ----
     DisposableEffect(use24Hour) {
-        val timeFormat = SimpleDateFormat(if (use24Hour) "HH:mm" else "h:mm", Locale.getDefault())
+        val timeFormat = SimpleDateFormat(StatusBarFormat.clockPattern(use24Hour), Locale.getDefault())
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         val alarms = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -155,7 +156,7 @@ fun StatusBarScreen(
             @Suppress("DEPRECATION")
             val rssi = runCatching { wifi?.connectionInfo?.rssi }.getOrNull() ?: return
             wifiLevel = runCatching { wifi?.calculateSignalLevel(rssi) ?: 0 }.getOrDefault(0)
-                .let { lvl -> (lvl * 4 / ((wifi?.maxSignalLevel ?: 4).coerceAtLeast(1))).coerceIn(0, 4) }
+                .let { lvl -> StatusBarFormat.wifiBars(lvl, wifi?.maxSignalLevel ?: 4) }
             BarMemory.wifiLevel = wifiLevel
         }
         fun refreshSim() {
@@ -166,7 +167,7 @@ fun StatusBarScreen(
             if (intent == null) return
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-            if (level >= 0 && scale > 0) battery = level * 100 / scale
+            StatusBarFormat.batteryPercent(level, scale)?.let { battery = it }
             val st = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
             charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
             BarMemory.battery = battery
@@ -382,7 +383,7 @@ fun StatusBarScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (callActive) CallPill("%d:%02d".format(callSeconds / 60, callSeconds % 60), colors.successColor)
+                if (callActive) CallPill(StatusBarFormat.callDuration(callSeconds), colors.successColor)
                 BarText(time, FutureTypography.body, FontWeight.SemiBold)
                 NotificationIcons(notifApps)
             }
@@ -561,10 +562,10 @@ private fun CallPill(duration: String, green: Color) {
 @Composable
 private fun BatteryPill(percent: Int, charging: Boolean, saver: Boolean, colors: FutureTheme) {
     val ink = LocalInk.current
-    val fill = when {
-        charging -> colors.successColor
-        percent <= 15 -> colors.dangerColor
-        else -> ink
+    val fill = when (StatusBarFormat.batteryTone(percent, charging)) {
+        StatusBarFormat.BatteryTone.CHARGING -> colors.successColor
+        StatusBarFormat.BatteryTone.LOW -> colors.dangerColor
+        StatusBarFormat.BatteryTone.NORMAL -> ink
     }
     val body = if (saver) colors.warningColor else ink.copy(alpha = 0.85f)
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -588,8 +589,7 @@ private fun BatteryPill(percent: Int, charging: Boolean, saver: Boolean, colors:
             )
             // coerceAtLeast: כשהאייקון צר מה-inset הרוחב יוצא שלילי ו-coerceIn קורס
             val inset = strokeWidth + 1.3.dp.toPx()
-            val maxW = (bodyWidth - inset * 2).coerceAtLeast(0f)
-            val w = (maxW * (percent / 100f)).coerceIn(0f, maxW)
+            val w = StatusBarFormat.batteryFillWidth(bodyWidth - inset * 2, percent)
             if (w > 0f) {
                 drawRoundRect(
                     color = fill,

@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.future.contact.data.Contact
 import com.future.contact.data.ContactDetails
 import com.future.contact.data.ContactsRepository
-import com.future.contact.util.T9Search
+import com.future.contact.logic.ContactLogic
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.EmptyState
 import com.future.sharednav.components.FutureAvatar
@@ -146,17 +146,10 @@ fun ContactsListScreen(
     }
 
     val inTab = remember(contacts, tab) {
-        when (tab) {
-            ContactsTab.FAVORITES -> contacts.filter { it.isFavorite && !it.isBlocked }
-            ContactsTab.CONTACTS, ContactsTab.ME -> contacts
-        }
+        ContactLogic.contactsInTab(contacts, favoritesOnly = tab == ContactsTab.FAVORITES)
     }
     val shown = remember(inTab, searchText, t9Query) {
-        val text = searchText.trim()
-        inTab.filter { c ->
-            (text.isEmpty() || c.name.contains(text, ignoreCase = true) || c.phoneNumbers.any { it.filter(Char::isDigit).contains(text.filter(Char::isDigit).ifEmpty { "\u0000" }) }) &&
-                (t9Query.isEmpty() || T9Search.matchesAnyWord(c.name, t9Query) || c.phoneNumbers.any { it.filter(Char::isDigit).contains(t9Query) })
-        }
+        ContactLogic.filterContacts(inTab, searchText, t9Query)
     }
 
     val rowFocus = remember { mutableMapOf<String, FocusRequester>() }
@@ -347,8 +340,7 @@ fun ContactsListScreen(
 private const val SYNC_DELETE_NOTE = "\nהמחיקה חלה גם על חשבונות מסונכרנים."
 
 /** מספר טלפון תקין לשמירה: תווי חיוג בלבד ולפחות 3 ספרות ("abc" נדחה). */
-private fun isValidPhone(number: String): Boolean =
-    number.all { it.isDigit() || it in "+*#,;() -" } && number.count { it.isDigit() } >= 3
+private fun isValidPhone(number: String): Boolean = ContactLogic.isValidPhone(number)
 
 /** השורות של תפריט איש קשר שמשותפות לרשימה ולכרטיס. */
 @Composable
