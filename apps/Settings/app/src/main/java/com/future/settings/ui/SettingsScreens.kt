@@ -1598,7 +1598,8 @@ fun SecurityScreen(navController: NavController, theme: ThemeConfig) {
     val hasFindMyDevice = remember { context.packageManager.getLaunchIntentForPackage("com.google.android.apps.adm") != null }
     val hasPrivateSpace = android.os.Build.VERSION.SDK_INT >= 35
     val openLockSettings: () -> Unit = { navController.navigate(Screen.LockScreen.route) }
-    val openDeveloperOptions: () -> Unit = {
+    val openDeveloperOptions: () -> Unit = openDev@{
+        if (com.future.settings.utils.DeviceLock.locked) return@openDev
         safeStartActivity(
             context,
             Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
@@ -2935,7 +2936,7 @@ fun AboutScreen(navController: NavController, theme: ThemeConfig, viewModel: Set
                         SettingItem(tr("יצרן וחומרה"), "${Build.MANUFACTURER} ${Build.MODEL} · ${Build.HARDWARE}", FutureIcons.Gavel, theme, showChevron = false, infoFocusable = true)
                     }
                 }
-                if (viewModel.developerModeEnabled.value) {
+                if (viewModel.developerModeEnabled.value && !com.future.settings.utils.DeviceLock.locked) {
                     item { SettingHeader(tr("מפתחים"), theme) }
                     item {
                         SettingsCard(theme) {

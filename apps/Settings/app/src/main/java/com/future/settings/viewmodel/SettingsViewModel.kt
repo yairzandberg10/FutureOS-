@@ -715,6 +715,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun enableDeveloperMode() {
+        if (com.future.settings.utils.DeviceLock.locked) {
+            showToast(tr("בטלפון הזה אין מצב מפתחים"))
+            return
+        }
         systemInteractor.enableDeveloperMode()
         _developerModeEnabled.value = true
         showToast(tr("מצב מפתחים הופעל"))

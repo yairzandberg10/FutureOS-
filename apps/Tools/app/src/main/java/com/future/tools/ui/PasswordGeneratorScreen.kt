@@ -39,31 +39,14 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.future.sharednav.theme.FutureTheme
-import java.security.SecureRandom
+import com.future.tools.logic.PasswordGen
 
-private const val LOWER = "abcdefghijklmnopqrstuvwxyz"
-private const val UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-private const val DIGITS = "0123456789"
-private const val SYMBOLS = "!@#\$%^&*()-_=+?"
-
-private fun generatePassword(length: Int, useUpper: Boolean, useDigits: Boolean, useSymbols: Boolean): String {
-    var pool = LOWER
-    if (useUpper) pool += UPPER
-    if (useDigits) pool += DIGITS
-    if (useSymbols) pool += SYMBOLS
-    val random = SecureRandom()
-    return (1..length).map { pool[random.nextInt(pool.length)] }.joinToString("")
-}
-
-private fun passwordStrength(length: Int, useUpper: Boolean, useDigits: Boolean, useSymbols: Boolean, theme: FutureTheme): Pair<String, Color> {
-    val variety = 1 + listOf(useUpper, useDigits, useSymbols).count { it }
-    val score = length * variety
-    return when {
-        score < 40 -> "חלשה" to theme.dangerColor
-        score < 70 -> "בינונית" to theme.warningColor
+private fun passwordStrength(length: Int, useUpper: Boolean, useDigits: Boolean, useSymbols: Boolean, theme: FutureTheme): Pair<String, Color> =
+    when (PasswordGen.strengthLevel(length, useUpper, useDigits, useSymbols)) {
+        0 -> "חלשה" to theme.dangerColor
+        1 -> "בינונית" to theme.warningColor
         else -> "חזקה" to theme.successColor
     }
-}
 
 @Composable
 fun PasswordGeneratorScreen(theme: FutureTheme, onBack: () -> Unit) {
@@ -73,10 +56,10 @@ fun PasswordGeneratorScreen(theme: FutureTheme, onBack: () -> Unit) {
     var useUpper by remember { mutableStateOf(true) }
     var useDigits by remember { mutableStateOf(true) }
     var useSymbols by remember { mutableStateOf(true) }
-    var password by remember { mutableStateOf(generatePassword(12, true, true, true)) }
+    var password by remember { mutableStateOf(PasswordGen.generate(12, true, true, true)) }
 
     fun regenerate() {
-        password = generatePassword(length, useUpper, useDigits, useSymbols)
+        password = PasswordGen.generate(length, useUpper, useDigits, useSymbols)
     }
 
     val (strengthLabel, strengthColor) = passwordStrength(length, useUpper, useDigits, useSymbols, theme)

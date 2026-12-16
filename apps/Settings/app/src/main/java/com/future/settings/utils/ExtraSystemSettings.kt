@@ -421,7 +421,9 @@ object ExtraSystemSettings {
         )
     )
 
+    // בטלפון הנעול (גרסת המכירה) אין מסך מפתחים: לא בניווט ולא בחיפוש.
     val ALL_SCREENS = listOf(ACCESSIBILITY, DISPLAY, SOUND, NOTIFICATIONS, NETWORK, POWER, DEVELOPER)
+        .filter { it !== DEVELOPER || !DeviceLock.locked }
 
     /** קורא את כל ההגדרות בסשן root אחד: לפני כל פקודת קריאה מודפס סמן
      *  "@@id", כך שהפלט המשותף מתפרק חזרה לערך לכל הגדרה. */

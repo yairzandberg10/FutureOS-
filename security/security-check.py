@@ -215,6 +215,11 @@ def check_closed_phone(problems):
     for pkg in ("su", "FutureOSTerminal"):
         if pkg not in removed:
             problems.append(f"aosp/tree/vendor/futureos/config/futureos.mk: user build no longer removes {pkg}")
+    if not m or "ro.futureos.locked=1" not in m.group(1):
+        problems.append("aosp/tree/vendor/futureos/config/futureos.mk: user build no longer sets ro.futureos.locked=1 (developer mode / ADB lock)")
+    lock = ROOT / "apps/Settings/app/src/main/java/com/future/settings/utils/DeviceLock.kt"
+    if not lock.exists() or "ro.futureos.locked" not in lock.read_text(encoding="utf-8"):
+        problems.append("apps/Settings/.../utils/DeviceLock.kt: Settings no longer reads ro.futureos.locked")
 
     for manifest in walk("AndroidManifest.xml"):
         rel = manifest.relative_to(ROOT).as_posix()

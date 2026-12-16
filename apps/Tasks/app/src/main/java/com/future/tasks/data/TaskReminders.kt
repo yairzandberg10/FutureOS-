@@ -123,7 +123,9 @@ object TaskReminders {
     fun label(at: Long, now: Calendar = Calendar.getInstance()): String {
         val c = Calendar.getInstance().apply { timeInMillis = at }
         val time = "%02d:%02d".format(c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE))
-        val dayDiff = ((startOfDay(c) - startOfDay(now)) / (24 * 60 * 60 * 1000L)).toInt()
+        // עיגול ולא חלוקה שלמה: ביום מעבר שעון קיץ/חורף היום ארוך או קצר בשעה,
+        // וחלוקה שלמה הציגה "היום" על תזכורת של מחר.
+        val dayDiff = Math.round((startOfDay(c) - startOfDay(now)) / (24 * 60 * 60 * 1000.0)).toInt()
         val day = when (dayDiff) {
             0 -> "היום"
             1 -> "מחר"
