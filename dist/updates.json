@@ -18,11 +18,11 @@
     },
     {
       "pkg": "com.future.calendar",
-      "version_code": 184,
+      "version_code": 186,
       "version_name": "1.0",
       "size": 3270022,
-      "sha256": "c6278be4fd98964758b406fb3ae29c300df2396371a59d12dd9f8c009410ba93",
-      "asset": "Calendar-184.apk"
+      "sha256": "5214f4173a21a31a76ebf45a1ea5d02840f8f18d37a5af615d8d9ae262049459",
+      "asset": "Calendar-186.apk"
     },
     {
       "pkg": "com.future.camera",
@@ -178,11 +178,11 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 185,
+      "version_code": 186,
       "version_name": "1.0",
       "size": 4017477,
-      "sha256": "cbfffe81c15f807fb37e25a252024492ab59852241e423f90b79e40193d5fab6",
-      "asset": "Settings-185.apk"
+      "sha256": "33677e73760c11b5381789e8ac02b0f557d901adc0d9374c2183adc6708097df",
+      "asset": "Settings-186.apk"
     },
     {
       "pkg": "com.future.sfarim",
@@ -194,11 +194,11 @@
     },
     {
       "pkg": "com.future.tasks",
-      "version_code": 184,
+      "version_code": 186,
       "version_name": "1.0",
-      "size": 3348799,
-      "sha256": "349faaba238b8c2b7f46c0f71cb3551b6f19c08fa92cbb95d6ddf0d3016afba3",
-      "asset": "Tasks-184.apk"
+      "size": 3348795,
+      "sha256": "a519388fd819a538914fed8ce8f94e57e75534d267218b4a6955b99b3ff61166",
+      "asset": "Tasks-186.apk"
     },
     {
       "pkg": "com.future.terminal",
@@ -210,11 +210,11 @@
     },
     {
       "pkg": "com.future.tools",
-      "version_code": 184,
+      "version_code": 186,
       "version_name": "1.0",
       "size": 68970471,
-      "sha256": "cf11343e5ed3c5f4adf6a803939977e0bb99fea66737502d53cbb3ef1b150eff",
-      "asset": "Tools-184.apk"
+      "sha256": "2e5e7be4030b5964cbac0e953c31d79fec7002227fb85aaf678c44bbe6231e70",
+      "asset": "Tools-186.apk"
     },
     {
       "pkg": "com.future.translate",
