@@ -368,6 +368,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         scheduleToneSample(150)
         exemptCallAppsFromBackgroundRestriction()
         ensureSiblingServicesEnabled()
+        runCatching { com.future.futureui.security.ClosedPhoneLock.apply(this) }
         if (lockController == null) {
             lockController = com.future.futureui.lockscreen.LockScreenController(
                 service = this,
