@@ -98,11 +98,11 @@
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 184,
+      "version_code": 187,
       "version_name": "1.0",
-      "size": 3494242,
-      "sha256": "fa4c3eafbd08981a2edf46ca509a19054ad33bf612c562afd5b75819bd6107c2",
-      "asset": "FutureUI-184.apk"
+      "size": 3494282,
+      "sha256": "298690125bc10dee452862239e90be748384f57fe45209ab2ced0024bd628e10",
+      "asset": "FutureUI-187.apk"
     },
     {
       "pkg": "com.future.gallery",
