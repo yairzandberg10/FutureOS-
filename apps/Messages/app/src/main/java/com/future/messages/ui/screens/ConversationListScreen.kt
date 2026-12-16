@@ -118,16 +118,7 @@ fun ConversationListScreen(
     // מה שמוצג בפועל: הרשימה הראשית או הארכיון, מסוננים לפי החיפוש (שם,
     // מספר או תוכן ההודעה האחרונה).
     val shown = remember(conversations, archivedThreadIds, showingArchive, searchText) {
-        val query = searchText.trim()
-        val digits = query.filter(Char::isDigit)
-        conversations
-            .filter { (it.threadId in archivedThreadIds) == showingArchive }
-            .filter { c ->
-                query.isEmpty() ||
-                    c.contact.name.contains(query, ignoreCase = true) ||
-                    c.lastMessageText.contains(query, ignoreCase = true) ||
-                    (digits.isNotEmpty() && c.contact.phoneNumber.filter(Char::isDigit).contains(digits))
-            }
+        com.future.messages.logic.MessageLogic.filterConversations(conversations, archivedThreadIds, showingArchive, searchText)
     }
     val archivedCount = remember(conversations, archivedThreadIds) { conversations.count { it.threadId in archivedThreadIds } }
     val unreadCount = remember(conversations) { conversations.sumOf { it.unreadCount } }
@@ -476,14 +467,4 @@ private fun ConversationOptionsMenu(
 
 
 
-private fun formatTime(timestamp: Long): String {
-    if (timestamp <= 0L) return ""
-    val now = Calendar.getInstance()
-    val then = Calendar.getInstance().apply { timeInMillis = timestamp }
-    val pattern = if (now.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR) && now.get(Calendar.YEAR) == then.get(Calendar.YEAR)) {
-        "HH:mm"
-    } else {
-        "dd.MM"
-    }
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(timestamp))
-}
+private fun formatTime(timestamp: Long): String = com.future.messages.logic.MessageLogic.formatListTime(timestamp)

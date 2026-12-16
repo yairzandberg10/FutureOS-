@@ -8,7 +8,7 @@ import com.future.dialer.data.model.CallRecord
 import com.future.dialer.data.model.Contact
 import com.future.dialer.data.repository.CallLogRepository
 import com.future.dialer.data.repository.ContactRepository
-import com.future.dialer.util.T9Search
+import com.future.dialer.logic.PhoneMatching
 import com.future.dialer.data.model.CallType
 import com.future.dialer.data.model.CallFilter
 import com.future.dialer.data.model.CallStats
@@ -77,21 +77,12 @@ class CallsViewModel(
 
     /** סיכום הדקות של כל היומן - לא תלוי בסינון. */
     val stats: StateFlow<CallStats> = _recentCalls.map { calls ->
-        CallStats(
-            incomingSeconds = calls.filter { it.type == CallType.INCOMING }.sumOf { it.duration },
-            outgoingSeconds = calls.filter { it.type == CallType.OUTGOING }.sumOf { it.duration },
-            incomingCount = calls.count { it.type == CallType.INCOMING && it.duration > 0 },
-            outgoingCount = calls.count { it.type == CallType.OUTGOING },
-            missedCount = calls.count { it.type == CallType.MISSED },
-        )
+        PhoneMatching.statsOf(calls)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, CallStats(0, 0, 0, 0, 0))
 
     /** אנשי קשר שמתאימים למה שהוקלד במקלדת (ספרות במספר או T9 בשם) - עד שישה. */
     val dialSuggestions: StateFlow<List<Contact>> = combine(_dialedNumber, _contacts) { digits, list ->
-        // בלי ספרות ("**") אין מה להתאים - contains("") היה מחזיר כל איש קשר.
-        val clean = digitsOf(digits)
-        if (digits.length < 2 || clean.isEmpty()) return@combine emptyList()
-        list.filter { digitsOf(it.phoneNumber).contains(clean) || T9Search.matchesAnyWord(it.name, digits) }.take(6)
+        PhoneMatching.dialSuggestions(digits, list)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
@@ -99,10 +90,7 @@ class CallsViewModel(
      * ומעלה, כמו בערכה: קודם התאמה במספר, ואם אין - התאמת T9 על השם.
      */
     val dialMatch: StateFlow<Contact?> = combine(_dialedNumber, _contacts) { digits, list ->
-        val clean = digitsOf(digits)
-        if (digits.length < 3 || clean.isEmpty()) return@combine null
-        list.firstOrNull { digitsOf(it.phoneNumber).contains(clean) }
-            ?: list.firstOrNull { T9Search.matchesAnyWord(it.name, digits) }
+        PhoneMatching.dialMatch(digits, list)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
@@ -159,16 +147,11 @@ class CallsViewModel(
     }
 
     /** איש הקשר של מספר, לפי תשע הספרות האחרונות (052... מול +97252...). */
-    fun contactFor(number: String): Contact? {
-        val key = matchKey(number) ?: return null
-        return _contacts.value.firstOrNull { c -> c.allNumbers.any { matchKey(it) == key } }
-    }
+    fun contactFor(number: String): Contact? = PhoneMatching.contactFor(number, _contacts.value)
 
     /** השיחות האחרונות עם מספר - ההיסטוריה שבמסך איש הקשר. */
-    fun historyFor(number: String, limit: Int = 30): List<CallRecord> {
-        val key = matchKey(number) ?: return emptyList()
-        return _recentCalls.value.filter { matchKey(it.phoneNumber) == key }.take(limit)
-    }
+    fun historyFor(number: String, limit: Int = 30): List<CallRecord> =
+        PhoneMatching.historyFor(number, _recentCalls.value, limit)
 
     fun toggleFavorite(contact: Contact) {
         viewModelScope.launch {
@@ -205,14 +188,7 @@ class CallsViewModel(
                     )
                 }
 
-        // ספרות ASCII בלבד: Char.isDigit() מקבל גם ספרות ערביות-הודיות ופרסיות (DL-22)
-        fun digitsOf(number: String): String = number.filter { it in '0'..'9' }
-
-        fun matchKey(number: String): String? {
-            val digits = digitsOf(number)
-            if (digits.isEmpty()) return null
-            return if (digits.length > 9) digits.takeLast(9) else digits
-        }
+        fun matchKey(number: String): String? = PhoneMatching.matchKey(number)
     }
 }
 

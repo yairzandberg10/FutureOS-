@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import com.future.futurelauncher.DefaultApps
 import com.future.futurelauncher.DeveloperApps
 import com.future.futurelauncher.MainActivity
+import com.future.futurelauncher.logic.LauncherGrid
 import com.future.sharednav.theme.ThemeClient
 import com.future.sharednav.theme.FutureTheme
 import kotlinx.coroutines.Dispatchers
@@ -66,8 +67,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         private const val KEY_HOME_PAGE = "home_page"
         private const val KEY_REMOVED_APPS = "removed_app_ids"
         private const val UNLOCK_DURATION_MS = 60_000L
-        const val GRID_COLUMNS = 4
-        const val GRID_ROWS = 4
+        const val GRID_COLUMNS = LauncherGrid.COLUMNS
+        const val GRID_ROWS = LauncherGrid.ROWS
     }
 
     init {
@@ -253,11 +254,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val newDefaultApps = remainingApps.filter { DefaultApps.isDefault(it.resolveInfo.activityInfo.packageName) }
                 if (newDefaultApps.isNotEmpty()) {
                     val sortedRemaining = newDefaultApps.sortedBy { it.label.lowercase() }
-                    sortedRemaining.chunked(16).forEach { chunk ->
-                        val newPage = chunk.toMutableList<LauncherItem>()
-                        while (newPage.size < 16) newPage.add(LauncherItem.Empty())
-                        reconstructedPages.add(newPage)
-                    }
+                    reconstructedPages.addAll(LauncherGrid.paginate(sortedRemaining))
                 }
                 pages = reconstructedPages
             } else {
@@ -266,12 +263,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 val sortedApps = apps
                     .filter { DefaultApps.isDefault(it.resolveInfo.activityInfo.packageName) }
                     .sortedBy { it.label.lowercase() }
-                val initialPages = sortedApps.chunked(16).map { chunk ->
-                    val page = chunk.toMutableList<LauncherItem>()
-                    while (page.size < 16) page.add(LauncherItem.Empty())
-                    page.toList()
-                }
-                pages = if (initialPages.isEmpty()) listOf(List(16) { LauncherItem.Empty() }) else initialPages
+                val initialPages = LauncherGrid.paginate(sortedApps).map { it.toList() }
+                pages = if (initialPages.isEmpty()) listOf(LauncherGrid.emptyPage()) else initialPages
             }
             // אינדקס שמור מחוץ לטווח הדפים (למשל אחרי מחיקת דף) לא נשאר (FL-18)
             homePageIndex = homePageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
@@ -355,25 +348,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     private fun spanFor(info: android.appwidget.AppWidgetProviderInfo): Pair<Int, Int> {
         val density = context.resources.displayMetrics.density
-        val w = if (info.targetCellWidth > 0) info.targetCellWidth else (((info.minWidth / density) + 30) / 70).toInt()
-        val h = if (info.targetCellHeight > 0) info.targetCellHeight else (((info.minHeight / density) + 30) / 70).toInt()
-        return w.coerceIn(1, GRID_COLUMNS) to h.coerceIn(1, GRID_ROWS)
-    }
-
-    /** התא הראשון (משמאל-למעלה ברשת) שממנו ווידג'ט בגודל הזה נכנס כולו לתאים ריקים. */
-    private fun findPlacement(items: List<LauncherItem>, spanX: Int, spanY: Int, preferred: Int?): Int {
-        fun fits(start: Int): Boolean {
-            val col = start % GRID_COLUMNS
-            val row = start / GRID_COLUMNS
-            if (col + spanX > GRID_COLUMNS || row + spanY > GRID_ROWS) return false
-            for (y in 0 until spanY) for (x in 0 until spanX) {
-                val cell = items.getOrNull(start + y * GRID_COLUMNS + x) ?: return false
-                if (cell !is LauncherItem.Empty || cell.isOccupiedBy != null) return false
-            }
-            return true
-        }
-        if (preferred != null && fits(preferred)) return preferred
-        return items.indices.firstOrNull { fits(it) } ?: -1
+        val w = LauncherGrid.cellsFor(info.targetCellWidth, info.minWidth / density, GRID_COLUMNS)
+        val h = LauncherGrid.cellsFor(info.targetCellHeight, info.minHeight / density, GRID_ROWS)
+        return w to h
     }
 
     /** מחזיר false אם אין בדף מקום פנוי בגודל של הווידג'ט. */
@@ -419,16 +396,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val preferred = pendingSlot?.let { if (it.first == page) it.second else null }
 
         // אם לא נכנס בגודל המלא - מנסים לצמצם (קודם גובה, אחר כך רוחב) לפני שמוותרים.
-        var sx = spanX
-        var sy = spanY
-        var targetIndex = findPlacement(currentPageItems, sx, sy, preferred)
-        while (targetIndex == -1 && (sx > minSpanX || sy > 1)) {
-            if (sy > 1) sy-- else sx--
-            targetIndex = findPlacement(currentPageItems, sx, sy, preferred)
-        }
-        if (targetIndex == -1) return false
+        val placement = LauncherGrid.placeShrinking(currentPageItems, spanX, spanY, minSpanX, preferred) ?: return false
+        val targetIndex = placement.index
 
-        val newWidget = create(sx, sy)
+        val newWidget = create(placement.spanX, placement.spanY)
         currentPageItems[targetIndex] = newWidget
         recalculateOccupiedSlots(currentPageItems)
         newPages[page] = currentPageItems
@@ -451,45 +422,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         savePages()
     }
 
-    /**
-     * האם כל ווידג'ט בדף נכנס כולו לרשת ולא מכסה פריט אחר. החלפה/העברה שבה
-     * ווידג'ט 2x2 נחת ליד הקצה או על אפליקציות הציגה קודם ווידג'ט שגולש
-     * מהרשת או מצויר מעל אייקונים (recalculateOccupiedSlots מסמן רק תאים ריקים).
-     */
-    private fun widgetsFit(items: List<LauncherItem>): Boolean {
-        items.forEachIndexed { idx, item ->
-            if (item !is LauncherItem.Widget) return@forEachIndexed
-            val col = idx % GRID_COLUMNS
-            val row = idx / GRID_COLUMNS
-            if (col + item.spanX > GRID_COLUMNS || row + item.spanY > GRID_ROWS) return false
-            for (y in 0 until item.spanY) for (x in 0 until item.spanX) {
-                if (x == 0 && y == 0) continue
-                val cell = items.getOrNull(idx + y * GRID_COLUMNS + x) ?: return false
-                if (cell !is LauncherItem.Empty) return false
-                if (cell.isOccupiedBy != null && cell.isOccupiedBy != item.id) return false
-            }
-        }
-        return true
-    }
-
-    fun recalculateOccupiedSlots(items: MutableList<LauncherItem>) {
-        items.forEachIndexed { _, item ->
-            if (item is LauncherItem.Empty) item.isOccupiedBy = null
-        }
-        items.forEachIndexed { idx, item ->
-            if (item is LauncherItem.Widget) {
-                for (y in 0 until item.spanY) {
-                    for (x in 0 until item.spanX) {
-                        if (x == 0 && y == 0) continue
-                        val occupiedIndex = idx + y * GRID_COLUMNS + x
-                        if (occupiedIndex < items.size && items[occupiedIndex] is LauncherItem.Empty) {
-                            (items[occupiedIndex] as LauncherItem.Empty).isOccupiedBy = item.id
-                        }
-                    }
-                }
-            }
-        }
-    }
+    fun recalculateOccupiedSlots(items: MutableList<LauncherItem>) = LauncherGrid.recalculateOccupiedSlots(items)
 
     fun removeItem(pageIndex: Int, itemIndex: Int) {
         val newPages = pages.toMutableList()
@@ -524,36 +457,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** true אם הפריט עבר עמוד. */
     fun moveItemBetweenPages(fromPage: Int, fromIndex: Int, toPage: Int, toIndex: Int): Boolean {
+        // אותו עמוד פעמיים היה משכפל פריט (שני עותקים של אותו עמוד, האחרון דורס)
+        if (fromPage == toPage) return false
+        val (fromPageItems, toPageItems) =
+            LauncherGrid.moveBetweenPages(pages[fromPage], fromIndex, pages[toPage], toIndex) ?: return false
         val newPages = pages.toMutableList()
-        val fromPageItems = newPages[fromPage].toMutableList()
-        val toPageItems = newPages[toPage].toMutableList()
-        
-        val itemFrom = fromPageItems[fromIndex]
-        val itemTo = toPageItems[toIndex]
-        
-        // Prevention of overlapping widgets
-        if (itemFrom is LauncherItem.Widget || itemTo is LauncherItem.Widget) {
-            // Simple check: don't allow moving/swapping widgets across pages for now if it's complex, 
-            // or just ensure we recalculate everything.
-            // But if it's an occupied slot, we definitely shouldn't move there.
-            if ((itemFrom is LauncherItem.Empty && itemFrom.isOccupiedBy != null) ||
-                (itemTo is LauncherItem.Empty && itemTo.isOccupiedBy != null)) {
-                return false
-            }
-        }
-
-        fromPageItems[fromIndex] = itemTo
-        toPageItems[toIndex] = itemFrom
-        
-        recalculateOccupiedSlots(fromPageItems)
-        recalculateOccupiedSlots(toPageItems)
-        if (!widgetsFit(fromPageItems) || !widgetsFit(toPageItems)) {
-            // התאים הריקים משותפים עם הדפים הנוכחיים - מחזירים את הסימון שלהם
-            recalculateOccupiedSlots(pages[fromPage].toMutableList())
-            recalculateOccupiedSlots(pages[toPage].toMutableList())
-            return false
-        }
-        
         newPages[fromPage] = fromPageItems
         newPages[toPage] = toPageItems
         pages = newPages
@@ -574,78 +482,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      */
     fun moveItem(pageIndex: Int, from: Int, dRow: Int, dCol: Int): Int? {
         val current = pages.getOrNull(pageIndex) ?: return null
-        // עותק עם תאים ריקים חדשים: recalculateOccupiedSlots משנה אותם במקום,
-        // ונסיון שנכשל לא צריך ללכלך את העמוד שמוצג.
-        val base = current.map { if (it is LauncherItem.Empty) it.copy(isOccupiedBy = null) else it }
-        val item = base.getOrNull(from) ?: return null
-        if (item is LauncherItem.Empty) return null
-        val spanX = (item as? LauncherItem.Widget)?.spanX ?: 1
-        val spanY = (item as? LauncherItem.Widget)?.spanY ?: 1
-        var row = from / GRID_COLUMNS + dRow
-        var col = from % GRID_COLUMNS + dCol
-        while (row in 0..GRID_ROWS - spanY && col in 0..GRID_COLUMNS - spanX) {
-            val target = row * GRID_COLUMNS + col
-            val grid = base.map { if (it is LauncherItem.Empty) it.copy(isOccupiedBy = null) else it }.toMutableList()
-            grid[from] = LauncherItem.Empty()
-            recalculateOccupiedSlots(grid)
-            val placed = if (spanX == 1 && spanY == 1) {
-                when (val there = grid[target]) {
-                    is LauncherItem.Empty -> if (there.isOccupiedBy == null) {
-                        grid[target] = item
-                        true
-                    } else false
-                    else -> {
-                        grid[from] = there
-                        grid[target] = item
-                        true
-                    }
-                }
-            } else {
-                val free = (0 until spanY).all { y ->
-                    (0 until spanX).all { x ->
-                        val cell = grid.getOrNull(target + y * GRID_COLUMNS + x)
-                        cell is LauncherItem.Empty && cell.isOccupiedBy == null
-                    }
-                }
-                if (free) grid[target] = item
-                free
-            }
-            if (placed) {
-                recalculateOccupiedSlots(grid)
-                if (widgetsFit(grid)) {
-                    val newPages = pages.toMutableList()
-                    newPages[pageIndex] = grid
-                    pages = newPages
-                    focusedIndex = target
-                    savePages()
-                    return target
-                }
-            }
-            row += dRow
-            col += dCol
-        }
-        return null
+        val (grid, target) = LauncherGrid.moveItem(current, from, dRow, dCol) ?: return null
+        val newPages = pages.toMutableList()
+        newPages[pageIndex] = grid
+        pages = newPages
+        focusedIndex = target
+        savePages()
+        return target
     }
 
     fun swapItems(pageIndex: Int, from: Int, to: Int) {
+        val pageItems = LauncherGrid.swap(pages[pageIndex], from, to) ?: return
         val newPages = pages.toMutableList()
-        val pageItems = newPages[pageIndex].toMutableList()
-        
-        val itemFrom = pageItems[from]
-        val itemTo = pageItems[to]
-        
-        // Prevent putting something ON an occupied widget slot
-        if ((itemTo is LauncherItem.Empty && itemTo.isOccupiedBy != null) ||
-            (itemFrom is LauncherItem.Empty && itemFrom.isOccupiedBy != null)) {
-            return
-        }
-
-        Collections.swap(pageItems, from, to)
-        recalculateOccupiedSlots(pageItems)
-        if (!widgetsFit(pageItems)) {
-            recalculateOccupiedSlots(pages[pageIndex].toMutableList())
-            return
-        }
         newPages[pageIndex] = pageItems
         pages = newPages
         focusedIndex = to
@@ -654,9 +502,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun addPage(atIndex: Int) {
         val newPages = pages.toMutableList()
-        newPages.add(atIndex, List(16) { LauncherItem.Empty() })
+        newPages.add(atIndex, LauncherGrid.emptyPage())
         pages = newPages
-        if (homePageIndex >= atIndex) homePageIndex++
+        homePageIndex = LauncherGrid.homeAfterAddPage(homePageIndex, atIndex)
         savePages()
     }
 
@@ -678,8 +526,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             pages = newPages
             // דף שנמחק לפני דף הבית מזיז את דף הבית אחד אחורה - קודם הבית "קפץ"
             // לדף שאחריו
-            if (index < homePageIndex) homePageIndex--
-            homePageIndex = homePageIndex.coerceIn(0, newPages.size - 1)
+            homePageIndex = LauncherGrid.homeAfterRemovePage(homePageIndex, index, newPages.size)
             savePages()
         }
     }

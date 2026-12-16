@@ -205,7 +205,7 @@ class RecorderService : Service() {
         recorder = null
         val part = s.file
         val target = part?.let { File(it.path.removeSuffix(PART_SUFFIX)) }
-        val keep = saved || s.elapsedMs() >= MIN_KEPT_MS
+        val keep = com.future.recorder.logic.RecorderLogic.shouldKeepRecording(saved, s.elapsedMs(), MIN_KEPT_MS)
         if (part != null && !keep) part.delete()
         val kept = part != null && target != null && keep && part.renameTo(target)
         wakeLock?.let { if (it.isHeld) it.release() }

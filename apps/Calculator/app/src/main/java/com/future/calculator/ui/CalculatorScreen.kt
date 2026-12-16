@@ -601,7 +601,7 @@ private fun CalculatorOptionsMenu(
 /** המצב שורד סיבוב מסך ו-process death (ל-Activity אין configChanges). */
 private val CalcStateSaver = listSaver<CalcState, Any>(
     save = {
-        listOf(it.display, it.expressionLine, it.pendingValue?.toPlainString() ?: "", it.pendingOp?.name ?: "", it.startFresh, it.operandFromFunction)
+        listOf(it.display, it.expressionLine, it.pendingValue?.toPlainString() ?: "", it.pendingOp?.name ?: "", it.startFresh, it.operandFromFunction, it.negateNext)
     },
     restore = { l ->
         CalcState(
@@ -611,6 +611,7 @@ private val CalcStateSaver = listSaver<CalcState, Any>(
             pendingOp = (l[3] as String).takeIf { it.isNotEmpty() }?.let { CalcOp.valueOf(it) },
             startFresh = l[4] as Boolean,
             operandFromFunction = l[5] as Boolean,
+            negateNext = l.getOrNull(6) as? Boolean ?: false,
         )
     },
 )

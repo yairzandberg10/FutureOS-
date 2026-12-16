@@ -243,10 +243,7 @@ class MainActivity : ComponentActivity() {
         if (data.scheme != "tel") return null
         // DIAL חשוף לכל אפליקציה: רק תווי חיוג, ובאורך סביר - לא טקסט שרירותי
         // שיושב בשדה ומחכה ללחיצה על מקש החיוג.
-        return data.schemeSpecificPart
-            ?.filter { it in '0'..'9' || it in "+*#,;" }
-            ?.take(MAX_DIAL_LENGTH)
-            ?.takeIf { it.isNotEmpty() }
+        return com.future.dialer.logic.PhoneMatching.sanitizeDialString(data.schemeSpecificPart, MAX_DIAL_LENGTH)
     }
 
     private val providerObservers = mutableListOf<android.database.ContentObserver>()

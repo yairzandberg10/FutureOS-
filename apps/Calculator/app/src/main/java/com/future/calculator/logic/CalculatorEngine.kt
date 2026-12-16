@@ -19,6 +19,11 @@ data class CalcState(
     val startFresh: Boolean = true,
     /** התצוגה הגיעה מאחוז/פונקציה (√, x², n!...) על האופרנד הממתין - הפעולה הממתינה עוד לא חושבה. */
     val operandFromFunction: Boolean = false,
+    /**
+     * ± נלחץ אחרי פעולה/תוצאה: המספר הבא שיוקלד יהיה שלילי. בלי הדגל הזה כל תוצאה
+     * שלילית (0 − 5 + 3) גרמה למספר הבא להיות שלילי בטעות (−5 + −3 = −8).
+     */
+    val negateNext: Boolean = false,
 ) {
     val isError: Boolean get() = display == CalculatorEngine.ERROR
     val isEmpty: Boolean get() = display == "0" && pendingOp == null && expressionLine.isEmpty()
@@ -51,19 +56,21 @@ object CalculatorEngine {
         if (s.isError) return CalcState(display = digit, startFresh = false)
         val digitsOnly = s.display.count { it.isDigit() }
         if (!s.startFresh && s.display != "0" && digitsOnly >= MAX_INPUT_DIGITS) return s
-        // מספר חדש אחרי ± (למשל 5 + ± 3) שומר על הסימן השלילי
+        // מספר חדש אחרי ± (למשל 5 + ± 3) שומר על הסימן השלילי - רק אם ± באמת נלחץ,
+        // לא כשהתוצאה הקודמת פשוט שלילית.
         val display = when {
-            s.startFresh && s.display.startsWith("-") -> "-$digit"
+            s.startFresh && s.negateNext -> "-$digit"
             s.startFresh || s.display == "0" -> digit
+            s.display == "-0" -> "-$digit"
             else -> s.display + digit
         }
-        return s.copy(display = display, startFresh = false, expressionLine = freshLine(s), operandFromFunction = false)
+        return s.copy(display = display, startFresh = false, expressionLine = freshLine(s), operandFromFunction = false, negateNext = false)
     }
 
     fun inputDot(s: CalcState): CalcState = when {
         s.isError || s.startFresh -> {
-            val sign = if (!s.isError && s.display.startsWith("-")) "-" else ""
-            s.copy(display = "$sign" + "0.", startFresh = false, expressionLine = freshLine(s), operandFromFunction = false)
+            val sign = if (!s.isError && s.startFresh && s.negateNext) "-" else ""
+            s.copy(display = "$sign" + "0.", startFresh = false, expressionLine = freshLine(s), operandFromFunction = false, negateNext = false)
         }
         !s.display.contains(".") -> s.copy(display = s.display + ".")
         else -> s
@@ -162,9 +169,9 @@ object CalculatorEngine {
                 cur.divide(BigDecimal(100), PRECISION)
             }
         } catch (e: Exception) {
-            return s.copy(display = ERROR, startFresh = true, expressionLine = freshLine(s))
+            return s.copy(display = ERROR, startFresh = true, expressionLine = freshLine(s), negateNext = false)
         }
-        return s.copy(display = format(result), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+        return s.copy(display = format(result), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
     }
 
     fun unary(s: CalcState, fn: (Double) -> Double): CalcState {
@@ -175,7 +182,7 @@ object CalculatorEngine {
         } catch (e: Exception) {
             ERROR
         }
-        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
     }
 
     /** x² / x³ בדיוק (בלי Double), כמו החזקה הרגילה. */
@@ -186,15 +193,17 @@ object CalculatorEngine {
         } catch (e: Exception) {
             ERROR
         }
-        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
     }
 
     /** 10ˣ: מעריך שלם נשאר מדויק (10^3 = 1000), אחרת דרך Math.pow. */
     fun tenPow(s: CalcState): CalcState {
+        // כמו שאר הפונקציות: אחרי שגיאה לא מחשבים מ-0 (קודם הוצג 1)
+        if (s.isError) return s
         val x = value(s)
         val n = x.stripTrailingZeros()
         return if (n.scale() <= 0 && n.abs() <= BigDecimal(1000)) {
-            s.copy(display = format(BigDecimal.TEN.pow(n.toInt(), MathContext.DECIMAL128)), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+            s.copy(display = format(BigDecimal.TEN.pow(n.toInt(), MathContext.DECIMAL128)), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
         } else {
             unary(s) { v -> Math.pow(10.0, v) }
         }
@@ -210,18 +219,20 @@ object CalculatorEngine {
             for (i in 2..n.toInt()) result = result.multiply(BigDecimal(i))
             format(result)
         }
-        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+        return s.copy(display = display, startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
     }
 
     /** ± - הופך את הסימן של המספר שבתצוגה, בלי לסגור אותו (אפשר להמשיך להקליד). */
     fun negate(s: CalcState): CalcState {
         if (s.isError || s.display == "0") return s
         val d = s.display
-        return s.copy(display = if (d.startsWith("-")) d.drop(1) else "-$d", expressionLine = freshLine(s))
+        val next = if (d.startsWith("-")) d.drop(1) else "-$d"
+        // אחרי פעולה/תוצאה ± קובע גם את הסימן של המספר הבא שיוקלד.
+        return s.copy(display = next, expressionLine = freshLine(s), negateNext = s.startFresh && next.startsWith("-"))
     }
 
     fun constant(s: CalcState, value: Double): CalcState =
-        s.copy(display = format(BigDecimal(value, PRECISION)), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true)
+        s.copy(display = format(BigDecimal(value, PRECISION)), startFresh = true, expressionLine = freshLine(s), operandFromFunction = true, negateNext = false)
 
     /** תוצאה מההיסטוריה חוזרת לתצוגה כמספר חדש. */
     fun recall(result: String): CalcState = CalcState(display = result, startFresh = true)

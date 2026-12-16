@@ -484,7 +484,7 @@ fun FilesScreen(
                         verticalArrangement = Arrangement.spacedBy(FutureDimens.spacingMd),
                     ) {
                         if (busyProgress != null) {
-                            Text("מעתיק · ${(busyProgress * 100).toInt()}%", color = theme.textColor, fontSize = FutureTypography.body)
+                            Text("מעתיק · ${com.future.files.logic.FileRules.percent(busyProgress)}%", color = theme.textColor, fontSize = FutureTypography.body)
                             com.future.sharednav.components.FutureProgressBar(progress = busyProgress, theme = theme)
                             if (onCancelBusy != null) {
                                 val cancelFocus = remember { FocusRequester() }

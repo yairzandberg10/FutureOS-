@@ -376,36 +376,10 @@ class ContactsRepository(private val context: Context) {
         const val EXTRA_BLOCKED = "blocked"
         const val SYSTEM_PERMISSION = "com.future.futureui.permission.SYSTEM_SETTINGS"
 
-        /**
-         * סדר האותיות: שמות בעברית קודם, אחריהם שמות באותיות לועזיות, ובסוף
-         * כל השאר (ספרות, סימנים). בתוך כל קבוצה - סדר מילוני של השפה.
-         */
-        fun sortContacts(list: List<Contact>, sort: ContactSort): List<Contact> {
-            val collator = Collator.getInstance(Locale.forLanguageTag("he")).apply { strength = Collator.PRIMARY }
-            if (sort == ContactSort.RECENT) return list.sortedByDescending { it.updatedAt }
-            if (sort == ContactSort.FAVORITES) {
-                return list.sortedWith(
-                    compareByDescending<Contact> { it.isFavorite }
-                        .thenBy { scriptBucket(it.name) }
-                        .thenComparator { a, b -> collator.compare(a.name, b.name) }
-                )
-            }
-            val key: (Contact) -> String = {
-                if (sort == ContactSort.LAST_NAME) it.alternativeName.ifBlank { it.name } else it.name
-            }
-            return list.sortedWith(
-                compareBy<Contact> { scriptBucket(key(it)) }.thenComparator { a, b -> collator.compare(key(a), key(b)) }
-            )
-        }
+        /** המיון עצמו ב-ContactLogic (לוגיקה טהורה, נבדקת). */
+        fun sortContacts(list: List<Contact>, sort: ContactSort): List<Contact> =
+            com.future.contact.logic.ContactLogic.sortContacts(list, sort)
 
-        fun scriptBucket(name: String): Int {
-            val first = name.trim().firstOrNull() ?: return 3
-            return when {
-                first in '֐'..'׿' -> 0
-                first.isLetter() && first.code < 0x0250 -> 1
-                first.isLetter() -> 2
-                else -> 3
-            }
-        }
+        fun scriptBucket(name: String): Int = com.future.contact.logic.ContactLogic.scriptBucket(name)
     }
 }

@@ -294,8 +294,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     // דאבל-קליק גלובלי על OK (בכל מסך במערכת) פותח את העוזר הקולי. הלחיצה
     // הראשונה תמיד עוברת הלאה מיד בלי לחכות - רק אם מגיעה לחיצה שנייה בתוך
     // החלון נבלע אותה (כדי שהאפליקציה מתחת לא תפעיל את הפעולה שלה פעמיים).
-    private var lastOkDownTime = 0L
-    private var swallowNextOkUp = false
+    private val okDoubleClick = com.future.futureui.logic.DoubleClickDetector(DOUBLE_CLICK_WINDOW_MS)
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     // ה-Recomposer של שורת המצב שייך לשירות ולא לחלון (ר' showStatusBar), כדי
@@ -516,16 +515,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         val isOkKey = keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
         if (isOkKey && !suppressForActiveCall) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                val now = SystemClock.elapsedRealtime()
-                if (lastOkDownTime != 0L && now - lastOkDownTime < DOUBLE_CLICK_WINDOW_MS) {
-                    lastOkDownTime = 0L
-                    swallowNextOkUp = true
+                if (okDoubleClick.onDown(SystemClock.elapsedRealtime())) {
                     launchVoiceAssistant()
                     return true
                 }
-                lastOkDownTime = now
-            } else if (event.action == KeyEvent.ACTION_UP && swallowNextOkUp) {
-                swallowNextOkUp = false
+            } else if (event.action == KeyEvent.ACTION_UP && okDoubleClick.onUp()) {
                 return true
             }
         }

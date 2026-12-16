@@ -46,7 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.future.clock.logic.AlarmLogic
 
-private fun mmssToText(mmss: Int): String = "%02d:%02d".format(mmss / 100, mmss % 100)
+private fun mmssToText(mmss: Int): String = com.future.clock.logic.ClockFormat.mmssText(mmss)
 
 private fun vibrate(context: android.content.Context) {
     try {
@@ -127,9 +127,7 @@ fun TimerScreen(theme: FutureTheme, onBack: () -> Unit) {
     }
 
     fun startTimer() {
-        val minutes = mmss / 100
-        val seconds = mmss % 100
-        val totalMs = (minutes * 60L + seconds) * 1000L
+        val totalMs = com.future.clock.logic.ClockFormat.timerMillis(mmss)
         if (totalMs <= 0) return
         remainingMillis = totalMs
         totalMillis = totalMs
@@ -164,15 +162,11 @@ fun TimerScreen(theme: FutureTheme, onBack: () -> Unit) {
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown || isRunning) return@onKeyEvent false
                     digitForKey(event.key)?.let { digit ->
-                        // רגיסטר הזזה של 4 ספרות (MMSS). ה-mod הישן היה 6000, מה
-                        // שאִפשר להקליד שניות לא חוקיות כמו "09:99" - כל ספרה
-                        // שהייתה הופכת את חלק השניות ל-60 ומעלה נדחית כדי לשמור
-                        // על ערך MM:SS תקין תמיד.
-                        val candidate = ((mmss * 10) + digit.toInt()) % 10000
-                        if (candidate % 100 <= 59) {
-                            mmss = candidate
-                            isFinished = false
-                        }
+                        // רגיסטר הזזה של 4 ספרות (MMSS). קודם ספרה שהפכה את השניות ל-60+
+                        // נדחתה, ולכן אי אפשר היה להקליד 07:00 או 16:30 (עוברים דרך 00:70).
+                        // עכשיו 00:90 מותר ונספר כדקה וחצי בהתחלה.
+                        mmss = com.future.clock.logic.ClockFormat.typeTimerDigit(mmss, digit.toInt())
+                        isFinished = false
                         true
                     } ?: false
                 }
@@ -201,8 +195,7 @@ fun TimerScreen(theme: FutureTheme, onBack: () -> Unit) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = if (isRunning || remainingMillis > 0 || isFinished) {
-                                val totalSeconds = (remainingMillis + 999) / 1000
-                                "%02d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+                                com.future.clock.logic.ClockFormat.timerRemaining(remainingMillis)
                             } else mmssToText(mmss),
                             color = if (isFinished) theme.dangerColor else theme.textColor,
                             fontSize = FutureTypography.hero,
@@ -213,7 +206,7 @@ fun TimerScreen(theme: FutureTheme, onBack: () -> Unit) {
                             isFinished -> tr("הזמן נגמר")
                             !isRunning && remainingMillis <= 0 -> tr("הקלד דקות ושניות")
                             totalMillis > 0 -> {
-                                val passed = ((totalMillis - remainingMillis) / 1000).coerceAtLeast(0)
+                                val passed = com.future.clock.logic.ClockFormat.timerPassedSeconds(totalMillis, remainingMillis)
                                 tr("עברו %d:%02d").format(passed / 60, passed % 60)
                             }
                             else -> ""

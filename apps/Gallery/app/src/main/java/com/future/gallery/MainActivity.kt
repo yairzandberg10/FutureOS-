@@ -146,18 +146,17 @@ class MainActivity : ComponentActivity() {
             }
 
             val albums = remember(items) {
-                items.groupBy { it.bucketId }
-                    .mapNotNull { (bucketId, its) ->
-                        if (bucketId.isBlank() || its.isEmpty()) null
-                        else Album(
-                            bucketId = bucketId,
-                            bucketName = its.first().bucketName,
-                            coverUri = its.first().uri,
-                            count = its.size,
-                            path = its.first().relativePath,
+                com.future.gallery.logic.GalleryLogic.groupAlbums(items) { it.bucketId }
+                    .map { group ->
+                        val first = group.items.first()
+                        Album(
+                            bucketId = group.bucketId,
+                            bucketName = first.bucketName,
+                            coverUri = first.uri,
+                            count = group.items.size,
+                            path = first.relativePath,
                         )
                     }
-                    .sortedByDescending { it.count }
             }
 
             BackHandler(enabled = editingItem != null || selectedItem != null || selectedAlbum != null) {

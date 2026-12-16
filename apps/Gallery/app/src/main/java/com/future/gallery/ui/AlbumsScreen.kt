@@ -69,7 +69,7 @@ fun AlbumsScreen(
     val gridState = rememberLazyGridState()
     // GAL-N06: שמות שחוזרים על עצמם (למשל שני אלבומי Camera) מקבלים נתיב להבחנה
     val duplicateNames = remember(albums) {
-        albums.groupingBy { it.bucketName }.eachCount().filterValues { it > 1 }.keys
+        com.future.gallery.logic.GalleryLogic.duplicateNames(albums.map { it.bucketName })
     }
     LaunchedEffect(albums.map { it.bucketId }) {
         val target = albums.firstOrNull { it.bucketId == lastSelectedAlbumId } ?: albums.firstOrNull()
@@ -130,11 +130,7 @@ private fun AlbumCard(
     }
 
     val shape = FutureShapes.sm
-    val titleText = if (showPath && album.path.isNotBlank()) {
-        "${album.bucketName} · ${album.path.trimEnd('/')}"
-    } else {
-        album.bucketName
-    }
+    val titleText = com.future.gallery.logic.GalleryLogic.albumLabel(album.bucketName, album.path, showPath)
 
     Column(
         modifier = Modifier

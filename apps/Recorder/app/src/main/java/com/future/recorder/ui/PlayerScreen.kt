@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.future.recorder.data.Recordings
 import com.future.recorder.data.formatDuration
+import com.future.recorder.logic.RecorderLogic
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.FutureAvatar
 import com.future.sharednav.components.FutureButton
@@ -76,7 +77,7 @@ fun PlayerScreen(theme: FutureTheme, file: File, onBack: () -> Unit) {
         if (isPlaying) runCatching { player.playbackParams = player.playbackParams.setSpeed(speed) }
     }
     fun cycleSpeed() {
-        speed = PLAYBACK_SPEEDS[(PLAYBACK_SPEEDS.indexOf(speed) + 1) % PLAYBACK_SPEEDS.size]
+        speed = RecorderLogic.nextSpeed(speed)
         applySpeed()
     }
 
@@ -159,7 +160,7 @@ fun PlayerScreen(theme: FutureTheme, file: File, onBack: () -> Unit) {
                 audioManager.abandonAudioFocusRequest(focusRequest)
             } else {
                 if (audioManager.requestAudioFocus(focusRequest) != android.media.AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@runCatching
-                if (positionMs >= durationMs - 50) { player.seekTo(0); positionMs = 0 }
+                if (RecorderLogic.shouldRestartFromBeginning(positionMs, durationMs)) { player.seekTo(0); positionMs = 0 }
                 player.start(); isPlaying = true
                 applySpeed()
             }
@@ -168,7 +169,7 @@ fun PlayerScreen(theme: FutureTheme, file: File, onBack: () -> Unit) {
         }
     }
     fun seekBy(deltaMs: Int) {
-        val target = (runCatching { player.currentPosition }.getOrDefault(positionMs) + deltaMs).coerceIn(0, durationMs)
+        val target = RecorderLogic.seekTarget(runCatching { player.currentPosition }.getOrDefault(positionMs), deltaMs, durationMs)
         runCatching { player.seekTo(target) }
         positionMs = target
     }
@@ -220,7 +221,7 @@ fun PlayerScreen(theme: FutureTheme, file: File, onBack: () -> Unit) {
                 )
                 Spacer(modifier = Modifier.height(FutureDimens.spacingLg))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    ProgressBar(fraction = if (durationMs > 0) positionMs / durationMs.toFloat() else 0f, theme = theme)
+                    ProgressBar(fraction = RecorderLogic.progressFraction(positionMs, durationMs), theme = theme)
                 }
                 Spacer(modifier = Modifier.height(FutureDimens.spacingLg))
                 FutureButton(
@@ -275,8 +276,5 @@ private fun ProgressBar(fraction: Float, theme: FutureTheme) {
     }
 }
 
-private val PLAYBACK_SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
-
-/** "1.5×" - LRI…PDI כדי שבשורה עברית הסימן יישאר אחרי המספר. */
-private fun speedLabel(speed: Float): String =
-    "\u2066" + (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0')) + "×\u2069"
+/** "1.5×" - ר' RecorderLogic.speedLabel. */
+private fun speedLabel(speed: Float): String = RecorderLogic.speedLabel(speed)

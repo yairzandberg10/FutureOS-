@@ -1,5 +1,6 @@
 package com.future.settings.viewmodel
 
+import com.future.settings.logic.SettingsMath
 import com.future.sharednav.i18n.tr
 
 import android.app.Application
@@ -247,7 +248,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun syncWithSystem() {
         val rMode = systemInteractor.getRingerMode()
-        val bright = systemInteractor.getBrightness() / 255f
+        val bright = SettingsMath.brightnessFraction(systemInteractor.getBrightness())
         val air = systemInteractor.isAirplaneModeOn()
         val data = systemInteractor.isMobileDataEnabled()
         val bt = systemInteractor.isBluetoothEnabled()
@@ -382,7 +383,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setBrightness(value: Float) {
         _brightness.value = value
-        systemInteractor.setBrightness((value * 255).toInt())
+        systemInteractor.setBrightness(SettingsMath.brightnessLevel(value))
     }
     
     fun toggleAirplaneMode() = applyRootToggle(_airplaneMode, systemInteractor::setAirplaneMode)
@@ -472,18 +473,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         systemInteractor.setHapticFeedbackEnabled(newValue)
     }
 
-    val screenTimeoutPresets = listOf(15000, 30000, 60000, 120000, 300000, 600000)
+    val screenTimeoutPresets = SettingsMath.SCREEN_TIMEOUT_PRESETS
 
-    fun screenTimeoutLabel(millis: Int): String = when {
-        millis < 60000 -> tr("{0} שניות", millis / 1000)
-        millis < 120000 -> tr("דקה")
-        millis < 3600000 -> tr("{0} דקות", millis / 60000)
-        else -> tr("{0} שעות", millis / 3600000)
+    fun screenTimeoutLabel(millis: Int): String {
+        val (unit, n) = SettingsMath.screenTimeoutParts(millis)
+        return when (unit) {
+            SettingsMath.TimeoutUnit.SECONDS -> tr("{0} שניות", n)
+            SettingsMath.TimeoutUnit.ONE_MINUTE -> tr("דקה")
+            SettingsMath.TimeoutUnit.MINUTES -> tr("{0} דקות", n)
+            SettingsMath.TimeoutUnit.HOURS -> tr("{0} שעות", n)
+        }
     }
 
     fun cycleScreenTimeout() {
-        val currentIndex = screenTimeoutPresets.indexOf(_screenTimeout.value).let { if (it < 0) 1 else it }
-        val next = screenTimeoutPresets[(currentIndex + 1) % screenTimeoutPresets.size]
+        val next = SettingsMath.nextScreenTimeout(_screenTimeout.value, screenTimeoutPresets)
         _screenTimeout.value = next
         systemInteractor.setScreenTimeout(next)
     }
@@ -524,20 +527,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** המחוון זז ב-5% לכל לחיצת חץ, אבל לזרם יש רק 7-15 דרגות. קודם השבר
-     * נחתך עם toInt(): 5% לא הספיקו לעבור דרגה (ו-7/15*15 יוצא 6.9999), כך
-     * שהגברה נתקעה במקום והנמכה דווקא עבדה. עכשיו מעגלים, וכל לחיצה שלא
-     * הזיזה את הדרגה זזה דרגה אחת בכיוון הלחיצה. */
-    private fun volumeLevelFor(fraction: Float, max: Int, current: Int): Int {
-        val rounded = kotlin.math.round(fraction * max).toInt().coerceIn(0, max)
-        if (rounded != current) return rounded
-        val currentFraction = current.toFloat() / max
-        return when {
-            fraction > currentFraction + 0.001f -> (current + 1).coerceAtMost(max)
-            fraction < currentFraction - 0.001f -> (current - 1).coerceAtLeast(0)
-            else -> current
-        }
-    }
+    /** ר' SettingsMath.volumeLevelFor (נבדק ב-SettingsMathTest). */
+    private fun volumeLevelFor(fraction: Float, max: Int, current: Int): Int =
+        SettingsMath.volumeLevelFor(fraction, max, current)
 
     fun setNotificationVolume(fraction: Float) {
         val max = systemInteractor.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION).coerceAtLeast(1)

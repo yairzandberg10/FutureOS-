@@ -3,6 +3,7 @@ package com.future.recorder.data
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.os.Environment
+import com.future.recorder.logic.RecorderLogic
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -20,8 +21,7 @@ data class Recording(
  * של האפליקציה שלא דורשת הרשאת אחסון, ושנמחקת יחד איתה.
  */
 object Recordings {
-    const val EXTENSION = "m4a"
-    private const val BASE_NAME = "הקלטה"
+    const val EXTENSION = RecorderLogic.EXTENSION
 
     /**
      * אורך כל קובץ לפי נתיב+זמן שינוי - MediaMetadataRetriever איטי. נשמר גם
@@ -75,18 +75,13 @@ object Recordings {
     /** "הקלטה 1", "הקלטה 2"... - המספר הפנוי הבא. */
     fun newFile(context: Context): File {
         val dir = dir(context)
-        val used = dir.listFiles().orEmpty().mapNotNull {
-            it.nameWithoutExtension.removePrefix("$BASE_NAME ").toIntOrNull()
-        }.toSet()
-        var n = 1
-        while (n in used) n++
-        return File(dir, "$BASE_NAME $n.$EXTENSION")
+        val n = RecorderLogic.nextRecordingNumber(dir.listFiles().orEmpty().map { it.nameWithoutExtension })
+        return File(dir, RecorderLogic.recordingFileName(n))
     }
 
     /** מחזיר את הקובץ החדש, או null אם השם לא חוקי או תפוס. */
     fun rename(file: File, newName: String): File? {
-        val clean = newName.trim().replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        if (clean.isEmpty()) return null
+        val clean = RecorderLogic.sanitizeRecordingName(newName) ?: return null
         val target = File(file.parentFile, "$clean.$EXTENSION")
         if (target.exists() && target != file) return null
         return if (file.renameTo(target)) target else null
@@ -110,13 +105,7 @@ object Recordings {
  * R-44: שם הקלטה מבודד לתצוגה (FSI...PDI), כך ששם שמערבב אנגלית ועברית לא מתהפך
  * ולא "מושך" איתו גרשיים וסימני פיסוק שמסביבו.
  */
-fun isolated(name: String): String = "${Char(0x2068)}$name${Char(0x2069)}"
+fun isolated(name: String): String = RecorderLogic.isolated(name)
 
 /** mm:ss, או h:mm:ss מעל שעה. */
-fun formatDuration(ms: Long): String {
-    val totalSec = (ms / 1000).coerceAtLeast(0)
-    val h = totalSec / 3600
-    val m = (totalSec % 3600) / 60
-    val s = totalSec % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
-}
+fun formatDuration(ms: Long): String = RecorderLogic.formatDuration(ms)

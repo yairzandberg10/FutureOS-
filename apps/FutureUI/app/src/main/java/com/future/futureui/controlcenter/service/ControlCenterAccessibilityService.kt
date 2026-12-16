@@ -41,7 +41,8 @@ class ControlCenterAccessibilityService : AccessibilityService(), LifecycleOwner
     private lateinit var windowManager: WindowManager
     private var composeView: ComposeView? = null
     private var isVisible = false
-    private var longPressPending = false
+    /** * / # קצרה מול ארוכה (ר' logic/KeyGestures.kt). */
+    private val holdGesture = com.future.futureui.logic.LongPressGesture()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var controlManager: ControlManager? = null
     private val powerMenuVisible = androidx.compose.runtime.mutableStateOf(false)
@@ -76,7 +77,7 @@ class ControlCenterAccessibilityService : AccessibilityService(), LifecycleOwner
 
     private val longPressRunnable = Runnable {
         Log.d("FutureUI", "Long Press Triggered via Runnable")
-        longPressPending = false
+        holdGesture.onLongPress()
         toggleControlCenter()
     }
 
@@ -115,8 +116,7 @@ class ControlCenterAccessibilityService : AccessibilityService(), LifecycleOwner
 
         if (keyCode == KeyEvent.KEYCODE_STAR) {
             if (action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0) {
-                    longPressPending = true
+                if (holdGesture.onDown(event.repeatCount)) {
                     mainHandler.removeCallbacks(longPressRunnable)
                     mainHandler.postDelayed(longPressRunnable, 600)
                 }
@@ -124,11 +124,10 @@ class ControlCenterAccessibilityService : AccessibilityService(), LifecycleOwner
                 // gesture and must be swallowed so it never leaks to the foreground IME.
                 return true
             } else if (action == KeyEvent.ACTION_UP) {
-                if (longPressPending) {
+                if (holdGesture.onUp()) {
                     // Timer never fired: this was a short press. Cancel the pending
                     // long-press toggle and hand the press on to whoever is in front.
                     mainHandler.removeCallbacks(longPressRunnable)
-                    longPressPending = false
                     // המקש נצרך כאן לגמרי (ה-return true למטה חוסם אותו גם בלחיצה קצרה),
                     // ולכן מקלדת ה-T9 לא ראתה מעולם לחיצה על * ותפריט הפיסוק שלה פשוט לא
                     // נפתח. הלחיצה הקצרה משודרת גלובלית, בדיוק כמו מקש Options (ר'

@@ -43,6 +43,7 @@ import com.future.notes.data.Checklist
 import com.future.notes.data.ChecklistItem
 import com.future.notes.data.Note
 import com.future.notes.data.NoteShare
+import com.future.notes.logic.NoteLogic
 import com.future.notes.ui.VoiceNote
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.FutureCheckbox
@@ -104,7 +105,7 @@ fun EditorScreen(
     }
 
     fun current() = Note(id, title, content, 0, isPinned, isChecklist, audioPath)
-    fun isEmpty() = title.isBlank() && content.isBlank() && audioPath == null
+    fun isEmpty() = NoteLogic.isEmpty(title, content, audioPath)
 
     suspend fun saveNow() {
         if (!loaded) return
@@ -270,7 +271,7 @@ fun EditorScreen(
                             titleColor = if (item.checked) theme.subtleTextColor else theme.textColor,
                             titleDecoration = if (item.checked) TextDecoration.LineThrough else null,
                             onClick = {
-                                setItems(items.mapIndexed { i, it -> if (i == index) it.copy(checked = !it.checked) else it })
+                                setItems(NoteLogic.toggleItem(items, index))
                             },
                             leading = { FutureCheckbox(checked = item.checked, theme = theme) },
                             modifier = Modifier.onFocusChanged {
@@ -287,8 +288,8 @@ fun EditorScreen(
                             placeholder = tr("פריט חדש"),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
-                                if (newItemText.isNotBlank()) {
-                                    setItems(items + ChecklistItem(newItemText.trim(), false))
+                                NoteLogic.addItem(items, newItemText)?.let {
+                                    setItems(it)
                                     newItemText = ""
                                 }
                             }),
@@ -328,7 +329,7 @@ fun EditorScreen(
                 })
                 FutureMenuRow(tr("מחיקת פריט"), FutureIcons.Close, theme, {
                     showMenu = false
-                    setItems(items.filterIndexed { i, _ -> i != itemIndex })
+                    setItems(NoteLogic.removeItem(items, itemIndex))
                 })
             }
             FutureMenuRow(stringResource(if (isPinned) R.string.unpin else R.string.pin), FutureIcons.PushPin, theme, {
@@ -338,10 +339,10 @@ fun EditorScreen(
             FutureMenuRow(if (isChecklist) tr("הפוך לפתק טקסט") else tr("הפוך לרשימה"), FutureIcons.Checklist, theme, {
                 showMenu = false
                 if (isChecklist) {
-                    content = Checklist.parse(content).joinToString("\n") { it.text }
+                    content = NoteLogic.checklistToText(content)
                     isChecklist = false
                 } else {
-                    content = Checklist.serialize(content.lines().filter { it.isNotBlank() }.map { ChecklistItem(it.trim(), false) })
+                    content = NoteLogic.textToChecklist(content)
                     isChecklist = true
                 }
             })
@@ -388,7 +389,7 @@ fun EditorScreen(
             onDismiss = { editingItem = null },
             onConfirm = { text ->
                 editingItem = null
-                setItems(items.mapIndexed { i, it -> if (i == index) it.copy(text = text.trim()) else it })
+                setItems(NoteLogic.renameItem(items, index, text))
             },
         )
     }

@@ -207,20 +207,16 @@ private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm"
 
 /** "היום · +7 שע׳" - היום ביחס למקומי, והפרש השעות. */
 private fun relativeLabel(zone: ZoneId, now: Long): String {
-    val instant = Instant.ofEpochMilli(now)
-    val here = ZonedDateTime.ofInstant(instant, ZoneId.systemDefault())
-    val there = ZonedDateTime.ofInstant(instant, zone)
-    val day = when (there.toLocalDate().compareTo(here.toLocalDate())) {
+    val local = ZoneId.systemDefault()
+    val day = when (com.future.clock.logic.ClockFormat.dayDelta(zone, now, local)) {
         0 -> "היום"
-        in 1..Int.MAX_VALUE -> tr("מחר")
+        1 -> tr("מחר")
         else -> tr("אתמול")
     }
-    val diffMinutes = (there.offset.totalSeconds - here.offset.totalSeconds) / 60
-    if (diffMinutes == 0) return tr("{0} · אותה שעה", day)
-    val sign = if (diffMinutes > 0) "+" else "−"
-    val abs = kotlin.math.abs(diffMinutes)
-    val hours = if (abs % 60 == 0) "${abs / 60}" else "%d:%02d".format(abs / 60, abs % 60)
-    return tr("{0} · {1}{2} שע׳", day, sign, hours)
+    val offset = com.future.clock.logic.ClockFormat.offsetHoursText(
+        com.future.clock.logic.ClockFormat.offsetDiffMinutes(zone, now, local)
+    ) ?: return tr("{0} · אותה שעה", day)
+    return tr("{0} · {1}{2} שע׳", day, offset.take(1), offset.drop(1))
 }
 
 @Composable

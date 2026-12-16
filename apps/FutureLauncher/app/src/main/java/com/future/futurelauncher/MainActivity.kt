@@ -396,20 +396,12 @@ class MainActivity : ComponentActivity() {
  * פוקוס שנשאר עליה הוא פוקוס על כלום - במקומה נוחתים על הווידג'ט עצמו.
  * null = משבצת תפוסה של ווידג'ט שכבר לא קיים: אין עליה מה למקד.
  */
-private fun focusTarget(items: List<LauncherItem>, i: Int): Int? {
-    val cell = items.getOrNull(i) ?: return null
-    val owner = (cell as? LauncherItem.Empty)?.isOccupiedBy ?: return i
-    return items.indexOfFirst { it is LauncherItem.Widget && it.id == owner }.takeIf { it >= 0 }
-}
+private fun focusTarget(items: List<LauncherItem>, i: Int): Int? =
+    com.future.futurelauncher.logic.LauncherGrid.focusTarget(items, i)
 
 /** מתקן מיקום פוקוס שיצא מהטווח או נפל על משבצת נסתרת (אחרי מעבר עמוד, הוספת ווידג'ט וכו'). */
-private fun normalizeFocus(items: List<LauncherItem>, index: Int): Int {
-    if (items.isEmpty()) return 0
-    val clamped = index.coerceIn(0, items.size - 1)
-    return focusTarget(items, clamped)
-        ?: items.indices.firstOrNull { focusTarget(items, it) == it }
-        ?: 0
-}
+private fun normalizeFocus(items: List<LauncherItem>, index: Int): Int =
+    com.future.futurelauncher.logic.LauncherGrid.normalizeFocus(items, index)
 
 @Composable
 fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {

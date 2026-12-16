@@ -2099,15 +2099,10 @@ private fun isDebugSigned(context: android.content.Context): Boolean = runCatchi
     cert.subjectX500Principal.name.contains("CN=Android Debug")
 }.getOrDefault(false)
 
-private fun patchAgeDays(patch: String?): Long? = runCatching {
-    val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(patch ?: return null) ?: return null
-    (System.currentTimeMillis() - date.time) / (24L * 60 * 60 * 1000)
-}.getOrNull()
+private fun patchAgeDays(patch: String?): Long? =
+    com.future.settings.logic.SettingsMath.patchAgeDays(patch, System.currentTimeMillis())
 
-private fun formatPatch(patch: String?): String {
-    val parts = patch?.split('-') ?: return "לא ידוע"
-    return if (parts.size >= 2) "${parts[1].trimStart('0')}.${parts[0]}" else patch
-}
+private fun formatPatch(patch: String?): String = com.future.settings.logic.SettingsMath.formatPatch(patch)
 
 private enum class SecurityFix { LOCK_SETTINGS, DEVELOPER }
 

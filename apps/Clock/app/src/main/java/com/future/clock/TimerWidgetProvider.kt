@@ -25,12 +25,5 @@ class TimerWidgetProvider : FutureContentWidget() {
         return WidgetContent(value = "אין טיימר", subtitle = "פתח כדי להפעיל", title = "טיימר")
     }
 
-    private fun formatLeft(millis: Long): String {
-        val total = (millis / 1000).coerceAtLeast(0)
-        val h = total / 3600
-        val m = (total % 3600) / 60
-        val s = total % 60
-        return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s)
-        else String.format(Locale.US, "%02d:%02d", m, s)
-    }
+    private fun formatLeft(millis: Long): String = com.future.clock.logic.ClockFormat.widgetTimeLeft(millis)
 }

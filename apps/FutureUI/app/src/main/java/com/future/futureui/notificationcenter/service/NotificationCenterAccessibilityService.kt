@@ -39,7 +39,8 @@ class NotificationCenterAccessibilityService : AccessibilityService(), Lifecycle
     private lateinit var windowManager: WindowManager
     private var composeView: ComposeView? = null
     private var isVisible = false
-    private var longPressPending = false
+    /** * / # קצרה מול ארוכה (ר' logic/KeyGestures.kt). */
+    private val holdGesture = com.future.futureui.logic.LongPressGesture()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var notificationManager: NotificationCenterManager? = null
 
@@ -69,7 +70,7 @@ class NotificationCenterAccessibilityService : AccessibilityService(), Lifecycle
 
     private val longPressRunnable = Runnable {
         Log.d("FutureUI", "NC Long Press Triggered")
-        longPressPending = false
+        holdGesture.onLongPress()
         toggleNotificationCenter()
     }
 
@@ -105,8 +106,7 @@ class NotificationCenterAccessibilityService : AccessibilityService(), Lifecycle
 
         if (keyCode == KeyEvent.KEYCODE_POUND) {
             if (action == KeyEvent.ACTION_DOWN) {
-                if (event.repeatCount == 0) {
-                    longPressPending = true
+                if (holdGesture.onDown(event.repeatCount)) {
                     mainHandler.removeCallbacks(longPressRunnable)
                     mainHandler.postDelayed(longPressRunnable, 600)
                 }
@@ -114,9 +114,8 @@ class NotificationCenterAccessibilityService : AccessibilityService(), Lifecycle
                 // gesture and must be swallowed so it never leaks to the foreground IME.
                 return true
             } else if (action == KeyEvent.ACTION_UP) {
-                if (longPressPending) {
+                if (holdGesture.onUp()) {
                     mainHandler.removeCallbacks(longPressRunnable)
-                    longPressPending = false
                     // אותה סיבה כמו ב-* (ר' ControlCenterAccessibilityService): המקש נצרך כאן
                     // גם בלחיצה קצרה, ולכן החלפת שפת ההקלדה במקלדת לא עבדה בפועל.
                     try {

@@ -15,7 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.future.notes.data.Checklist
+import com.future.notes.logic.NoteLogic
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.FutureFocusCard
 import com.future.sharednav.theme.FutureTypography
@@ -230,8 +230,7 @@ fun ListScreen(
 }
 
 /** תקציר לשורה/כרטיס - ברשימה עם ☐/☑, כך שרואים כמה סומן. */
-private fun notePreview(note: Note): String =
-    if (note.isChecklist) Checklist.display(note.content) else note.content
+private fun notePreview(note: Note): String = NoteLogic.preview(note.content, note.isChecklist)
 
 @Composable
 private fun NoteBadges(note: Note, theme: FutureTheme) {
