@@ -3,7 +3,6 @@ package com.future.calendar.data
 import com.future.sharednav.i18n.tr
 
 import android.icu.util.Calendar
-import android.icu.util.ULocale
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -40,7 +39,6 @@ data class CalMonth(
 
 object CalendarMonths {
     private val HE = Locale.forLanguageTag("he")
-    private val HEBREW_ULOCALE = ULocale.forLanguageTag("he-u-ca-hebrew")
     private val HEBREW_NAMES = Locale.forLanguageTag("he-u-ca-hebrew-nu-hebr")
 
     fun gregorian(month: YearMonth, kind: CalendarKind): CalMonth {
@@ -97,7 +95,7 @@ object CalendarMonths {
 
     /** שם החודש העברי בלבד ("תשרי"). */
     fun hebrewMonthName(date: LocalDate): String = try {
-        android.icu.text.SimpleDateFormat("MMMM", HEBREW_NAMES).format(toDate(date))
+        IcuCache.hebrewMonthNameFormat().format(toDate(date))
     } catch (e: Exception) {
         ""
     }
@@ -121,8 +119,9 @@ object CalendarMonths {
         else "$a ${first.year}–$b ${last.year}"
     }
 
+    /** הלוח המשותף של ה-thread (IcuCache) - לשימוש מיידי בלבד. */
     private fun hebrewCal(date: LocalDate): Calendar =
-        Calendar.getInstance(HEBREW_ULOCALE).apply { time = toDate(date) }
+        IcuCache.hebrewCalendar().apply { time = toDate(date) }
 
     private fun toDate(date: LocalDate): Date =
         Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant())

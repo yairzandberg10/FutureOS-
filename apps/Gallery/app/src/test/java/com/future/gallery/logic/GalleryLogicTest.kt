@@ -210,4 +210,20 @@ class GalleryLogicTest {
         assertEquals("IMG", GalleryLogic.editedBaseName(".jpg"))
         assertEquals("IMG", GalleryLogic.editedBaseName(""))
     }
+
+    @Test fun decodeTargetSizeKeepsOldMathAndCaps() {
+        // אותו חישוב שהיה בקוד הצפייה (2560)
+        assertEquals(2560 to 1920, GalleryLogic.decodeTargetSize(4000, 3000, 2560))
+        assertEquals(1280 to 960, GalleryLogic.decodeTargetSize(4000, 3000, 1280))
+        assertEquals(960 to 1280, GalleryLogic.decodeTargetSize(3000, 4000, 1280))
+        assertEquals(null, GalleryLogic.decodeTargetSize(1000, 800, 1280))
+        assertEquals(null, GalleryLogic.decodeTargetSize(0, 0, 1280))
+        assertEquals(1280 to 1, GalleryLogic.decodeTargetSize(10000, 2, 1280))
+    }
+
+    @Test fun zoomDecodeOnlyWhenZoomedAndLarge() {
+        assertEquals(false, GalleryLogic.needsZoomDecode(1f, 4000, 3000))
+        assertEquals(true, GalleryLogic.needsZoomDecode(1.5f, 4000, 3000))
+        assertEquals(false, GalleryLogic.needsZoomDecode(4f, 1200, 900))
+    }
 }

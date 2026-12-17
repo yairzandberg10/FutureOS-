@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 /**
  * תצוגת מצלמה חיה (preview) עם ניתוח פריים-אחר-פריים דרך CameraX, משותפת בין
@@ -30,8 +31,16 @@ fun CameraAnalyzerView(modifier: Modifier = Modifier, onFrame: (ImageProxy) -> U
     val currentOnFrame by rememberUpdatedState(onFrame)
     // המצלמה נקשרת לחיים של ה-Activity, לא של המסך: בלי unbind ביציאה מהמסך היא ממשיכה לרוץ
     val boundProvider = remember { arrayOfNulls<ProcessCameraProvider>(1) }
+    val boundAnalysis = remember { arrayOfNulls<ImageAnalysis>(1) }
+    // הפריימים מגיעים ל-thread רקע ייעודי ולא ל-main thread - כך הניתוח לא
+    // מתחרה בציור ובמקשים. (המאזינים של ML Kit עדיין חוזרים ל-main.)
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
     DisposableEffect(Unit) {
-        onDispose { runCatching { boundProvider[0]?.unbindAll() } }
+        onDispose {
+            runCatching { boundAnalysis[0]?.clearAnalyzer() }
+            runCatching { boundProvider[0]?.unbindAll() }
+            analysisExecutor.shutdown()
+        }
     }
 
     AndroidView(
@@ -40,6 +49,8 @@ fun CameraAnalyzerView(modifier: Modifier = Modifier, onFrame: (ImageProxy) -> U
             val previewView = PreviewView(ctx)
             val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
             cameraProviderFuture.addListener({
+                // המסך כבר נסגר לפני שהמצלמה הייתה מוכנה - לא קושרים אותה.
+                if (analysisExecutor.isShutdown) return@addListener
                 val cameraProvider = cameraProviderFuture.get()
                 boundProvider[0] = cameraProvider
                 val preview = Preview.Builder().build().also {
@@ -49,9 +60,10 @@ fun CameraAnalyzerView(modifier: Modifier = Modifier, onFrame: (ImageProxy) -> U
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                     .build()
                     .also { imageAnalysis ->
-                        imageAnalysis.setAnalyzer(ContextCompat.getMainExecutor(ctx)) { proxy ->
+                        imageAnalysis.setAnalyzer(analysisExecutor) { proxy ->
                             currentOnFrame(proxy)
                         }
+                        boundAnalysis[0] = imageAnalysis
                     }
                 try {
                     cameraProvider.unbindAll()

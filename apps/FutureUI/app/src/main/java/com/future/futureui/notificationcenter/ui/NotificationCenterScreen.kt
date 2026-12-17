@@ -107,13 +107,14 @@ fun NotificationCenterScreen(
     }
 
     // התראה שנוספה/הוסרה מרעננת את הרשימה מיד (F30 / SU-08); בנוסף רענון כל 30 שניות כגיבוי
+    // הקריאה עצמה ב-thread רקע (refreshNotifications); ה-tick כבר מקובץ בשירות (250ms).
     LaunchedEffect(MediaControlService.changeTick.intValue) {
-        ncManager.updateNotifications()
+        ncManager.refreshNotifications()
     }
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000 * 30)
-            ncManager.updateNotifications()
+            ncManager.refreshNotifications()
         }
     }
 
@@ -392,24 +393,21 @@ fun NotificationItem(
         if (isFocused) showOptions = if (showOptions) false else true
     }
 
-    // שליפת שם האפליקציה לפי Package Name
+    // שם האפליקציה מהמטמון המשותף - refreshNotifications כבר טען אותו ב-thread רקע,
+    // כך שכאן (על ה-main) זו כמעט תמיד רק קריאה מהזיכרון.
     val appName = remember(sbn.packageName) {
-        try {
-            val ai = context.packageManager.getApplicationInfo(sbn.packageName, 0)
-            context.packageManager.getApplicationLabel(ai).toString()
-        } catch (e: Exception) {
-            sbn.packageName.substringAfterLast(".")
-        }
+        com.future.futureui.utils.AppIconCache.label(context, sbn.packageName)
     }
 
-    // טעינת אייקון האפליקציה
-    var appIcon by remember { mutableStateOf<ImageBitmap?>(null) }
+    // אייקון האפליקציה: מהמטמון, ואם אין - נטען ב-thread רקע
+    var appIcon by remember(sbn.packageName) {
+        mutableStateOf(com.future.futureui.utils.AppIconCache.cachedIcon(sbn.packageName, NOTIFICATION_ICON_PX))
+    }
     LaunchedEffect(sbn.packageName) {
-        try {
-            val icon = context.packageManager.getApplicationIcon(sbn.packageName)
-            appIcon = icon.toBitmap(width = 64, height = 64).asImageBitmap()
-        } catch (e: Exception) {
-            android.util.Log.w("NotificationCenterScree", "NotificationItem failed", e)
+        if (appIcon == null) {
+            appIcon = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.future.futureui.utils.AppIconCache.icon(context, sbn.packageName, NOTIFICATION_ICON_PX)
+            }
         }
     }
 
@@ -599,3 +597,6 @@ fun NotificationItem(
         }
     }
 }
+
+/** גודל אייקון האפליקציה בשורת התראה (פיקסלים) - גם המטמון נטען בגודל הזה. */
+internal const val NOTIFICATION_ICON_PX = 64

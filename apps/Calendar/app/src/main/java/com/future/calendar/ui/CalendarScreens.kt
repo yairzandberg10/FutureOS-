@@ -187,8 +187,10 @@ fun CalendarHomeScreen(
                 when (viewMode) {
                     CalendarViewMode.MONTH -> {
                         // בלוח עברי החודש נגזר מהתאריך הנבחר (חודש עברי שלם), אחרת מהחודש הלועזי.
-                        val calMonth = if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewContaining(selectedDate)
-                        else CalendarMonths.gregorian(month, kind)
+                        val calMonth = remember(kind, if (kind == CalendarKind.HEBREW) selectedDate else month) {
+                            if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewContaining(selectedDate)
+                            else CalendarMonths.gregorian(month, kind)
+                        }
                         MonthNavigationRow(month = calMonth, theme = theme, onPrevMonth = onPrevMonth, onNextMonth = onNextMonth)
                         WeekDayHeaderRow(theme = theme)
                         MonthGrid(
@@ -381,8 +383,9 @@ private fun MonthGrid(
 private fun DayCell(date: LocalDate, isToday: Boolean, isSelected: Boolean, isFocused: Boolean, hasEvents: Boolean, theme: FutureTheme, kind: CalendarKind) {
     val shape = FutureShapes.sm
     val accent = theme.readableAccentColor
-    val primary = if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewDayLabel(date) else date.dayOfMonth.toString()
-    val secondary = if (kind == CalendarKind.COMBINED) CalendarMonths.hebrewDayLabel(date) else null
+    // נזכר לפי התאריך - לא מחושב מחדש (ICU) בכל תזוזת פוקוס ברשת.
+    val primary = remember(date, kind) { if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewDayLabel(date) else date.dayOfMonth.toString() }
+    val secondary = remember(date, kind) { if (kind == CalendarKind.COMBINED) CalendarMonths.hebrewDayLabel(date) else null }
     val bgColor by animateColorAsState(
         when {
             isFocused -> accent.copy(alpha = 0.14f)
@@ -735,6 +738,17 @@ private fun YearView(
     onOpenMonth: (CalMonth) -> Unit
 ) {
     val columns = 4
+    // לכל חודש: מספר הימים עם אירועים ושמות התווית - מחושבים פעם אחת ולא בכל תזוזת פוקוס.
+    val eventDayCounts = remember(months, eventsByDate) {
+        months.map { month -> eventsByDate.count { (date, list) -> list.isNotEmpty() && date in month } }
+    }
+    val monthNames = remember(months, kind) {
+        months.map { month ->
+            (if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewMonthName(month.first)
+            else month.first.month.getDisplayName(JavaTextStyle.SHORT, HE_LOCALE)) to
+                (if (kind == CalendarKind.COMBINED) CalendarMonths.hebrewMonthName(month.first) else null)
+        }
+    }
     val initial = months.indexOfFirst { selectedDate in it }.coerceAtLeast(0)
     var focusedIndex by remember(months.firstOrNull()?.first) { mutableIntStateOf(initial) }
     var isGridFocused by remember { mutableStateOf(false) }
@@ -775,12 +789,11 @@ private fun YearView(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 rowMonths.forEachIndexed { colIndex, month ->
                     val idx = rowIndex * columns + colIndex
-                    val eventDays = eventsByDate.count { (date, list) -> list.isNotEmpty() && date in month }
+                    val eventDays = eventDayCounts[idx]
                     MonthMiniCard(
-                        name = if (kind == CalendarKind.HEBREW) CalendarMonths.hebrewMonthName(month.first)
-                        else month.first.month.getDisplayName(JavaTextStyle.SHORT, HE_LOCALE),
+                        name = monthNames[idx].first,
                         // במשולב - גם החודש העברי שבו החודש הלועזי מתחיל.
-                        secondary = if (kind == CalendarKind.COMBINED) CalendarMonths.hebrewMonthName(month.first) else null,
+                        secondary = monthNames[idx].second,
                         isCurrent = today in month,
                         eventDays = eventDays,
                         isFocused = isGridFocused && idx == focusedIndex,

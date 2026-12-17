@@ -164,4 +164,25 @@ object GalleryLogic {
 
     /** שם הבסיס לתמונה ערוכה: השם בלי הסיומת, או "IMG" כשאין שם. */
     fun editedBaseName(displayName: String): String = displayName.substringBeforeLast('.').ifBlank { "IMG" }
+
+    /** פענוח לצפייה רגילה (זום 1x): המסך 640×960, אז 1280 בצלע הארוכה מספיק. */
+    const val VIEW_DECODE_MAX = 1280
+
+    /** פענוח לזום: פרטים לזום עד ZOOM_MAX (כמו שהיה תמיד). */
+    const val ZOOM_DECODE_MAX = 2560
+
+    /**
+     * גודל היעד לפענוח תמונה [w]×[h] כך שהצלע הארוכה לא תעבור [maxDim];
+     * null אם התמונה כבר קטנה מספיק (מפענחים בגודל המקורי).
+     */
+    fun decodeTargetSize(w: Int, h: Int, maxDim: Int): Pair<Int, Int>? {
+        if (w <= 0 || h <= 0) return null
+        val scale = maxDim.toFloat() / maxOf(w, h)
+        if (scale >= 1f) return null
+        return (w * scale).toInt().coerceAtLeast(1) to (h * scale).toInt().coerceAtLeast(1)
+    }
+
+    /** האם כדאי לפענח שוב ברזולוציית זום: רק כשיש זום והמקור גדול מהפענוח הרגיל. */
+    fun needsZoomDecode(zoom: Float, imageW: Int, imageH: Int): Boolean =
+        zoom > 1f && maxOf(imageW, imageH) > VIEW_DECODE_MAX
 }

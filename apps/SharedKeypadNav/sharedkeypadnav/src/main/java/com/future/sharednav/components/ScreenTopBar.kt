@@ -43,6 +43,9 @@ import com.future.sharednav.theme.FutureMotion
 import com.future.sharednav.theme.FutureTransitions
 import com.future.sharednav.theme.rememberFutureType
 
+/** כמה פעמים כותרת ארוכה נגללת (ר' ScreenTopBar). */
+private const val TITLE_MARQUEE_ITERATIONS = 3
+
 /**
  * שורת כותרת משותפת למסכי רשימה - כותרת + כפתור פעולה אופציונלי.
  *
@@ -87,8 +90,10 @@ fun ScreenTopBar(
                 maxLines = 1,
                 // M-48: כותרת שלא נכנסת ברוחב המסך (שם אמן, שם תיקייה) נגללת לאט במקום
                 // להיחתך. כותרת שנכנסת לא זזה כלל - basicMarquee פועל רק כשיש גלישה.
+                // 3 סבבים ולא אינסוף: אנימציה אינסופית ציירה פריים כל הזמן בכל מסך
+                // עם כותרת ארוכה (סוללה/CPU). הכותרת לא מקבלת פוקוס, אז אין "רק בפוקוס".
                 overflow = TextOverflow.Clip,
-                modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1500),
+                modifier = Modifier.basicMarquee(iterations = TITLE_MARQUEE_ITERATIONS, initialDelayMillis = 1500),
             )
         }
         if (trailingIcon != null && onTrailingClick != null) {

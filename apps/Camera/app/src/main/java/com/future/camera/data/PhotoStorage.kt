@@ -73,18 +73,31 @@ object PhotoStorage {
             override fun onCaptureSuccess(image: androidx.camera.core.ImageProxy) {
                 try {
                     val rotation = image.imageInfo.rotationDegrees
-                    var bmp = image.toBitmap()
+                    val src = image.toBitmap()
                     image.close()
-                    if (rotation != 0) {
-                        val m = android.graphics.Matrix().apply { postRotate(rotation.toFloat()) }
-                        bmp = android.graphics.Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+                    // סיבוב וחיתוך בפעולה אחת (CropMath): בלי ביטמפ מלא מסובב באמצע.
+                    // כל ביטמפ ביניים משוחרר מיד - בזיכרון לכל היותר שניים בבת אחת.
+                    val m = if (rotation != 0) android.graphics.Matrix().apply { postRotate(rotation.toFloat()) } else null
+                    val rect = if (square) CropMath.squareSourceRect(src.width, src.height, rotation) else null
+                    var bmp = when {
+                        rect != null -> android.graphics.Bitmap.createBitmap(src, rect[0], rect[1], rect[2], rect[3], m, m != null)
+                        m != null -> android.graphics.Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+                        else -> src
                     }
-                    if (square) {
+                    if (bmp !== src) src.recycle()
+                    if (square && rect == null) {
+                        // סיבוב שאינו כפולה של 90 (לא אמור לקרות) - הדרך הישנה.
                         val side = minOf(bmp.width, bmp.height)
-                        bmp = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+                        val cropped = android.graphics.Bitmap.createBitmap(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side)
+                        if (cropped !== bmp) bmp.recycle()
+                        bmp = cropped
                     }
-                    if (matrix != null) bmp = com.future.camera.data.CameraFilter.apply(bmp, matrix)
-                    val uri = saveJpeg(context, bmp)
+                    if (matrix != null) {
+                        val filtered = com.future.camera.data.CameraFilter.apply(bmp, matrix)
+                        if (filtered !== bmp) bmp.recycle()
+                        bmp = filtered
+                    }
+                    val uri = try { saveJpeg(context, bmp) } finally { bmp.recycle() }
                     main.execute { if (uri != null) onSaved(uri) else onError(IllegalStateException("save failed")) }
                 } catch (e: Throwable) {
                     // OutOfMemoryError לא Exception: בלי לתפוס אותו onError לא נקרא, ו-busy נתקע במצב רצף

@@ -46,6 +46,7 @@ import com.future.futureui.controlcenter.logic.GridControlManager
 import com.future.futureui.controlcenter.ui.components.*
 import com.future.futureui.utils.cascadeIn
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import java.text.SimpleDateFormat
 import java.util.*
 import com.future.sharednav.focus.animateFocusColor
@@ -98,19 +99,38 @@ fun ControlCenterScreen(
     // הכיוונים/OK של השלט לא מגיעים לשום מקום, וכל הכפתורים נראים "לא עובדים".
     val initialFocusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) {
-        isVisible = true
-        while(true) {
+    // המצבים מתעדכנים משידורי המערכת (startLiveUpdates) ולא מסקירה של 500ms. ריענון
+    // מלא איטי (כל 3 שניות) נשאר כגיבוי למה שאין לו שידור, ולמתג שלא הצליח בפועל.
+    // הכל רק כשהמסך דולק - החלון נשאר מורכב גם כשהמסך כבה מעליו.
+    val screenOn by com.future.futureui.utils.rememberScreenInteractive()
+    DisposableEffect(manager) {
+        val stop = manager.startLiveUpdates()
+        onDispose { stop() }
+    }
+    LaunchedEffect(Unit) { isVisible = true }
+    LaunchedEffect(screenOn) {
+        if (!screenOn) return@LaunchedEffect
+        while (true) {
             manager.updateStates()
             manager.updateMediaController()
-            manager.updateProgress()
-            // Faster update when visible for responsive toggles
-            delay(500)
+            delay(3000)
+        }
+    }
+    // פס ההתקדמות של המדיה: רק בזמן ניגון, פעם בשנייה
+    LaunchedEffect(manager, screenOn) {
+        if (!screenOn) return@LaunchedEffect
+        snapshotFlow { manager.isPlaying }.collectLatest { playing ->
+            if (!playing) return@collectLatest
+            while (true) {
+                manager.updateProgress()
+                delay(1000)
+            }
         }
     }
 
-    // מצב פקדי הרשת נקרא בקצב איטי יותר מהלולאה למעלה - חלק מהקריאות עוברות דרך root
-    LaunchedEffect(activeControlIds) {
+    // מצב פקדי הרשת נקרא בקצב איטי יותר - חלק מהקריאות עוברות דרך root (סשן su אחד לכל ריענון)
+    LaunchedEffect(activeControlIds, screenOn) {
+        if (!screenOn) return@LaunchedEffect
         while (true) {
             gridManager.refresh(activeControlIds)
             delay(2000)

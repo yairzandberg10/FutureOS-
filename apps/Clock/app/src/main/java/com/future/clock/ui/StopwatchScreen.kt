@@ -75,6 +75,31 @@ private fun LapRow(lapLabel: String, time: String, theme: FutureTheme) {
     }
 }
 
+/**
+ * הזמן הרץ. קורא את displayedElapsed רק כאן, כך שהעדכון כל 30ms מרנדר מחדש
+ * את הטקסט הזה בלבד ולא את כל המסך ורשימת ההקפות.
+ */
+@Composable
+private fun ElapsedText(theme: FutureTheme) {
+    Text(
+        formatElapsed(StopwatchState.displayedElapsed),
+        color = theme.textColor,
+        fontSize = FutureTypography.hero,
+        fontWeight = FutureTypography.weightLight,
+        fontFamily = FutureTypography.monoFamily
+    )
+}
+
+/** פס סיבוב השניות - גם הוא קורא את הזמן רק בתוכו. */
+@Composable
+private fun ElapsedProgress(theme: FutureTheme) {
+    FutureProgressBar(
+        progress = (StopwatchState.displayedElapsed % 60_000L) / 60_000f,
+        theme = theme,
+        modifier = Modifier.padding(start = FutureDimens.spacingXxl, end = FutureDimens.spacingXxl, bottom = FutureDimens.spacingLg),
+    )
+}
+
 @Composable
 fun StopwatchScreen(theme: FutureTheme, onBack: () -> Unit) {
     val laps = StopwatchState.laps
@@ -83,6 +108,9 @@ fun StopwatchScreen(theme: FutureTheme, onBack: () -> Unit) {
     val focusRequester = remember { FocusRequester() }
     val secondaryFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
+    // רשימת ההקפות עם מפתחות: הקפה חדשה נכנסת בראש. בלי גלילה יזומה, LazyColumn
+    // עם מפתחות היה נשאר על ההקפה הקודמת והחדשה הייתה מוסתרת מעליה.
+    val lapListState = androidx.compose.foundation.lazy.rememberLazyListState()
     // CLK-D06/D07: אחרי "התחל" הפוקוס עובר ל"הקפה" (OK שני לא עוצר בטעות), ואחרי "איפוס" חוזר ל"התחל".
     fun focusAfterFrame(requester: FocusRequester) {
         scope.launch {
@@ -111,23 +139,13 @@ fun StopwatchScreen(theme: FutureTheme, onBack: () -> Unit) {
                 ToolsHeader(title = tr("שעון עצר"), theme = theme, onBack = onBack)
 
                 Box(modifier = Modifier.fillMaxWidth().padding(vertical = FutureDimens.spacingXl), contentAlignment = Alignment.Center) {
-                    Text(
-                        formatElapsed(StopwatchState.displayedElapsed),
-                        color = theme.textColor,
-                        fontSize = FutureTypography.hero,
-                        fontWeight = FutureTypography.weightLight,
-                        fontFamily = FutureTypography.monoFamily
-                    )
+                    ElapsedText(theme)
                 }
 
                 // סיבוב השניות מתחת לשעון (ui_kits/clock). המספרים הגדולים
                 // משתנים לאט מכדי למסור "רץ" במבט חטוף; הפס עושה את זה.
                 if (StopwatchState.isRunning) {
-                    FutureProgressBar(
-                        progress = (StopwatchState.displayedElapsed % 60_000L) / 60_000f,
-                        theme = theme,
-                        modifier = Modifier.padding(start = FutureDimens.spacingXxl, end = FutureDimens.spacingXxl, bottom = FutureDimens.spacingLg),
-                    )
+                    ElapsedProgress(theme)
                 }
 
                 // כפתורי המערכת (Button.jsx) - גלולה אטומה 44dp, ולא העיגולים
@@ -149,7 +167,9 @@ fun StopwatchScreen(theme: FutureTheme, onBack: () -> Unit) {
                     secondaryLabel = if (StopwatchState.isRunning) tr("הקפה") else tr("איפוס"),
                     onSecondary = {
                         if (StopwatchState.isRunning) {
+                            val atTop = lapListState.firstVisibleItemIndex == 0 && lapListState.firstVisibleItemScrollOffset == 0
                             laps.add(0, StopwatchState.displayedElapsed)
+                            if (atTop) scope.launch { lapListState.scrollToItem(0) }
                         } else {
                             StopwatchState.elapsedBeforeStart = 0L
                             StopwatchState.displayedElapsed = 0L
@@ -164,10 +184,12 @@ fun StopwatchScreen(theme: FutureTheme, onBack: () -> Unit) {
 
                 if (laps.isNotEmpty()) {
                     LazyColumn(
+                        state = lapListState,
                         modifier = Modifier.weight(1f).padding(top = FutureDimens.spacingLg),
                         contentPadding = PaddingValues(horizontal = FutureDimens.spacingXl, vertical = FutureDimens.spacingXs),
                     ) {
-                        itemsIndexed(laps) { index, lap ->
+                        // מפתח = מספר ההקפה (ייחודי ויציב; הקפה חדשה נכנסת בראש הרשימה).
+                        itemsIndexed(laps, key = { index, _ -> laps.size - index }) { index, lap ->
                             LapRow(lapLabel = tr("הקפה {0}", laps.size - index), time = formatElapsed(lap), theme = theme)
                         }
                     }

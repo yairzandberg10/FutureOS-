@@ -98,9 +98,25 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     // מסך הבית בחזית - השורה שקופה מעל הטפט
     private val onHome = mutableStateOf(false)
 
+    // מתי הדגימה הממתינה תרוץ (uptime), 0 = אין דגימה ממתינה
+    private var toneDueAt = 0L
+
     private fun scheduleToneSample(delayMs: Long) {
         mainHandler.removeCallbacks(toneRunnable)
+        toneDueAt = SystemClock.uptimeMillis() + delayMs
         mainHandler.postDelayed(toneRunnable, delayMs)
+    }
+
+    /**
+     * דגימה אחרי לחיצת מקש: רק כשהמשתמש עוצר ללחוץ, ולא יותר מפעם ב-
+     * [KEY_TONE_MIN_GAP_MS] - קודם כל לחיצה צילמה את המסך כולו. מעבר חלון עדיין
+     * דוגם מיד (onAccessibilityEvent), וזה לא דוחה דגימה מוקדמת יותר שכבר ממתינה.
+     */
+    private fun scheduleKeyToneSample() {
+        val now = SystemClock.uptimeMillis()
+        val delay = com.future.futureui.statusbar.logic.BarTone.keyDrivenDelay(now, lastToneShotAt, KEY_TONE_DEBOUNCE_MS, KEY_TONE_MIN_GAP_MS)
+        if (!com.future.futureui.statusbar.logic.BarTone.shouldReplace(now, toneDueAt, now + delay)) return
+        scheduleToneSample(delay)
     }
 
     /**
@@ -110,6 +126,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
      * הבהירות הממוצעת - הצילום עצמו לא נשמר ולא יוצא מהפונקציה.
      */
     private fun sampleBarTone() {
+        toneDueAt = 0L
         val now = SystemClock.uptimeMillis()
         // המערכת מגבילה takeScreenshot (גם צילומי האחרונות והזכוכית משתמשים בו) - מנסים שוב מאוחר יותר.
         if (now - lastToneShotAt < MIN_SHOT_INTERVAL_MS) { scheduleToneSample(MIN_SHOT_INTERVAL_MS - (now - lastToneShotAt) + 10); return }
@@ -145,67 +162,32 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         }
     }
 
-    /** מה נמדד ברצועה: הבהירות הממוצעת, והצבע השולט אם יש כזה. */
-    private class StripSample(val luma: Float, val dominant: Int?)
-
-    private fun relativeLuma(c: Int): Float {
-        val r = (c shr 16) and 0xFF
-        val g = (c shr 8) and 0xFF
-        val b = c and 0xFF
-        return ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0).toFloat()
-    }
+    private fun relativeLuma(c: Int): Float = com.future.futureui.statusbar.logic.BarTone.relativeLuma(c)
 
     /**
-     * רצועה ברוחב המסך ובגובה 24dp שמיד מתחת לשורה: הבהירות הממוצעת, ובנוסף הצבע
-     * השולט - הפיקסלים מקובצים לפי 4 ביטים לערוץ, ואם קבוצה אחת מכסה לפחות 55%
-     * מהרצועה (רקע של אפליקציה, כותרת צבעונית) מוחזר הממוצע שלה. כך טקסט קטן
-     * בתוך הרצועה לא צובע את השורה. רצועה מעורבת (טפט, תמונה) - null.
+     * רצועה ברוחב המסך ובגובה 24dp שמיד מתחת לשורה: הבהירות הממוצעת והצבע השולט
+     * (ר' BarTone.measure). מהעותק נקראות רק שורות הרצועה, בקריאה אחת ל-getPixels
+     * (קודם: getPixel לכל פיקסל). ביטמפ ה-hardware וגם העותק משוחררים מיד.
+     *
+     * העותק עצמו עדיין של המסך כולו: Bitmap.createBitmap(hw, x, y, w, h) על ביטמפ
+     * HARDWARE מעתיק בעצמו את כל המסך לזיכרון ואחר כך מעלה את החיתוך בחזרה ל-GPU,
+     * כלומר יקר יותר. במקום זה מצמצמים כמה פעמים הצילום קורה (ר' scheduleKeyToneSample).
      */
-    private fun measureStrip(hardware: android.graphics.Bitmap): StripSample {
+    private fun measureStrip(hardware: android.graphics.Bitmap): com.future.futureui.statusbar.logic.BarTone.Sample {
         val density = resources.displayMetrics.density
         val top = (StatusBarLayoutManager.HEIGHT_DP * density).toInt()
         val stripHeight = (24 * density).toInt().coerceAtLeast(1)
-        val soft = hardware.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val copy: android.graphics.Bitmap? = runCatching { hardware.copy(android.graphics.Bitmap.Config.ARGB_8888, false) }.getOrNull()
         hardware.recycle()
+        val soft = copy ?: return com.future.futureui.statusbar.logic.BarTone.Sample(0f, null)
         try {
+            val w = soft.width
             val y0 = top.coerceIn(0, soft.height - 1)
-            val y1 = (y0 + stripHeight).coerceAtMost(soft.height)
-            var sum = 0.0
-            var count = 0
-            val hits = IntArray(4096)
-            val sumR = LongArray(4096)
-            val sumG = LongArray(4096)
-            val sumB = LongArray(4096)
-            var y = y0
-            while (y < y1) {
-                var x = 0
-                while (x < soft.width) {
-                    val c = soft.getPixel(x, y)
-                    val r = (c shr 16) and 0xFF
-                    val g = (c shr 8) and 0xFF
-                    val b = c and 0xFF
-                    sum += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
-                    count++
-                    val bucket = ((r shr 4) shl 8) or ((g shr 4) shl 4) or (b shr 4)
-                    hits[bucket]++
-                    sumR[bucket] += r.toLong()
-                    sumG[bucket] += g.toLong()
-                    sumB[bucket] += b.toLong()
-                    x += 8
-                }
-                y += 4
-            }
-            if (count == 0) return StripSample(0f, null)
-            var best = 0
-            for (i in 1 until hits.size) if (hits[i] > hits[best]) best = i
-            val n = hits[best]
-            val dominant = if (n >= count * 0.55f) {
-                val r = (sumR[best] / n).toInt()
-                val g = (sumG[best] / n).toInt()
-                val b = (sumB[best] / n).toInt()
-                (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-            } else null
-            return StripSample((sum / count).toFloat(), dominant)
+            val rows = (y0 + stripHeight).coerceAtMost(soft.height) - y0
+            if (w <= 0 || rows <= 0) return com.future.futureui.statusbar.logic.BarTone.Sample(0f, null)
+            val pixels = IntArray(w * rows)
+            soft.getPixels(pixels, 0, w, 0, y0, w, rows)
+            return com.future.futureui.statusbar.logic.BarTone.measure(pixels, w, rows)
         } finally {
             soft.recycle()
         }
@@ -444,11 +426,17 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
-        if (event.action == KeyEvent.ACTION_UP) scheduleToneSample(160)
-        // כשהמשתמש מפסיק ללחוץ - מצלמים שוב, כדי שכרטיס האחרונות יראה איפה עזבנו
+        // מקש לא מצלם את המסך מיד: הגוון נדגם רק כשהמשתמש עוצר ולכל היותר פעם
+        // בשנייה וחצי (מעבר חלון דוגם מיד, ב-onAccessibilityEvent).
+        if (event.action == KeyEvent.ACTION_UP) scheduleKeyToneSample()
+        // כשהמשתמש מפסיק ללחוץ - מצלמים שוב, כדי שכרטיס האחרונות יראה איפה עזבנו.
+        // לכל היותר פעם ב-10 שניות לאותה אפליקציה (הצילום נדחה, לא מבוטל), ופתיחת
+        // האחרונות ממילא מצלמת מחדש את האפליקציה שבחזית.
         if (event.action == KeyEvent.ACTION_UP && !recentsVisible) {
             val fg = FutureUIState.foregroundPackage
-            if (fg != null && recentAppsManager.isTop(fg)) recentSnapshots.schedule(fg, 1500, ::isSnapshotTarget)
+            if (fg != null && recentAppsManager.isTop(fg)) {
+                recentSnapshots.scheduleThrottled(fg, KEY_SNAPSHOT_DEBOUNCE_MS, KEY_SNAPSHOT_MIN_GAP_MS, ::isSnapshotTarget)
+            }
         }
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) {
@@ -1037,6 +1025,14 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         /** הדגימה השנייה, אחרי שאנימציית המעבר (200ms + קפיץ) נגמרה. חייבת להיות
          *  לפחות MIN_SHOT_INTERVAL_MS אחרי הראשונה, אחרת היא נדחית בכל מקרה. */
         private const val TONE_FOLLOW_UP_MS = 400L
+        /** דגימת גוון אחרי מקש: מחכים שהמשתמש יעצור... */
+        private const val KEY_TONE_DEBOUNCE_MS = 350L
+        /** ...ולא יותר מפעם כזו בכל פרק הזמן הזה. */
+        private const val KEY_TONE_MIN_GAP_MS = 1500L
+        /** צילום לכרטיס האחרונות אחרי שהמשתמש הפסיק ללחוץ. */
+        private const val KEY_SNAPSHOT_DEBOUNCE_MS = 1500L
+        /** לכל היותר צילום כזה אחד לאפליקציה בכל פרק הזמן הזה. */
+        private const val KEY_SNAPSHOT_MIN_GAP_MS = 10_000L
         const val ACTION_SHOW_POWER_MENU = "com.future.futureui.ACTION_SHOW_POWER_MENU"
         const val ACTION_LOCK_NOW = "com.future.futureui.ACTION_LOCK_NOW"
         private val POWER_MENU_CLASS_HINTS = listOf("globalactions", "ActionsDialog", "PowerMenu", "ShutdownDialog")

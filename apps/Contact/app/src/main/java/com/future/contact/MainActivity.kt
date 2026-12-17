@@ -171,11 +171,15 @@ class MainActivity : ComponentActivity() {
 
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
+                // ה-ON_RESUME הראשון מגיע מיד עם הרישום, כש-LaunchedEffect(hasPermission, sort)
+                // כבר טוען - בלי זה כל פתיחה טענה את כל אנשי הקשר פעמיים. (אם ההרשאה
+                // השתנתה, ה-LaunchedEffect טוען שוב בעצמו.)
+                var firstResume = true
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                         // הרשאה שאושרה מחוץ לאפליקציה (בהגדרות) נקלטת כאן, לא רק בתשובת בקשה בתוך האפליקציה
                         hasPermission = repository.hasContactsPermission()
-                        reload()
+                        if (firstResume) firstResume = false else reload()
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)

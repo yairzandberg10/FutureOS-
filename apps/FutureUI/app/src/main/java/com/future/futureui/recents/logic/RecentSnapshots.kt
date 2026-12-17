@@ -62,6 +62,22 @@ class RecentSnapshots(
         main.postDelayed(task, delayMs)
     }
 
+    // מתי צולמה כל אפליקציה לאחרונה (uptime) - ל-[scheduleThrottled]
+    private val lastCaptureAt = HashMap<String, Long>()
+
+    /**
+     * כמו [schedule], אבל לכל היותר צילום אחד של [pkg] בכל [minGapMs]: אם צולמה
+     * לאחרונה, הצילום נדחה עד שיעבור הזמן (ולא מבוטל), כך שהכרטיס עדיין מתעדכן.
+     * זה המסלול של "המשתמש הפסיק ללחוץ על מקשים" - בלי זה כל הפסקה קטנה בגלילה
+     * עלתה בצילום מסך מלא, הקטנה, דחיסת WEBP וכתיבה לדיסק.
+     */
+    fun scheduleThrottled(pkg: String, delayMs: Long, minGapMs: Long, isCapturable: (String) -> Boolean) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val last = lastCaptureAt[pkg] ?: 0L
+        val gapLeft = if (last <= 0L) 0L else (last + minGapMs - now).coerceAtLeast(0L)
+        schedule(pkg, maxOf(delayMs, gapLeft), isCapturable)
+    }
+
     fun cancelPending() {
         pending?.let(main::removeCallbacks)
         pending = null
@@ -73,6 +89,7 @@ class RecentSnapshots(
         // המערכת מגבילה את takeScreenshot לפעם בשליש שנייה בערך
         if (now - lastShotAt < 400) { onDone?.invoke(); return }
         lastShotAt = now
+        lastCaptureAt[pkg] = now
         try {
             service.takeScreenshot(Display.DEFAULT_DISPLAY, io, object : AccessibilityService.TakeScreenshotCallback {
                 override fun onSuccess(result: AccessibilityService.ScreenshotResult) {

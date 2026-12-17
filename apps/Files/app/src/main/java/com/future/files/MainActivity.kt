@@ -38,6 +38,7 @@ import com.future.files.ui.PdfViewerScreen
 import com.future.files.ui.TextViewerScreen
 import com.future.sharednav.theme.FutureTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -75,6 +76,13 @@ private class PickRequest(private val mimeTypes: List<String>) {
             return PickRequest(types)
         }
     }
+}
+
+/** זיכרון קטן של סריקת מסך הבית - ר' ה-LaunchedEffect של מסך הבית. */
+private class HomeScanMemo {
+    var scannedAt = 0L
+    var keys: String? = null
+    var tick = -1
 }
 
 class MainActivity : ComponentActivity() {
@@ -143,11 +151,17 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
+            // מצב הסריקה של מסך הבית (לא state - לא מרנדר): זמן הסריקה האחרונה,
+            // והמפתחות וה-resumeTick של ההרצה האחרונה של ה-effect.
+            val homeScan = remember { HomeScanMemo() }
             val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
             DisposableEffect(lifecycleOwner) {
+                // ה-ON_RESUME הראשון מגיע מיד עם הרישום, אחרי שהטעינה הראשונה כבר רצה -
+                // מעלים את resumeTick רק מהחזרה הבאה, כדי לא לסרוק פעמיים בפתיחה.
+                var firstResume = true
                 val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                        resumeTick++
+                        if (firstResume) firstResume = false else resumeTick++
                         hasAccess = repository.hasAllFilesAccess()
                         developer = com.future.files.data.isDeveloperMode(this@MainActivity)
                         val shared = ThemeClient.getTheme(this@MainActivity)
@@ -183,10 +197,21 @@ class MainActivity : ComponentActivity() {
                 if (hasAccess && !atHome) reloadEntries(rescan = false)
             }
             // מסך הבית: סריקה ונפח, בכל חזרה אליו.
+            // חזרה לאפליקציה סורקת שוב רק אם הסריקה הקודמת ישנה מ-30 שניות.
             LaunchedEffect(hasAccess, atHome, developer, resumeTick) {
+                val keys = "$hasAccess|$atHome|$developer"
+                // רק resumeTick השתנה מאז ההרצה הקודמת (שום מפתח אחר).
+                val onlyResumed = scanned != null && keys == homeScan.keys && resumeTick != homeScan.tick
+                homeScan.keys = keys
+                homeScan.tick = resumeTick
                 if (!hasAccess || !atHome) return@LaunchedEffect
+                // נפח האחסון זול (StatFs) - מתעדכן תמיד.
                 storage = withContext(Dispatchers.IO) { repository.storageUsage() }
-                scanned = withContext(Dispatchers.IO) { repository.scanUserFiles(developer) }
+                if (onlyResumed && !com.future.files.logic.ScanThrottle.shouldRescanOnResume(homeScan.scannedAt, System.currentTimeMillis())) {
+                    return@LaunchedEffect
+                }
+                scanned = withContext(Dispatchers.IO) { repository.scanUserFiles(developer) { isActive } }
+                homeScan.scannedAt = System.currentTimeMillis()
             }
 
             fun goUp() {

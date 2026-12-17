@@ -6,9 +6,10 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * המקלדת שולחת את זה כשהיא נפתחת: טוען את מודל Whisper לזיכרון התהליך
- * כבר עכשיו, כך שכשמחזיקים 0 לתמלול המודל כבר מוכן ולא נטען מאפס
- * (264MB, כמה שניות). אם המודל כבר טעון - loadModel חוזר מיד.
+ * המקלדת שולחת את זה כשמתחילים להחזיק את 0 (תמלול): טוען את מודל Whisper
+ * לזיכרון התהליך כבר עכשיו, כך שהוא נטען במקביל להחזקה ולהקלטה ולא מאפס
+ * בסופה (264MB, כמה שניות). אם המודל כבר טעון - preload חוזר מיד. המודל
+ * משתחרר שוב אחרי דקה בלי שימוש (ר' LocalSpeechEngine).
  */
 class AsrWarmupReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

@@ -145,6 +145,29 @@ fun AssistantScreen(theme: FutureTheme, onExit: () -> Unit) {
     // יציאה מהעוזר (BACK / סגירה) עוצרת את ההקראה, אחרת כל התור היה ממשיך להישמע
     DisposableEffect(Unit) { onDispose { piperTts.stop() } }
     val speechEngine = remember { LocalSpeechEngine(context) }
+    // כל עוד חלון העוזר גלוי (מילת ההפעלה מתמללת כל הזמן) מודל התמלול לא משתחרר
+    // בזמן בטלה (ר' LocalSpeechEngine.hold). ברקע - כן.
+    val holdOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(holdOwner) {
+        var holding = false
+        fun setHold(on: Boolean) {
+            if (on == holding) return
+            holding = on
+            if (on) LocalSpeechEngine.hold() else LocalSpeechEngine.unhold()
+        }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> setHold(true)
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> setHold(false)
+                else -> Unit
+            }
+        }
+        holdOwner.lifecycle.addObserver(observer)
+        onDispose {
+            holdOwner.lifecycle.removeObserver(observer)
+            setHold(false)
+        }
+    }
     // גוגל בעברית כשאפשר, Whisper המקומי כגיבוי (ר' HybridSpeech).
     val speech = remember { com.future.assistant.asr.HybridSpeech(context, speechEngine) }
 

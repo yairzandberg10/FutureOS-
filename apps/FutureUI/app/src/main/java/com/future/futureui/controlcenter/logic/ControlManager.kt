@@ -690,6 +690,55 @@ class ControlManager(private val context: Context) {
         }
     }
 
+    /**
+     * מאזינים לשינויי מצב בזמן שמרכז הבקרה פתוח, במקום לסקור את כל המצבים כל
+     * 500ms: שידורי מערכת (ווליום, נא לא להפריע, Bluetooth, Wi-Fi, מצב טיסה,
+     * מיקום, חיסכון בסוללה, ערכת נושא) קוראים ל-[updateStates], ושינוי בסשנים
+     * של מדיה קורא ל-[updateMediaController]. מחזיר פונקציה שמבטלת את הרישום.
+     * מה שאין לו שידור (חיזוי טקסט במקלדת, נתונים סלולריים) נתפס בריענון האיטי
+     * של המסך עצמו. נקראת מה-main thread.
+     */
+    fun startLiveUpdates(): () -> Unit {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) {
+                updateStates()
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction("android.media.VOLUME_CHANGED_ACTION")
+            addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+            addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+            addAction(Intent.ACTION_CONFIGURATION_CHANGED)
+        }
+        val registered = runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(
+                context, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
+        }.onFailure { Log.w("ControlManager", "state receiver failed", it) }.isSuccess
+
+        val sessions = runCatching { context.getSystemService(Context.MEDIA_SESSION_SERVICE) as? android.media.session.MediaSessionManager }.getOrNull()
+        val sessionsListener = android.media.session.MediaSessionManager.OnActiveSessionsChangedListener { updateMediaController() }
+        val sessionsRegistered = sessions != null && runCatching {
+            sessions.addOnActiveSessionsChangedListener(
+                sessionsListener,
+                android.content.ComponentName(context, MediaControlService::class.java),
+                mainHandler,
+            )
+        }.isSuccess
+
+        return {
+            if (registered) runCatching { context.unregisterReceiver(receiver) }
+            if (sessionsRegistered) runCatching { sessions?.removeOnActiveSessionsChangedListener(sessionsListener) }
+        }
+    }
+
     /** צילום של כל מצבי המערכת - נבנה ב-thread רקע ומוחל בבת אחת על ה-main thread. */
     private class SystemStates(
         val volume: Float,

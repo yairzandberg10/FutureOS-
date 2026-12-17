@@ -59,6 +59,9 @@ class AssistantRecognitionService : RecognitionService() {
         // מגיע מכל אפליקציה שמתחברת לשירות ועובר לקוד native של Whisper - רק קוד שפה תקין.
         currentLanguage = recognizerIntent?.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE)?.substringBefore('-')
             ?.lowercase()?.takeIf { it.matches(Regex("[a-z]{2,3}")) } ?: "he"
+        // המודל אולי שוחרר בזמן בטלה (ר' LocalSpeechEngine) - נטען שוב במקביל להקלטה,
+        // כך שהתמלול בסופה לא מתחיל מטעינה. כשהוא כבר טעון זה חוזר מיד.
+        LocalSpeechEngine.preloadAsync(this)
         try {
             listener.readyForSpeech(Bundle())
         } catch (e: Exception) {
