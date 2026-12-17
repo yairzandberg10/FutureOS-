@@ -8,7 +8,11 @@ import { createECDH, createPrivateKey, createPublicKey, hkdfSync, sign, verify }
 
 const P256_ORDER = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 
-export const MANIFEST_DAYS = 365;
+// A signed list stays valid this long. Short on purpose: a stolen or replayed old list stops
+// working within a month (the phone also rejects a list older than the last one it accepted,
+// UpdatePolicy.notRolledBack). The site must be rebuilt (any deploy) at least this often, or
+// phones stop seeing updates until the next build.
+export const MANIFEST_DAYS = 30;
 export const MAX_APK_BYTES = 90 * 1024 * 1024; // same cap as UpdatePolicy.MAX_SIZE on the phone
 // Where phones download the APKs. Today the code repo's "apks" release. Before the code repo goes
 // private, set APK_HOST=releases on the Render site so phones use the public files-only repo

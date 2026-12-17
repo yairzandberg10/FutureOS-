@@ -110,4 +110,35 @@ class MessageLogicTest {
         assertEquals(listOf(2L, 1L), agg.conversations { Contact(it, it) }.map { it.threadId })
         assertTrue(ConversationAggregator().conversations { Contact(it, it) }.isEmpty())
     }
+
+    /** סריקה בלי BODY + מילוי גוף לפי _id נותנת בדיוק את מה שסריקה עם BODY נותנת. */
+    @Test fun aggregatorTwoPassMatchesSinglePass() {
+        data class Row(val id: Long, val thread: Long, val address: String, val body: String?, val date: Long, val read: Boolean)
+        val rows = listOf( // DATE DESC
+            Row(40, 7, "+972501234567", "חדש", 300, false),
+            Row(12, 9, "036001234", null, 250, true),
+            Row(41, 7, "+972501234567", "ישן", 200, false),
+            Row(5, 3, "*019", "טיוטה", 150, true),
+            Row(3, 9, "036001234", "קודם", 100, false),
+            Row(1, 7, "+972501234567", "עוד יותר ישן", 50, true),
+        )
+        val single = ConversationAggregator()
+        rows.forEach { single.add(it.thread, it.address, it.body, it.date, it.read) }
+        val twoPass = ConversationAggregator()
+        rows.forEach { twoPass.add(it.thread, it.address, null, it.date, it.read, it.id) }
+        assertEquals(listOf(40L, 12L, 5L), twoPass.lastMessageIds())
+        val bodies = rows.associate { it.id to it.body }.filterKeys { it in twoPass.lastMessageIds() }
+        twoPass.fillBodies(bodies)
+        val resolve: (String) -> Contact = { Contact(it, it) }
+        assertEquals(single.conversations(resolve), twoPass.conversations(resolve))
+    }
+
+    @Test fun aggregatorChunksAndPlaceholders() {
+        val ids = (1L..1201L).toList()
+        val chunks = ConversationAggregator.chunkIds(ids)
+        assertEquals(listOf(500, 500, 201), chunks.map { it.size })
+        assertEquals(ids, chunks.flatten())
+        assertEquals("?,?,?", ConversationAggregator.placeholders(3))
+        assertEquals("?", ConversationAggregator.placeholders(1))
+    }
 }

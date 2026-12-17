@@ -22,8 +22,18 @@ class LocalSpeechEngine(private val context: Context) {
     /** טוען את המודל מה-assets (מעתיק לאחסון פנימי בפעם הראשונה). חוסם - יש לקרוא מ-thread ברקע. */
     fun loadModel() = preload(context)
 
+    // בזמן הקלטה המודל לא משתחרר (ר' hold) - התמלול בסופה צריך אותו
+    private var holdingForRecording = false
+
+    private fun holdForRecording(on: Boolean) = synchronized(this) {
+        if (on == holdingForRecording) return@synchronized
+        holdingForRecording = on
+        if (on) hold() else unhold()
+    }
+
     /** [onLevel] - עוצמת הקול בזמן אמת (סקאלת onRmsChanged), מ-thread ההקלטה. */
     fun startRecording(onLevel: ((Float) -> Unit)? = null) {
+        holdForRecording(true)
         recorder.setLevelListener(onLevel?.let { cb -> Recorder.LevelListener { cb(it) } })
         recorder.setFilePath(wavFile.absolutePath)
         recorder.start()
@@ -31,8 +41,12 @@ class LocalSpeechEngine(private val context: Context) {
 
     /** עוצר את ההקלטה בלי לתמלל (ביטול). */
     fun cancelRecording() {
-        recorder.stop()
-        wavFile.delete()
+        try {
+            recorder.stop()
+            wavFile.delete()
+        } finally {
+            holdForRecording(false)
+        }
     }
 
     /** עוצר את ההקלטה ומתמלל. חוסם - יש לקרוא מ-thread ברקע. מחזיר טקסט ריק אם נכשל.
@@ -40,19 +54,27 @@ class LocalSpeechEngine(private val context: Context) {
      * (ggml-small, בלי סיומת ".en") רב-לשוני, לא רק עברית (ר' AssistantRecognitionService
      * שמעביר כאן את שפת המקלדת הנוכחית כשמקלדת T9 מבקשת תמלול). */
     fun stopRecordingAndTranscribe(language: String = "he"): String {
-        recorder.stop()
-        val raw = WaveUtil.getSamples(wavFile.absolutePath)
-        // ההקלטה (קול המשתמש, כל מה שהוכתב - גם מהמקלדת) לא נשארת על הדיסק אחרי התמלול.
-        wavFile.delete()
-        val samples = trimSilence(raw)
-        if (samples.isEmpty()) return ""
-        // ההקלטה מתחילה עוד לפני שהמודל סיים להיטען - כאן מחכים לטעינה אם
-        // היא עדיין רצה (preload נועל את אותו lock), במקום להחזיר טקסט ריק.
-        val whisper = sharedWhisper ?: runCatching { preload(context); sharedWhisper }.getOrNull() ?: return ""
-        // העוזר והשירות (AssistantRecognitionService) רצים באותו תהליך וחולקים
-        // את אותו context, ש-whisper_full לא בטוח להריץ עליו במקביל.
-        val text = synchronized(lock) { whisper.transcribe(samples, language) }
-        return RepetitionFilter.collapse(text)
+        try {
+            recorder.stop()
+            val raw = WaveUtil.getSamples(wavFile.absolutePath)
+            // ההקלטה (קול המשתמש, כל מה שהוכתב - גם מהמקלדת) לא נשארת על הדיסק אחרי התמלול.
+            wavFile.delete()
+            val samples = trimSilence(raw)
+            if (samples.isEmpty()) return ""
+            // ההקלטה מתחילה עוד לפני שהמודל סיים להיטען (או אחרי שהוא שוחרר בזמן
+            // בטלה) - כאן מחכים לטעינה, במקום להחזיר טקסט ריק. המודל נלקח בתוך
+            // ה-lock, כדי ששחרור בטלה לא ישחרר אותו בין הלקיחה לתמלול.
+            // העוזר והשירות (AssistantRecognitionService) רצים באותו תהליך וחולקים
+            // את אותו context, ש-whisper_full לא בטוח להריץ עליו במקביל.
+            val text = synchronized(lock) {
+                val whisper = sharedWhisper ?: runCatching { preload(context); sharedWhisper }.getOrNull() ?: return ""
+                whisper.transcribe(samples, language)
+            }
+            return RepetitionFilter.collapse(text)
+        } finally {
+            touch()
+            holdForRecording(false)
+        }
     }
 
     /**
@@ -121,9 +143,69 @@ class LocalSpeechEngine(private val context: Context) {
         fun transcribeSamples(context: Context, raw: FloatArray, prompt: String? = null, fast: Boolean = false, maxTokens: Int = 0): String {
             val samples = trimSilence(raw)
             if (samples.isEmpty()) return ""
-            val whisper = sharedWhisper ?: runCatching { preload(context); sharedWhisper }.getOrNull() ?: return ""
-            val text = synchronized(lock) { whisper.transcribe(samples, "he", prompt, fast, maxTokens) }
-            return RepetitionFilter.collapse(text)
+            try {
+                val text = synchronized(lock) {
+                    val whisper = sharedWhisper ?: runCatching { preload(context); sharedWhisper }.getOrNull() ?: return ""
+                    whisper.transcribe(samples, "he", prompt, fast, maxTokens)
+                }
+                return RepetitionFilter.collapse(text)
+            } finally {
+                touch()
+            }
+        }
+
+        // ---- שחרור המודל בזמן בטלה ----
+        // המודל (264MB) נשאר בזיכרון של התהליך. קודם הוא נטען בכל פעם שהמקלדת נפתחה
+        // בשדה טקסט ונשאר שם לתמיד - לחץ זיכרון קבוע על מכשיר של 4GB. עכשיו הוא
+        // משתחרר אחרי [IDLE_RELEASE_MS] בלי שימוש, כשאף אחד לא "מחזיק" אותו:
+        // חלון העוזר הפתוח (מילת ההפעלה מתמללת כל הזמן) או הקלטה שבאמצע.
+        // השימוש הבא טוען אותו מחדש (preload), כמו בפעם הראשונה.
+
+        private const val IDLE_RELEASE_MS = 60_000L
+        private val holdLock = Any()
+        private var holds = 0
+        @Volatile private var lastUsedAt = 0L
+        private val idleHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+        private val idleCheck = Runnable { Thread { releaseIfIdle() }.start() }
+
+        /** מסמן שימוש במודל ומתזמן בדיקת בטלה. */
+        private fun touch() {
+            lastUsedAt = android.os.SystemClock.elapsedRealtime()
+            scheduleIdleCheck(IDLE_RELEASE_MS)
+        }
+
+        private fun scheduleIdleCheck(delayMs: Long) {
+            idleHandler.removeCallbacks(idleCheck)
+            idleHandler.postDelayed(idleCheck, delayMs.coerceAtLeast(1_000L))
+        }
+
+        /** כל עוד יש החזקה פתוחה המודל לא משתחרר (חלון העוזר בחזית, הקלטה). */
+        fun hold() {
+            synchronized(holdLock) { holds++ }
+            touch()
+        }
+
+        fun unhold() {
+            synchronized(holdLock) { if (holds > 0) holds-- }
+            touch()
+        }
+
+        /** רץ ב-thread רקע: ה-lock עשוי להיות תפוס כמה שניות בתמלול שרץ עכשיו. */
+        private fun releaseIfIdle() {
+            synchronized(lock) {
+                val whisper = sharedWhisper ?: return
+                val held = synchronized(holdLock) { holds }
+                val idleFor = android.os.SystemClock.elapsedRealtime() - lastUsedAt
+                when (ModelIdle.decide(loaded = true, holds = held, idleForMs = idleFor, limitMs = IDLE_RELEASE_MS)) {
+                    ModelIdle.Decision.RELEASE -> {
+                        sharedWhisper = null
+                        whisper.release()
+                    }
+                    ModelIdle.Decision.WAIT -> scheduleIdleCheck(IDLE_RELEASE_MS - idleFor)
+                    // מוחזק: unhold יתזמן בדיקה חדשה
+                    ModelIdle.Decision.KEEP -> Unit
+                }
+            }
         }
 
         /**
@@ -142,6 +224,7 @@ class LocalSpeechEngine(private val context: Context) {
 
         /** כמו loadModel, בלי ליצור Recorder (ר' AsrWarmupReceiver). */
         fun preload(context: Context) {
+            touch()
             synchronized(lock) {
                 if (sharedWhisper != null) return
                 // מודל tiny ישן (מילת ההפעלה ניסתה אותו - חלש מדי בעברית) - לא ב-assets
@@ -152,6 +235,8 @@ class LocalSpeechEngine(private val context: Context) {
                 check(whisper.init(modelFile.absolutePath)) { "whisper_init_from_file_with_params failed" }
                 sharedWhisper = whisper
             }
+            // הספירה של זמן הבטלה מתחילה מסוף הטעינה (264MB, כמה שניות)
+            touch()
         }
 
         private fun copyAssetIfNeeded(context: Context, name: String): File {

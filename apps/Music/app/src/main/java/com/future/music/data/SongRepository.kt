@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
+import com.future.music.util.MediaScanPlan
 
 /** גישה אמיתית ל-MediaStore.Audio של אנדרואיד - שירים אמיתיים מהמכשיר, בלי
  * DB מקומי (עקבי עם Gallery/data/MediaRepository.kt). אמנים/אלבומים נגזרים
@@ -35,16 +36,29 @@ class SongRepository(private val context: Context) {
      * מבקש מ-MediaScanner לסרוק את תיקיות המוזיקה/ההורדות/ההקלטות - קובץ
      * שהורד זה עתה או הועתק לא תמיד נכנס ל-MediaStore מעצמו. השינוי מגיע
      * אחר כך ל-ContentObserver והרשימה מתרעננת.
+     *
+     * אינקרמנטלי: נסרקים רק קבצים חדשים או שהשתנו מאז הסריקה הקודמת
+     * (ר' MediaScanPlan). [force] = סריקה מלאה (כפתור "סרוק מחדש").
      */
-    fun scanMediaFolders() {
+    fun scanMediaFolders(force: Boolean = false) {
+      synchronized(SCAN_LOCK) {
+        val startedAt = System.currentTimeMillis()
         val root = android.os.Environment.getExternalStorageDirectory()
         val dirs = listOf("Music", "Download", "Recordings", "Podcasts", "Audiobooks", "WhatsApp/Media/WhatsApp Audio")
-        val paths = dirs.map { java.io.File(root, it) }.filter { it.isDirectory }.flatMap { dir ->
-            dir.walkTopDown().maxDepth(4).filter { it.isFile && it.extension.lowercase() in AUDIO_EXTENSIONS }.map { it.absolutePath }.toList()
+        val files = dirs.map { java.io.File(root, it) }.filter { it.isDirectory }.flatMap { dir ->
+            dir.walkTopDown().maxDepth(4).filter { it.isFile && it.extension.lowercase() in AUDIO_EXTENSIONS }
+                .map { it.absolutePath to it.lastModified() }.toList()
         }
+        val stateFile = java.io.File(context.filesDir, SCAN_STATE_FILE)
+        val previous = if (force) null else runCatching { MediaScanPlan.decode(stateFile.readText()) }.getOrNull()
+        val paths = MediaScanPlan.pathsToScan(files, previous)
         if (paths.isNotEmpty()) {
             android.media.MediaScannerConnection.scanFile(context, paths.toTypedArray(), null, null)
         }
+        runCatching {
+            stateFile.writeText(MediaScanPlan.encode(MediaScanPlan.State(startedAt, files.mapTo(HashSet()) { it.first })))
+        }
+      }
     }
 
     fun getAllSongs(): List<Song> {
@@ -103,6 +117,8 @@ class SongRepository(private val context: Context) {
     }
 
     companion object {
+        private val SCAN_LOCK = Any()
+        private const val SCAN_STATE_FILE = "media_scan_state.txt"
         private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "amr", "3gp", "wma", "mka", "mid", "midi")
     }
 

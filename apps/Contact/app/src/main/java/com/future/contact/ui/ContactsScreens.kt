@@ -159,7 +159,7 @@ fun ContactsListScreen(
     // השורה הממוקדת נעלמה (מחיקה מתפריט Options או סינון): הפוקוס עובר לשורה שנכנסה לאותו מקום,
     // ולא קופץ לכפתור החיפוש בראש המסך
     var lastFocusedIndex by remember { mutableStateOf(0) }
-    val shownIds = shown.map { it.id }
+    val shownIds = remember(shown) { shown.map { it.id } }
     LaunchedEffect(shownIds) {
         val gone = focusedContact?.let { it.id !in shownIds } == true
         if (gone && !searchOpen && shownIds.isNotEmpty()) {

@@ -93,17 +93,19 @@ class SmsRepository(appContext: Context) {
         lastConversationsFailed = false
         val byThread = com.future.messages.logic.ConversationAggregator()
 
+        // שלב 1: סריקה בלי BODY (העמודה הכבדה). צריך את כל השורות כדי לספור
+        // לא-נקראו ולמצוא את ההודעה האחרונה לפי תאריך, אבל לא את גוף כולן.
         val projection = arrayOf(
-            Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY,
+            Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS,
             Telephony.Sms.DATE, Telephony.Sms.READ
         )
         try {
             context.contentResolver.query(
                 Telephony.Sms.CONTENT_URI, projection, null, null, "${Telephony.Sms.DATE} DESC"
             )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(Telephony.Sms._ID)
                 val threadIdCol = cursor.getColumnIndex(Telephony.Sms.THREAD_ID)
                 val addressCol = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
-                val bodyCol = cursor.getColumnIndex(Telephony.Sms.BODY)
                 val dateCol = cursor.getColumnIndex(Telephony.Sms.DATE)
                 val readCol = cursor.getColumnIndex(Telephony.Sms.READ)
 
@@ -114,15 +116,36 @@ class SmsRepository(appContext: Context) {
 
                     // התוצאות ממוינות מהחדש לישן - הרשומה הראשונה שאנחנו רואים
                     // לכל thread_id היא ההודעה האחרונה בו (ר' ConversationAggregator).
-                    byThread.add(threadId, address, cursor.getString(bodyCol), cursor.getLong(dateCol), isRead)
+                    byThread.add(threadId, address, null, cursor.getLong(dateCol), isRead, cursor.getLong(idCol))
                 }
             }
+            // שלב 2: גוף ההודעה רק להודעה האחרונה של כל שיחה.
+            byThread.fillBodies(loadBodies(byThread.lastMessageIds()))
         } catch (e: Exception) {
             Log.e("SmsRepository", "Error loading conversations", e)
             lastConversationsFailed = true
         }
 
         return byThread.conversations { resolveContact(it) }
+    }
+
+    /** _id → BODY לרשימת הודעות SMS, בנתחים (מגבלת הפרמטרים של SQLite). */
+    private fun loadBodies(ids: List<Long>): Map<Long, String?> {
+        if (ids.isEmpty()) return emptyMap()
+        val out = HashMap<Long, String?>(ids.size * 2)
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.BODY)
+        for (chunk in com.future.messages.logic.ConversationAggregator.chunkIds(ids)) {
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI, projection,
+                "${Telephony.Sms._ID} IN (${com.future.messages.logic.ConversationAggregator.placeholders(chunk.size)})",
+                chunk.map { it.toString() }.toTypedArray(), null
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(Telephony.Sms._ID)
+                val bodyCol = cursor.getColumnIndex(Telephony.Sms.BODY)
+                while (cursor.moveToNext()) out[cursor.getLong(idCol)] = cursor.getString(bodyCol)
+            }
+        }
+        return out
     }
 
     fun getMessages(threadId: Long): List<Message> {

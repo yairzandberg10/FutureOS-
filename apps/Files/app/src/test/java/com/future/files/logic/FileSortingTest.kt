@@ -67,4 +67,25 @@ class FileSortingTest {
     fun emptyListStaysEmpty() {
         assertEquals(emptyList<String>(), sorted(EntrySort.NAME))
     }
+
+    @Test
+    fun topByDescendingMatchesFullSort() {
+        val rnd = java.util.Random(42)
+        repeat(200) { round ->
+            val items = List(rnd.nextInt(40)) { i -> i to rnd.nextInt(10).toLong() } // הרבה שוויונות
+            for (limit in listOf(0, 1, 4, 10, 50)) {
+                val expected = items.sortedByDescending { it.second }.take(limit)
+                assertEquals("round=$round limit=$limit", expected, FileSorting.topByDescending(items, limit) { it.second })
+            }
+        }
+    }
+
+    @Test
+    fun scanThrottleOnResume() {
+        assertEquals(true, ScanThrottle.shouldRescanOnResume(0L, 1_000L))
+        assertEquals(false, ScanThrottle.shouldRescanOnResume(100_000L, 110_000L))
+        assertEquals(true, ScanThrottle.shouldRescanOnResume(100_000L, 130_000L))
+        // שעון שזז אחורה - סורקים
+        assertEquals(true, ScanThrottle.shouldRescanOnResume(100_000L, 50_000L))
+    }
 }

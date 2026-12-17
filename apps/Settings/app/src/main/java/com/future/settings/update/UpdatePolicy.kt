@@ -103,6 +103,17 @@ object UpdatePolicy {
             expiresAt + CLOCK_SKEW_MS >= now &&
             expiresAt > issuedAt
 
+    /**
+     * issued_at מונוטוני: manifest חתום שהונפק לפני האחרון שכבר התקבל (מאותו מקור) נדחה.
+     * בלי זה מי שמחזיק manifest ישן וחתום (עד שפג תוקפו) יכול להגיש אותו שוב ולהקפיא את
+     * העדכונים בטלפון על רשימה ישנה. אותו issued_at בדיוק מותר: אותה רשימה מוגשת שוב.
+     * lastAcceptedIssuedAt = 0 כשעוד לא התקבל אף manifest.
+     */
+    fun notRolledBack(issuedAt: Long, lastAcceptedIssuedAt: Long): Boolean = issuedAt >= lastAcceptedIssuedAt
+
+    /** מה נשמר אחרי manifest שהתקבל: לעולם לא יורד. */
+    fun nextAcceptedIssuedAt(issuedAt: Long, lastAcceptedIssuedAt: Long): Long = maxOf(issuedAt, lastAcceptedIssuedAt)
+
     /** manifest מאתר ההפצה: לכל המכשירים, ועדיין חייב להיות בתוקף. */
     fun distManifestValid(deviceIdInManifest: String, issuedAt: Long, expiresAt: Long, now: Long): Boolean =
         deviceIdInManifest == ANY_DEVICE &&

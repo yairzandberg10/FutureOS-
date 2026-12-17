@@ -204,6 +204,24 @@ SU_ALLOWED = {
     "apps/Terminal/app/src/main/java/com/future/terminal/ShellSession.kt",  # not in the user ROM
 }
 SU_EXEC = re.compile(r'(ProcessBuilder|exec)\(\s*(listOf|arrayOf)?\(?\s*"su"')
+CLOSED_PHONE_LOCKS = (
+    ("apps/FutureUI/app/src/main/java/com/future/futureui/security/ClosedPhoneLock.kt", "FutureUI"),
+    ("apps/FutureSystemUI/app/src/main/java/com/future/systemui/security/ClosedPhoneLock.kt", "FutureSystemUI / AOSP"),
+)
+CLOSED_PHONE_NEEDLES = (
+    "ro.futureos.locked",
+    "DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY", "DISALLOW_INSTALL_UNKNOWN_SOURCES,", "DISALLOW_DEBUGGING_FEATURES",
+    "DISALLOW_SAFE_BOOT", "DISALLOW_ADD_USER", "DISALLOW_CONFIG_CREDENTIALS", "DISALLOW_CONFIG_VPN",
+    "DISALLOW_MOUNT_PHYSICAL_MEDIA", "DISALLOW_USB_FILE_TRANSFER", "setUserRestriction",
+)
+CLOSED_PHONE_CALLERS = (
+    ("apps/FutureUI/app/src/main/java/com/future/futureui/statusbar/service/StatusBarAccessibilityService.kt",
+     "ClosedPhoneLock.apply", "FutureUI status bar service"),
+    ("apps/FutureSystemUI/app/src/main/java/com/future/systemui/security/ClosedPhoneLock.kt",
+     "ClosedPhoneLock.apply(context)", "FutureSystemUI ClosedPhoneLockFeature"),
+    ("apps/FutureSystemUI/app/src/main/java/com/future/systemui/SystemUIApp.kt",
+     "security.ClosedPhoneLockFeature()", "FutureSystemUI feature list"),
+)
 
 
 def check_closed_phone(problems):
@@ -231,14 +249,24 @@ def check_closed_phone(problems):
             if f"android.permission.{perm}\"" in text and app_dir not in APK_INSTALLER_APPS:
                 problems.append(f"{rel}: {perm} - only Settings' signed update engine may install apps")
 
-    cpl = ROOT / "apps/FutureUI/app/src/main/java/com/future/futureui/security/ClosedPhoneLock.kt"
-    cpl_code = cpl.read_text(encoding="utf-8") if cpl.exists() else ""
-    for needle in ("DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY", "DISALLOW_DEBUGGING_FEATURES", "ro.futureos.locked"):
-        if needle not in cpl_code:
-            problems.append(f"apps/FutureUI/.../security/ClosedPhoneLock.kt: sold phone no longer enforces {needle}")
-    sb = ROOT / "apps/FutureUI/app/src/main/java/com/future/futureui/statusbar/service/StatusBarAccessibilityService.kt"
-    if "ClosedPhoneLock.apply" not in (sb.read_text(encoding="utf-8") if sb.exists() else ""):
-        problems.append("FutureUI status bar service no longer applies ClosedPhoneLock at start")
+    # Two copies of the sold-phone lock: FutureUI (rom-repack, accessibility service) and
+    # FutureSystemUI (the AOSP build, where HandoverFeature switches FutureUI's services off).
+    # Each must keep every restriction and must still be called at start.
+    for rel, label in CLOSED_PHONE_LOCKS:
+        cpl = ROOT / rel
+        cpl_code = cpl.read_text(encoding="utf-8") if cpl.exists() else ""
+        for needle in CLOSED_PHONE_NEEDLES:
+            if needle not in cpl_code:
+                problems.append(f"{rel}: sold phone ({label}) no longer enforces {needle}")
+        if "DISALLOW_FACTORY_RESET" in cpl_code:
+            problems.append(f"{rel}: DISALLOW_FACTORY_RESET would brick a phone whose PIN was forgotten")
+    for rel, needle, what in CLOSED_PHONE_CALLERS:
+        src = ROOT / rel
+        if needle not in (src.read_text(encoding="utf-8") if src.exists() else ""):
+            problems.append(f"{rel}: {what} no longer applies ClosedPhoneLock at start")
+    msu = ROOT / "apps/FutureSystemUI/app/src/main/AndroidManifest.xml"
+    if 'android.permission.MANAGE_USERS"' not in (msu.read_text(encoding="utf-8") if msu.exists() else ""):
+        problems.append("apps/FutureSystemUI/.../AndroidManifest.xml: MANAGE_USERS missing (ClosedPhoneLock cannot set restrictions)")
 
     upd = ROOT / "apps/Settings/app/src/main/java/com/future/settings/update/UpdateRepository.kt"
     code = upd.read_text(encoding="utf-8") if upd.exists() else ""

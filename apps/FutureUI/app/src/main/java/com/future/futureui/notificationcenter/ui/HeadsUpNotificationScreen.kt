@@ -181,26 +181,24 @@ private fun HeadsUpContent(sbn: StatusBarNotification) {
     val title = n.safeText(Notification.EXTRA_TITLE)?.toString() ?: ""
     val text = n.safeText(Notification.EXTRA_TEXT)?.toString() ?: ""
 
+    // מהמטמון המשותף (אותה התנהגות, בלי לפנות שוב ל-PackageManager לכל באנר)
     val appName = remember(sbn.packageName) {
-        try {
-            val ai = context.packageManager.getApplicationInfo(sbn.packageName, 0)
-            context.packageManager.getApplicationLabel(ai).toString()
-        } catch (e: Exception) {
-            sbn.packageName.substringAfterLast(".")
-        }
+        com.future.futureui.utils.AppIconCache.label(context, sbn.packageName)
     }
 
     // הסמל: אייקון קו לבן של המערכת לאפליקציה מוכרת (כמו בשורת המצב), אחרת
     // האייקון של האפליקציה עצמה.
     val glyph = remember(sbn.packageName) { com.future.futureui.statusbar.ui.appGlyph(sbn.packageName) }
-    var appIcon by remember(sbn.packageName) { mutableStateOf<ImageBitmap?>(null) }
+    var appIcon by remember(sbn.packageName) {
+        mutableStateOf(com.future.futureui.utils.AppIconCache.cachedIcon(sbn.packageName, 68))
+    }
     if (glyph == null) {
         LaunchedEffect(sbn.packageName) {
-            try {
-                val icon = context.packageManager.getApplicationIcon(sbn.packageName)
-                appIcon = icon.toBitmap(width = 68, height = 68).asImageBitmap()
-            } catch (e: Exception) {
-                android.util.Log.w("HeadsUpNotificationScre", "app icon failed", e)
+            if (appIcon == null) {
+                // פענוח האייקון ב-thread רקע, ונשמר במטמון לבאנר הבא של אותה אפליקציה
+                appIcon = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.future.futureui.utils.AppIconCache.icon(context, sbn.packageName, 68)
+                }
             }
         }
     }

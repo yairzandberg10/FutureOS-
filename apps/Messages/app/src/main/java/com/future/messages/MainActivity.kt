@@ -39,6 +39,7 @@ import com.future.sharednav.theme.mutedTextColor
 import com.future.messages.ui.theme.MessagesTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -62,6 +63,9 @@ private val OPTIONAL_PERMISSIONS = buildList {
 private val REQUIRED_PERMISSIONS = CORE_PERMISSIONS + OPTIONAL_PERMISSIONS
 
 private const val MAX_PREFILL_BODY = 5000
+
+// השהיית איחוד שינויים מה-ContentObserver של SMS/MMS לפני טעינה מחדש.
+private const val OBSERVER_DEBOUNCE_MS = 400L
 
 class MainActivity : ComponentActivity() {
     // המכשיר האמיתי הוא מקלדת T9 בלבד בלי מסך מגע - מבטלים קלט מגע לגמרי כדי
@@ -234,6 +238,8 @@ fun MessagesApp(theme: FutureTheme) {
             if (!silent) isLoadingConversations = true
             conversations = withContext(Dispatchers.IO) {
                 if (!silent) repository.repairFutureIncomingDates()
+                // רענון חדש ביטל את זה בזמן התיקון - לא מריצים את השאילתה הכבדה לחינם.
+                ensureActive()
                 repository.getConversations()
             }
             conversationsLoadFailed = repository.lastConversationsFailed
@@ -321,12 +327,21 @@ fun MessagesApp(theme: FutureTheme) {
                 // והשיחה קופצת לראש. בלי זה הרשימה התעדכנה רק אחרי יציאה וכניסה.
                 DisposableEffect(Unit) {
                     val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                    // debounce: שליחת MMS (או כמה SMS ברצף) מייצרת עשרות onChange. במקום
+                    // שאילתה מלאה לכל אחד - רענון אחד, 400ms אחרי השינוי האחרון.
+                    val refreshRunnable = Runnable { refreshConversations(silent = true) }
                     val observer = object : android.database.ContentObserver(handler) {
-                        override fun onChange(selfChange: Boolean) = refreshConversations(silent = true)
+                        override fun onChange(selfChange: Boolean) {
+                            handler.removeCallbacks(refreshRunnable)
+                            handler.postDelayed(refreshRunnable, OBSERVER_DEBOUNCE_MS)
+                        }
                     }
                     context.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
                     context.contentResolver.registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer)
-                    onDispose { context.contentResolver.unregisterContentObserver(observer) }
+                    onDispose {
+                        handler.removeCallbacks(refreshRunnable)
+                        context.contentResolver.unregisterContentObserver(observer)
+                    }
                 }
                 ConversationListScreen(
                 conversations = conversations,
@@ -403,23 +418,29 @@ fun MessagesApp(theme: FutureTheme) {
                     // השיחה פתוחה: הודעות צ'אט שמגיעות אליה נקראות מיד (ר' FutureChat.openThreadId).
                     com.future.messages.chat.FutureChat.openThreadId = current.conversation.threadId
                     val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                    // debounce כמו ברשימה: רצף שינויים (סטטוס שליחה, חלקי MMS) = טעינה אחת.
+                    val reloadRunnable = Runnable {
+                        val threadId = current.conversation.threadId
+                        loadMessages(threadId)
+                        // הודעה שהגיעה לשיחה הפתוחה (והמסך בחזית) נקראת מיד, כולל אישור קריאה לשולח.
+                        // markThreadRead מעדכן רק READ=0 - אחרי העדכון אין שינוי נוסף ואין לולאה.
+                        if (resumeOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                            ioScope.launch(Dispatchers.IO) {
+                                if (repository.hasUnreadIncoming(threadId)) repository.markThreadRead(threadId)
+                            }
+                        }
+                    }
                     val observer = object : android.database.ContentObserver(handler) {
                         override fun onChange(selfChange: Boolean) {
-                            val threadId = current.conversation.threadId
-                            loadMessages(threadId)
-                            // הודעה שהגיעה לשיחה הפתוחה (והמסך בחזית) נקראת מיד, כולל אישור קריאה לשולח.
-                            // markThreadRead מעדכן רק READ=0 - אחרי העדכון אין שינוי נוסף ואין לולאה.
-                            if (resumeOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
-                                ioScope.launch(Dispatchers.IO) {
-                                    if (repository.hasUnreadIncoming(threadId)) repository.markThreadRead(threadId)
-                                }
-                            }
+                            handler.removeCallbacks(reloadRunnable)
+                            handler.postDelayed(reloadRunnable, OBSERVER_DEBOUNCE_MS)
                         }
                     }
                     context.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
                     context.contentResolver.registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer)
                     onDispose {
                         com.future.messages.chat.FutureChat.openThreadId = null
+                        handler.removeCallbacks(reloadRunnable)
                         context.contentResolver.unregisterContentObserver(observer)
                     }
                 }

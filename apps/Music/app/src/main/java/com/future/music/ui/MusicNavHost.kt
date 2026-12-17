@@ -88,10 +88,12 @@ fun MusicNavHost(
     }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
+        // סריקה אינקרמנטלית בכל חזרה (רק קבצים חדשים/שהשתנו). לא מעלים כאן את
+        // libraryVersion: קובץ שנכנס ל-MediaStore מגיע ל-observer שלמעלה, והטעינה
+        // הראשונה כבר רצה ב-LaunchedEffect(libraryVersion).
         val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 kotlin.concurrent.thread { runCatching { repository.scanMediaFolders() } }
-                libraryVersion++
             }
         }
         lifecycleOwner.lifecycle.addObserver(obs)
@@ -240,7 +242,7 @@ fun MusicNavHost(
             headerActionLabel = if (allSongs.isEmpty()) "סרוק מחדש" else null,
             onHeaderAction = if (allSongs.isEmpty()) {
                 {
-                    kotlin.concurrent.thread { runCatching { repository.scanMediaFolders() } }
+                    kotlin.concurrent.thread { runCatching { repository.scanMediaFolders(force = true) } }
                     libraryVersion++
                 }
             } else null,

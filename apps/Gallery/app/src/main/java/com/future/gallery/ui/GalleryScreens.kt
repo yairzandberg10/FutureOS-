@@ -475,29 +475,39 @@ fun MediaViewerScreen(
         zoomBadgeTick++
     }
 
+    // פענוח מוגבל ל-[maxDim] בצלע הארוכה, על IO. null בכישלון.
+    suspend fun decodeViewer(maxDim: Int): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            val source = android.graphics.ImageDecoder.createSource(context.contentResolver, item.uri)
+            android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+                imageSize = info.size
+                GalleryLogic.decodeTargetSize(info.size.width, info.size.height, maxDim)
+                    ?.let { (w, h) -> decoder.setTargetSize(w, h) }
+            }
+        } catch (e: Exception) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
+    }
+
+    // צפייה רגילה: עד 1280 (המסך 640×960) - פי 4 פחות זיכרון מ-2560 ופענוח מהיר יותר.
     LaunchedEffect(item.id) {
         bitmap = null
         loadFailed = false
-        bitmap = withContext(Dispatchers.IO) {
-            try {
-                val source = android.graphics.ImageDecoder.createSource(context.contentResolver, item.uri)
-                android.graphics.ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    decoder.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
-                    imageSize = info.size
-                    // רזולוציה גבוהה יותר מבעבר - בזום 8x צריך פרטים.
-                    val maxDim = 2560
-                    val w = info.size.width
-                    val h = info.size.height
-                    val scale = maxDim.toFloat() / maxOf(w, h)
-                    if (scale < 1f) decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
-                }
-            } catch (e: Exception) {
-                null
-            } catch (e: OutOfMemoryError) {
-                null
-            }
-        }
+        bitmap = decodeViewer(GalleryLogic.VIEW_DECODE_MAX)
         if (bitmap == null) loadFailed = true
+    }
+    // בזום - פענוח מחדש ב-2560 כמו קודם, כדי שהפרטים בזום עד 8x יישארו.
+    var zoomDecoded by remember(item.id) { mutableStateOf(false) }
+    val wantsZoomDecode = !zoomDecoded && bitmap != null &&
+        GalleryLogic.needsZoomDecode(zoomTarget, imageSize?.width ?: 0, imageSize?.height ?: 0)
+    LaunchedEffect(item.id, wantsZoomDecode) {
+        if (!wantsZoomDecode) return@LaunchedEffect
+        val hi = decodeViewer(GalleryLogic.ZOOM_DECODE_MAX)
+        if (hi != null) bitmap = hi
+        zoomDecoded = true
     }
 
     fun goTo(delta: Int) {

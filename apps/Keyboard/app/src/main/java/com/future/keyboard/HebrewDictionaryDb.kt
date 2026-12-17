@@ -49,18 +49,26 @@ class HebrewDictionaryDb(context: Context) {
         db = SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
     }
 
-    // התוצאות האחרונות, לפי רצף ספרות. החיפוש רץ על ה-main thread של ה-IME
-    // בכל לחיצת ספרה, ובקובץ של 345MB גישה ראשונה לדף מהדיסק יכולה לקחת
+    // התוצאות האחרונות, לפי רצף ספרות. החיפוש רץ ב-thread רקע של ה-IME
+    // (ר' KeyboardService.refreshComposing), ובקובץ של 345MB גישה ראשונה לדף מהדיסק יכולה לקחת
     // עשרות מילישניות. מחיקה אחורה ודפדוף בין מועמדות חוזרים בדיוק על
     // רצפים שכבר נשאלו - מהזיכרון הם חוזרים מיד. המילון לקריאה בלבד, אז
     // תוצאה שמורה לא מתיישנת.
     private val cache = android.util.LruCache<String, List<String>>(CACHE_ENTRIES)
 
-    /** כל המילים שתואמות לרצף ספרות נתון, ממוינות לפי rank (=סדר עדיפות/תדירות מקורי). */
+    /**
+     * כל המילים שתואמות לרצף ספרות נתון, ממוינות לפי rank (=סדר עדיפות/תדירות מקורי).
+     * synchronized: כשה-main צריך תוצאה לפני שהחיפוש ברקע חזר, הוא מחכה לו ולוקח
+     * מהמטמון - ולא מריץ את אותה שאילתה פעם שנייה.
+     */
+    @Synchronized
     fun candidatesFor(digits: String): List<String> {
         cache.get(digits)?.let { return it }
         return queryCandidates(digits).also { cache.put(digits, it) }
     }
+
+    /** האם הרצף כבר במטמון - אז [candidatesFor] חוזרת מיד, בלי גישה לדיסק. */
+    fun isCached(digits: String): Boolean = cache.get(digits) != null
 
     /** סוגר את המסד (K-11) - נקרא מ-onDestroy של השירות. */
     fun close() {

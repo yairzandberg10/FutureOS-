@@ -145,7 +145,10 @@ class GridControlManager(private val context: Context) {
         val toggles = ids.filter { GridCatalog.get(it)?.isToggle == true }
         if (toggles.isEmpty() || refreshJob?.isActive == true) return
         refreshJob = scope.launch {
-            val read = withContext(Dispatchers.IO) { toggles.associateWith { readState(it) } }
+            val read = withContext(Dispatchers.IO) {
+                val batch = readHiddenBatch(toggles)
+                toggles.associateWith { readState(it, batch) }
+            }
             read.forEach { (id, r) ->
                 states[id] = r.on
                 if (r.label != null) labels[id] = r.label else labels.remove(id)
@@ -179,7 +182,39 @@ class GridControlManager(private val context: Context) {
 
     // ---- קריאת מצב ----
 
-    private fun readState(id: String): Reading = try {
+    /**
+     * מפתחות Settings שזרקו SecurityException (מוסתרים ב-targetSdk 31). נלמדים בקריאה
+     * הראשונה, ומאז נקראים כולם יחד בסשן root אחד לכל ריענון ([readHiddenBatch]).
+     */
+    private val hiddenKeys: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** המפתחות הגולמיים שכל פקד קורא ב-[readState]. */
+    private fun rawKeysOf(id: String): List<Pair<String, String>> = when (id) {
+        "text_size" -> listOf(NS_SYSTEM to Settings.System.FONT_SCALE)
+        "sleep_mode", "extra_dim" -> listOf(NS_SECURE to "reduce_bright_colors_activated")
+        "auto_brightness" -> listOf(NS_SYSTEM to Settings.System.SCREEN_BRIGHTNESS_MODE)
+        "long_timeout" -> listOf(NS_SYSTEM to Settings.System.SCREEN_OFF_TIMEOUT)
+        else -> emptyList()
+    }
+
+    /**
+     * סשן su אחד לכל המפתחות המוסתרים של [toggles] (ול-pidof של הקלטת המסך), במקום
+     * תהליך su לכל מפתח בכל ריענון. null = אין מה לקרוא כך. מפתח שביקשנו ולא חזר
+     * (su לא זמין) מקבל null - כמו קריאה בודדת שנכשלה - כדי שלא ננסה su שוב לכל מפתח.
+     */
+    private fun readHiddenBatch(toggles: List<String>): Map<String, String?>? {
+        val keys = toggles.flatMap { rawKeysOf(it) }.distinct()
+            .filter { (ns, key) -> SettingsBatch.id(ns, key) in hiddenKeys }
+        val withRecord = "screen_record" in toggles
+        val command = SettingsBatch.command(keys, withRecord) ?: return null
+        val result = RootShell.run(command)
+        val parsed = HashMap(SettingsBatch.parse(result.output))
+        keys.forEach { (ns, key) -> parsed.putIfAbsent(SettingsBatch.id(ns, key), null) }
+        if (withRecord) parsed.putIfAbsent(SettingsBatch.SCREEN_RECORD, null)
+        return parsed
+    }
+
+    private fun readState(id: String, batch: Map<String, String?>? = null): Reading = try {
         when (id) {
             "ringer_mode" -> when (audio?.ringerMode) {
                 AudioManager.RINGER_MODE_VIBRATE -> Reading(true, tr("רטט"), FutureIcons.Vibration)
@@ -187,7 +222,7 @@ class GridControlManager(private val context: Context) {
                 else -> Reading(false)
             }
             "text_size" -> {
-                val scale = readFloat(NS_SYSTEM, Settings.System.FONT_SCALE, 1f)
+                val scale = readFloat(NS_SYSTEM, Settings.System.FONT_SCALE, 1f, batch)
                 when {
                     scale < 1.07f -> Reading(false, tr("טקסט רגיל"))
                     scale < 1.22f -> Reading(true, tr("טקסט גדול"))
@@ -199,15 +234,17 @@ class GridControlManager(private val context: Context) {
                 if (at == null) Reading(false) else Reading(true, tr("מעורר {0}", formatAlarm(at)), FutureIcons.Alarm)
             }
             "sleep_mode" -> prefs.getBoolean(KEY_SLEEP_ON, false) &&
-                readInt(NS_SECURE, "reduce_bright_colors_activated", 0) == 1
+                readInt(NS_SECURE, "reduce_bright_colors_activated", 0, batch) == 1
             "hotspot" -> isHotspotOn()
-            "screen_record" -> root("pidof screenrecord")
+            "screen_record" -> if (batch != null && batch.containsKey(SettingsBatch.SCREEN_RECORD)) {
+                batch[SettingsBatch.SCREEN_RECORD] != null
+            } else root("pidof screenrecord")
             "dark_theme" -> uiMode?.nightMode == UiModeManager.MODE_NIGHT_YES
             "data_saver" -> connectivity?.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_DISABLED
             "mute_media" -> audio?.isStreamMute(AudioManager.STREAM_MUSIC) == true
-            "auto_brightness" -> readInt(NS_SYSTEM, Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
-            "extra_dim" -> readInt(NS_SECURE, "reduce_bright_colors_activated", 0) == 1
-            "long_timeout" -> readInt(NS_SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT, 30_000) >= LONG_TIMEOUT_MS
+            "auto_brightness" -> readInt(NS_SYSTEM, Settings.System.SCREEN_BRIGHTNESS_MODE, 0, batch) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
+            "extra_dim" -> readInt(NS_SECURE, "reduce_bright_colors_activated", 0, batch) == 1
+            "long_timeout" -> readInt(NS_SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT, 30_000, batch) >= LONG_TIMEOUT_MS
             else -> false
         }.let { if (it is Reading) it else Reading(it as Boolean) }
     } catch (t: Throwable) {
@@ -244,7 +281,10 @@ class GridControlManager(private val context: Context) {
         }
     }
 
-    private fun readRaw(ns: String, key: String): String? {
+    /** [batch] - תוצאות [readHiddenBatch] של הריענון הנוכחי, אם יש; null בפעולות (perform). */
+    private fun readRaw(ns: String, key: String, batch: Map<String, String?>? = null): String? {
+        val id = SettingsBatch.id(ns, key)
+        if (batch != null && batch.containsKey(id)) return batch[id]
         val direct = try {
             when (ns) {
                 NS_SYSTEM -> Settings.System.getString(resolver, key)
@@ -252,18 +292,19 @@ class GridControlManager(private val context: Context) {
                 else -> Settings.Global.getString(resolver, key)
             }
         } catch (e: SecurityException) {
-            // מפתח מוסתר (לא @Readable) - root רואה הכל
+            // מפתח מוסתר (לא @Readable) - root רואה הכל. מעכשיו הוא נקרא בסשן המשותף.
+            hiddenKeys.add(id)
             val r = RootShell.run("settings get $ns $key")
             return if (r.success) r.output.trim().takeIf { it.isNotEmpty() && it != "null" } else null
         }
         return direct
     }
 
-    private fun readInt(ns: String, key: String, def: Int): Int =
-        readRaw(ns, key)?.toFloatOrNull()?.toInt() ?: def
+    private fun readInt(ns: String, key: String, def: Int, batch: Map<String, String?>? = null): Int =
+        readRaw(ns, key, batch)?.toFloatOrNull()?.toInt() ?: def
 
-    private fun readFloat(ns: String, key: String, def: Float): Float =
-        readRaw(ns, key)?.toFloatOrNull() ?: def
+    private fun readFloat(ns: String, key: String, def: Float, batch: Map<String, String?>? = null): Float =
+        readRaw(ns, key, batch)?.toFloatOrNull() ?: def
 
     // ---- ביצוע ----
 

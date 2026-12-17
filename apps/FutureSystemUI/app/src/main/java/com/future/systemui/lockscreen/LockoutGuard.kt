@@ -9,11 +9,15 @@ import android.provider.Settings
  *
  * - The attempt is written to disk (commit) BEFORE the PIN is checked and removed only after a success, so
  *   killing the process / cutting power right after a guess can not give free guesses.
- * - Delays escalate: 5 free tries, then 30s, 1m, 2m, 4m, 8m, 15m (cap) for every further failure.
+ * - Delays escalate ([LockoutPolicy]): 5 free tries, then on the sold phone (ro.futureos.locked=1) 30s, 1m, 5m,
+ *   15m, 1h, 4h, 8h and 24h for every further failure; on a dev phone 30s, 1m, 2m, 4m, 8m, 15m (cap) as before.
  * - Survives reboots: wall clock deadline after a reboot, elapsedRealtime within the same boot (so moving the clock
  *   forward does not shorten it); the wall-clock deadline is capped, so moving it back can not extend it forever.
  */
-class LockoutGuard(context: Context) {
+class LockoutGuard(
+    context: Context,
+    private val escalate: Boolean = com.future.systemui.security.ClosedPhoneLock.isLocked(),
+) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("lock_guard", Context.MODE_PRIVATE)
 
@@ -26,7 +30,7 @@ class LockoutGuard(context: Context) {
         } else {
             prefs.getLong(K_UNTIL_WALL, 0L) - System.currentTimeMillis()
         }
-        return left.coerceIn(0L, MAX_DELAY_MS)
+        return left.coerceIn(0L, LockoutPolicy.maxDelayMs(escalate))
     }
 
     fun failures(): Int = prefs.getInt(K_FAILS, 0)
@@ -36,9 +40,8 @@ class LockoutGuard(context: Context) {
     fun beginAttempt() {
         val fails = prefs.getInt(K_FAILS, 0) + 1
         val e = prefs.edit().putInt(K_FAILS, fails)
-        if (fails >= FREE_ATTEMPTS) {
-            val step = (fails - FREE_ATTEMPTS).coerceAtMost(MAX_STEPS)
-            val delay = (BASE_DELAY_MS shl step).coerceAtMost(MAX_DELAY_MS)
+        val delay = LockoutPolicy.delayMs(fails, escalate)
+        if (delay > 0) {
             val now = SystemClock.elapsedRealtime()
             e.putLong(K_UNTIL_ELAPSED, now + delay)
             e.putLong(K_ELAPSED_BASE, now)
@@ -59,7 +62,7 @@ class LockoutGuard(context: Context) {
     fun refund() {
         val fails = (prefs.getInt(K_FAILS, 0) - 1).coerceAtLeast(0)
         val e = prefs.edit().putInt(K_FAILS, fails)
-        if (fails < FREE_ATTEMPTS) e.remove(K_UNTIL_ELAPSED).remove(K_UNTIL_WALL)
+        if (fails < LockoutPolicy.FREE_ATTEMPTS) e.remove(K_UNTIL_ELAPSED).remove(K_UNTIL_WALL)
         e.commit()
     }
 
@@ -72,9 +75,5 @@ class LockoutGuard(context: Context) {
         private const val K_ELAPSED_BASE = "elapsed_base"
         private const val K_UNTIL_WALL = "until_wall"
         private const val K_BOOT = "boot"
-        private const val FREE_ATTEMPTS = 5
-        private const val MAX_STEPS = 5
-        private const val BASE_DELAY_MS = 30_000L
-        private const val MAX_DELAY_MS = 15 * 60_000L
     }
 }

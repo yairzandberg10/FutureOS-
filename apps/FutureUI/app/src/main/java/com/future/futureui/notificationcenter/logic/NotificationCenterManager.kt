@@ -19,15 +19,40 @@ class NotificationCenterManager(private val context: Context) {
     }
 
     fun updateNotifications() {
-        if (MediaControlService.isEnabled(context)) {
-            val activeNotifications = MediaControlService.instance?.activeNotifications
-            notifications.clear()
-            activeNotifications?.forEach { sbn ->
-                if (isShowingNotification(sbn)) {
-                    notifications.add(sbn)
-                }
-            }
+        val list = readNotifications() ?: return
+        applyNotifications(list)
+    }
+
+    /**
+     * כמו [updateNotifications], אבל הקריאה (IPC ל-NotificationManager וסינון) רצה
+     * ב-thread רקע, ורק ההחלפה של הרשימה חוזרת ל-main - בפעם אחת, כך שהרשימה לא
+     * מתרנדרת פעמיים (ריקה ואז מלאה).
+     */
+    suspend fun refreshNotifications() {
+        val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            readNotifications()?.also { prewarm(it) }
+        } ?: return
+        applyNotifications(list)
+    }
+
+    /** שם ואייקון לכל אפליקציה ברשימה נטענים כאן, ברקע, כדי שהשורות לא יחכו להם על ה-main. */
+    private fun prewarm(list: List<StatusBarNotification>) {
+        list.asSequence().map { it.packageName }.distinct().forEach { pkg ->
+            com.future.futureui.utils.AppIconCache.label(context, pkg)
+            com.future.futureui.utils.AppIconCache.icon(context, pkg, com.future.futureui.notificationcenter.ui.NOTIFICATION_ICON_PX)
         }
+    }
+
+    /** null = ה-listener לא מופעל (לא נוגעים ברשימה הקיימת, כמו קודם). */
+    private fun readNotifications(): List<StatusBarNotification>? {
+        if (!MediaControlService.isEnabled(context)) return null
+        val active = runCatching { MediaControlService.instance?.activeNotifications }.getOrNull()
+        return active?.filter { isShowingNotification(it) }.orEmpty()
+    }
+
+    private fun applyNotifications(list: List<StatusBarNotification>) {
+        notifications.clear()
+        notifications.addAll(list)
     }
 
     private fun isShowingNotification(sbn: StatusBarNotification): Boolean {

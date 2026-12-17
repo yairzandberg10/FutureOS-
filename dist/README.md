@@ -6,7 +6,7 @@
 |-|-|
 | `pubkey.txt` | המפתח הציבורי (SPKI, base64) שהטלפונים צריכים להחזיק |
 | `malware-db/stalkerware.tsv` + `.sig` | רשימת הנוזקות מ-`security/malware-db/`, חתומה כאן |
-| `updates/manifest.json` | `{manifest, sig}`: הגרסה האחרונה של כל אפליקציה, לכל המכשירים (`device_id: "*"`), בתוקף לשנה |
+| `updates/manifest.json` | `{manifest, sig}`: הגרסה האחרונה של כל אפליקציה, לכל המכשירים (`device_id: "*"`), בתוקף ל-30 יום (צריך פריסה מחדש לפחות פעם בחודש) |
 
 ## המפתח
 Render מייצר את `DIST_SIGNING_SEED` בעצמו (`generateValue` ב-`render.yaml`) ושומר אותו רק בסביבת הבנייה של האתר.

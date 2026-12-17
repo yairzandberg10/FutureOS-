@@ -150,12 +150,16 @@ object ThreatGuard {
 
     // ---- קריאה מבחוץ ----
 
-    fun snapshot(context: Context): State = synchronized(lock) { load(context) }
+    fun snapshot(context: Context): State = synchronized(lock) {
+        // בטלפון שנמכר החסימה האוטומטית תמיד פועלת (אין מתג); המצב השמור עצמו לא משתנה
+        load(context).let { if (ClosedPhoneLock.isLocked()) it.copy(autoBlock = true) else it }
+    }
 
     /** האם זוהה שינוי מבחוץ מאז הפעם הקודמת ששאלו (פעם אחת לכל אירוע). */
     fun takeTamper(): Boolean = synchronized(lock) { lastTamper.also { lastTamper = false } }
 
     fun setAutoBlock(context: Context, on: Boolean): Boolean = synchronized(lock) {
+        if (!on && ClosedPhoneLock.isLocked()) return@synchronized false
         save(context, load(context).copy(autoBlock = on))
         true
     }
@@ -198,11 +202,15 @@ object ThreatGuard {
         val malware = result.findings.filter { it.kind == ThreatScanner.Kind.KNOWN_MALWARE }.map { it.target }.toSet()
         val blockedMap = state.blocked.toMutableMap()
         val blockedNow = ArrayList<ThreatScanner.Finding>()
-        if (state.autoBlock) {
+        val locked = ClosedPhoneLock.isLocked()
+        if (state.autoBlock || locked) {
             for (f in result.findings) {
-                if (f.key in allowed) continue
+                // טלפון שנמכר: אפליקציה מבחוץ מושהית תמיד - גם אם "אושרה" וגם אם הייתה שם מההתחלה
+                val forced = locked && f.kind == ThreatScanner.Kind.SIDELOADED
+                if (f.key in allowed && !forced) continue
                 val isNew = f in fresh && f.key !in baseline
                 val act = when {
+                    forced -> f.key !in blockedMap
                     f.kind == ThreatScanner.Kind.KNOWN_MALWARE -> f.key !in blockedMap
                     f.kind == ThreatScanner.Kind.SUSPICIOUS -> isNew && f.key !in blockedMap
                     f.kind.blockable -> isNew || f.target in malware
@@ -217,7 +225,7 @@ object ThreatGuard {
                     prior = old.prior.ifEmpty { entry.prior },
                 )
                 blockedNow += f
-                val type = if (f.kind in ThreatBlocker.HOLD_KINDS) SecurityAudit.Type.HOLD else SecurityAudit.Type.AUTO_BLOCK
+                val type = if (ThreatBlocker.isHold(f.kind, locked)) SecurityAudit.Type.HOLD else SecurityAudit.Type.AUTO_BLOCK
                 SecurityAudit.record(context, type, f.kind.name, f.target, f.label, priorText(entry))
             }
         }
@@ -226,7 +234,7 @@ object ThreatGuard {
             SecurityAudit.record(context, type, f.kind.name, f.target, f.label, f.detail)
         }
         // יכולת שבוטלה נעלמת מהסריקה; אפליקציה מושהית נשארת בה - ולכן נשארת "נראתה"
-        val seenAfter = seen - blockedNow.filter { it.kind !in ThreatBlocker.HOLD_KINDS }.map { it.key }.toSet()
+        val seenAfter = seen - blockedNow.filter { !ThreatBlocker.isHold(it.kind, locked) }.map { it.key }.toSet()
         save(context, state.copy(seen = seenAfter, baseline = baseline, baselineAppOps = baselineAppOps, blocked = blockedMap))
         Outcome(fresh, blockedNow, emptyList(), tampered)
     }
@@ -238,13 +246,13 @@ object ThreatGuard {
     /** חסום עכשיו. הממצא מגיע מסריקה טרייה כדי שהרכיבים יהיו מדויקים. */
     fun block(context: Context, key: String): Boolean = synchronized(lock) {
         val kind = kindOf(key) ?: return@synchronized false
-        if (!kind.blockable && kind !in ThreatBlocker.HOLD_KINDS) return@synchronized false
+        if (!kind.blockable && !ThreatBlocker.isHold(kind)) return@synchronized false
         val state = load(context)
         val scan = ThreatScanner.scan(context, withAppOps = kind in APP_OPS_KINDS)
         if ("signatures" in scan.unchecked) return@synchronized false
         val f = scan.findings.firstOrNull { it.key == key } ?: return@synchronized false
         val entry = ThreatBlocker.block(context, f) ?: return@synchronized false
-        val seen = if (kind in ThreatBlocker.HOLD_KINDS) state.seen else state.seen - key
+        val seen = if (ThreatBlocker.isHold(kind)) state.seen else state.seen - key
         save(context, state.copy(blocked = state.blocked + (key to entry), allowed = state.allowed - key, seen = seen))
         SecurityAudit.record(context, SecurityAudit.Type.BLOCK, f.kind.name, f.target, f.label, priorText(entry))
         true
@@ -253,6 +261,8 @@ object ThreatGuard {
     /** אשר. אם זה נחסם - מחזיר את היכולת (או מבטל את ההשהיה) בדיוק כמו שהיה. */
     fun allow(context: Context, key: String): Boolean = synchronized(lock) {
         val kind = kindOf(key) ?: return@synchronized false
+        // טלפון שנמכר: אין "לאשר" אפליקציה מבחוץ
+        if (kind == ThreatScanner.Kind.SIDELOADED && ClosedPhoneLock.isLocked()) return@synchronized false
         val state = load(context)
         val entry = state.blocked[key]
         if (entry != null && !ThreatBlocker.restore(context, entry)) return@synchronized false
@@ -278,7 +288,7 @@ object ThreatGuard {
 
     /** "מה היה לפני" לרשומה ביומן. */
     private fun priorText(e: ThreatBlocker.Entry): String = when {
-        e.kind in ThreatBlocker.HOLD_KINDS -> "האפליקציה הייתה פעילה"
+        ThreatBlocker.isHold(e.kind) -> "האפליקציה הייתה פעילה"
         e.components.isNotEmpty() -> e.components.joinToString(", ") { it.substringAfterLast('/').substringAfterLast('.') }
         e.prior.isNotEmpty() -> e.prior.joinToString(", ") { it.substringAfterLast('.') }
         else -> ""

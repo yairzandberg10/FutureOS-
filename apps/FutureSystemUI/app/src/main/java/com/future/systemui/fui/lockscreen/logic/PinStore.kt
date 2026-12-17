@@ -87,6 +87,7 @@ class PinStore(context: Context, private val prefs: SharedPreferences) {
     }
 
     private fun noteRemoteLockout(ms: Long) {
+        // התקרה היא ההשהיה הארוכה ביותר של FutureUI בטלפון שנמכר (24 שעות), לא 15 דקות
         remoteLockedUntil = if (ms > 0) SystemClock.elapsedRealtime() + ms.coerceAtMost(MAX_REMOTE_MS) else 0L
     }
 
@@ -95,7 +96,7 @@ class PinStore(context: Context, private val prefs: SharedPreferences) {
     companion object {
         private const val KEY_HAS_PIN = "remote_has_pin"
         private const val KEY_PIN_LENGTH = "remote_pin_length"
-        private const val MAX_REMOTE_MS = 15 * 60_000L
+        private val MAX_REMOTE_MS = com.future.systemui.lockscreen.LockoutPolicy.maxDelayMs(escalate = true)
         const val MIN_LENGTH = 4
         const val MAX_LENGTH = 8
     }

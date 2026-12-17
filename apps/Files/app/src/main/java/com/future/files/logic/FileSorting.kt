@@ -40,4 +40,40 @@ object FileSorting {
         }
         return compareByDescending<T> { isDirectory(it) }.then(bySort)
     }
+
+    /**
+     * [limit] הפריטים עם [key] הגבוה ביותר, מהגבוה לנמוך - בדיוק כמו
+     * `sortedByDescending(key).take(limit)` (כולל סדר יציב בשוויון), אבל במעבר
+     * אחד בלי למיין את כל הרשימה. לסריקת "אחרונים" עם אלפי קבצים.
+     */
+    fun <T> topByDescending(items: List<T>, limit: Int, key: (T) -> Long): List<T> {
+        if (limit <= 0) return emptyList()
+        val top = ArrayList<T>(limit + 1)
+        val keys = ArrayList<Long>(limit + 1)
+        for (item in items) {
+            val k = key(item)
+            if (top.size == limit && k <= keys[limit - 1]) continue
+            // אחרי כל הפריטים עם מפתח >= k, כדי לשמור על סדר יציב.
+            var pos = top.size
+            while (pos > 0 && keys[pos - 1] < k) pos--
+            top.add(pos, item)
+            keys.add(pos, k)
+            if (top.size > limit) {
+                top.removeAt(limit)
+                keys.removeAt(limit)
+            }
+        }
+        return top
+    }
+}
+
+/**
+ * מתי לסרוק שוב את האחסון כשחוזרים לאפליקציה: לא אם הסריקה הקודמת חדשה
+ * מ-[minIntervalMs]. סריקה שנגרמה משינוי אחר (מעבר למסך הבית, מצב מפתח) לא עוברת כאן.
+ */
+object ScanThrottle {
+    const val RESUME_MIN_INTERVAL_MS = 30_000L
+
+    fun shouldRescanOnResume(lastScanAt: Long, now: Long, minIntervalMs: Long = RESUME_MIN_INTERVAL_MS): Boolean =
+        lastScanAt <= 0L || now - lastScanAt >= minIntervalMs || now < lastScanAt
 }

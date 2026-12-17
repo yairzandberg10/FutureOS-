@@ -91,13 +91,33 @@ class LockScreenController(
         requestAuth { enterEdit() }
     }
 
+    /** נתונים חיים (סוללה, מעורר, מדיה, התראות): קריאות binder ופענוח אייקונים - לא על ה-main thread. */
+    private val dynamicIo = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var lastDynamicAt = 0L
+    private var lastNotificationTick = -1
+
     private val ticker = object : Runnable {
         override fun run() {
             if (view == null) return
             // מסך כבוי: לא מרעננים ולא מתזמנים שוב. onScreenOn מפעיל את הטיימר מחדש.
             if (service.getSystemService(PowerManager::class.java)?.isInteractive == false) return
+            // כל 3 שניות רק בדיקה זולה: התראה חדשה (notificationTick) מרעננת מיד; השאר כל 10 שניות,
+            // וסוללה/מעורר גם מה-receivers
+            val tickChanged = FutureUIState.notificationTick.intValue != lastNotificationTick
+            if (tickChanged || SystemClock.elapsedRealtime() - lastDynamicAt >= FULL_REFRESH_MS) refreshDynamic()
+            main.postDelayed(this, TICK_MS)
+        }
+    }
+
+    /** סוללה ומעורר הבא: מתעדכנים מהאירוע עצמו ולא מחכים לטיימר (רק כשהחלון מוצג). */
+    private val dynamicReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (view == null) return
+            // BATTERY_CHANGED מגיע הרבה בזמן טעינה: לא יותר מפעם ב-5 שניות
+            if (intent?.action == Intent.ACTION_BATTERY_CHANGED &&
+                SystemClock.elapsedRealtime() - lastDynamicAt < BATTERY_MIN_GAP_MS
+            ) return
             refreshDynamic()
-            main.postDelayed(this, 3_000)
         }
     }
 
@@ -129,6 +149,12 @@ class LockScreenController(
             addAction(Intent.ACTION_SCREEN_ON)
         }
         service.registerReceiver(screenReceiver, filter)
+        runCatching {
+            service.registerReceiver(dynamicReceiver, IntentFilter().apply {
+                addAction(Intent.ACTION_BATTERY_CHANGED)
+                addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+            })
+        }.onFailure { Log.w(TAG, "dynamic receiver", it) }
         // פענוח תבניות הפנים (Keystore) ברקע, לא על ה-main thread בכל נעילה
         io.execute { runCatching { face.warmUp() } }
         // אחרי הפעלה (או התקנה מחדש של FutureUI) - נועלים מיד אם יש קוד.
@@ -137,10 +163,12 @@ class LockScreenController(
 
     fun dispose() {
         runCatching { service.unregisterReceiver(screenReceiver) }
+        runCatching { service.unregisterReceiver(dynamicReceiver) }
         face.stop()
         removeWindow()
         main.removeCallbacksAndMessages(null)
         io.shutdownNow()
+        dynamicIo.shutdownNow()
     }
 
     // ------------------------------------------------------------------ מסך
@@ -173,7 +201,7 @@ class LockScreenController(
             refreshDynamic()
             if (view != null) {
                 main.removeCallbacks(ticker)
-                main.postDelayed(ticker, 3_000)
+                main.postDelayed(ticker, TICK_MS)
             }
             startFaceScan()
         }
@@ -268,15 +296,15 @@ class LockScreenController(
             showFailures = 0
             bringStatusBarFront()
             main.removeCallbacks(ticker)
-            main.postDelayed(ticker, 3_000)
+            main.postDelayed(ticker, TICK_MS)
         } catch (e: Exception) {
             Log.e(TAG, "Error showing lock screen", e)
-            // לא נשארים נעולים-בלי-חלון: מנסים שוב, עם backoff ועד MAX_SHOW_RETRIES (F10)
-            if (locked && !suspended && showFailures < MAX_SHOW_RETRIES) {
+            // לא נשארים נעולים-בלי-חלון (fail closed): ממשיכים לנסות בלי תקרה, backoff עד 2 שניות,
+            // כמו ב-FutureSystemUI. קודם היה "מוותרים אחרי 8" - והטלפון נשאר פתוח עד הנעילה הבאה.
+            if (locked && !suspended) {
                 showFailures++
-                main.postDelayed({ if (locked && !suspended && view == null) showWindow() }, 500L * showFailures)
-            } else if (showFailures >= MAX_SHOW_RETRIES) {
-                Log.e(TAG, "lock window failed $showFailures times, giving up until the next lock/screen-on")
+                if (showFailures % RETRY_LOG_EVERY == 0) Log.e(TAG, "lock window still failing ($showFailures tries)")
+                main.postDelayed({ if (locked && !suspended && view == null) showWindow() }, minOf(500L * showFailures, MAX_RETRY_DELAY_MS))
             }
         }
     }
@@ -339,20 +367,31 @@ class LockScreenController(
         }
     }
 
+    /** טלפון שנמכר (ro.futureos.locked=1): "יש שיחה" רק לפי Telecom/טלפוניה. */
+    private val strictCallCheck: Boolean by lazy { com.future.futureui.security.ClosedPhoneLock.isLocked() }
+
     /**
-     * יש שיחה (מצלצלת או פעילה). TelephonyManager.callState דורש READ_PHONE_STATE
-     * מאנדרואיד 12 - אם ההרשאה לא ניתנה נופלים למצב השמע, שלא דורש הרשאה.
+     * יש שיחה (מצלצלת, מחייגת, פעילה או בהמתנה). קודם TelecomManager.isInCall (READ_PRIVILEGED_PHONE_STATE
+     * או READ_PHONE_STATE), אחר כך TelephonyManager.callState, ואז MODE_IN_CALL של השמע - שרק
+     * הטלפוניה יכולה לקבוע (דורש MODIFY_PHONE_STATE).
+     * MODE_IN_COMMUNICATION / MODE_RINGTONE כל אפליקציה יכולה לקבוע (VoIP, הקלטה) - ולכן הם לא
+     * נחשבים שיחה בטלפון שנמכר. בטלפון פיתוח נשארים כמו קודם.
      */
     @Suppress("DEPRECATION")
     private fun isInCall(): Boolean {
+        val telecom = runCatching {
+            service.getSystemService(android.telecom.TelecomManager::class.java)?.isInCall == true
+        }.getOrDefault(false)
+        if (telecom) return true
         val telephony = runCatching {
             service.getSystemService(android.telephony.TelephonyManager::class.java)?.callState !=
                 android.telephony.TelephonyManager.CALL_STATE_IDLE
         }.getOrDefault(false)
         if (telephony) return true
         val mode = runCatching { service.getSystemService(android.media.AudioManager::class.java)?.mode }.getOrNull()
-        return mode == android.media.AudioManager.MODE_IN_CALL ||
-            mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
+        if (mode == android.media.AudioManager.MODE_IN_CALL) return true
+        if (strictCallCheck) return false
+        return mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
             mode == android.media.AudioManager.MODE_RINGTONE
     }
 
@@ -365,8 +404,10 @@ class LockScreenController(
         // השעונים). FutureUI: רק חלונות overlay שלו, לא מסכי ההגדרות. כל חלון אחר
         // (ומסך הבית) מחזיר את הנעילה.
         val allowed = when (pkg) {
-            // החייגן רק כל עוד יש שיחה - לא כדרך להגיע ליומן/אנשי הקשר מתוך מעורר
-            DIALER_PACKAGE -> isInCall()
+            // החייגן רק כל עוד יש שיחה, ורק מסך השיחה שלו (MainActivity עם מסלול incall; את
+            // היומן/אנשי הקשר בזמן נעילה חוסם החייגן עצמו, ר' Dialer DeviceLock) - לא כל Activity
+            // אחר של החבילה. חלונות שאינם Activity (דיאלוג/תפריט בתוך מסך השיחה) מותרים.
+            DIALER_PACKAGE -> isInCall() && (cls == null || cls == DIALER_INCALL_ACTIVITY || !cls.endsWith("Activity"))
             "android", "com.android.systemui" -> true
             CLOCK_PACKAGE -> isAlarm || cls == null || !cls.endsWith("Activity")
             service.packageName -> cls == null || !cls.endsWith("Activity")
@@ -873,33 +914,81 @@ class LockScreenController(
 
     // ---------------------------------------------------------- נתונים חיים
 
+    /** תמונת מצב של הנתונים החיים, נאספת ב-[dynamicIo]. null = לא נקרא (ההתראות: השירות לא מחובר). */
+    private class DynamicSnapshot(
+        val batteryPercent: Int,
+        val charging: Boolean,
+        val nextAlarm: String?,
+        val mediaTitle: String?,
+        val totalNotifications: Int?,
+        val notifications: List<LockNotification>?,
+    )
+
+    /**
+     * מרענן את הנתונים החיים. הפנס (מאפיין בזיכרון) מתעדכן מיד; סוללה, מעורר, מדיה והתראות
+     * (קריאות binder, שמות ואייקונים של אפליקציות) נאספים ברקע ומוחלים על ה-main thread.
+     */
     private fun refreshDynamic() {
-        try {
-            val bm = service.getSystemService(BatteryManager::class.java)
-            state.batteryPercent = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0
-            state.charging = bm?.isCharging == true
-            val alarm = service.getSystemService(AlarmManager::class.java)?.nextAlarmClock
-            state.nextAlarm = alarm?.let { alarmFormat.format(it.triggerTime) }
-            state.mediaTitle = runCatching {
-                MediaControlService.getActiveControllers(service).firstOrNull()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            }.getOrNull()
-            state.flashlightOn = controlManager()?.isFlashlightOn == true
-            refreshNotifications()
-        } catch (e: Exception) {
-            Log.w(TAG, "refresh failed", e)
+        lastDynamicAt = SystemClock.elapsedRealtime()
+        lastNotificationTick = FutureUIState.notificationTick.intValue
+        runCatching { state.flashlightOn = controlManager()?.isFlashlightOn == true }
+            .onFailure { Log.w(TAG, "flashlight state", it) }
+        runCatching {
+            dynamicIo.execute {
+                val snap = try {
+                    collectDynamic()
+                } catch (e: Exception) {
+                    Log.w(TAG, "refresh failed", e)
+                    return@execute
+                }
+                main.post { applyDynamic(snap) }
+            }
+        }.onFailure { Log.w(TAG, "refresh not scheduled", it) } // אחרי dispose
+    }
+
+    private fun collectDynamic(): DynamicSnapshot {
+        val bm = service.getSystemService(BatteryManager::class.java)
+        val alarm = runCatching { service.getSystemService(AlarmManager::class.java)?.nextAlarmClock }.getOrNull()
+        val media = runCatching {
+            MediaControlService.getActiveControllers(service).firstOrNull()?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        }.getOrNull()
+        val notes = collectNotifications()
+        return DynamicSnapshot(
+            batteryPercent = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: 0,
+            charging = bm?.isCharging == true,
+            nextAlarm = alarm?.let { alarmFormat.format(it.triggerTime) },
+            mediaTitle = media,
+            totalNotifications = notes?.first,
+            notifications = notes?.second,
+        )
+    }
+
+    private fun applyDynamic(snap: DynamicSnapshot) {
+        state.batteryPercent = snap.batteryPercent
+        state.charging = snap.charging
+        state.nextAlarm = snap.nextAlarm
+        state.mediaTitle = snap.mediaTitle
+        val list = snap.notifications ?: return
+        // הספירה בווידג'ט היא של כל ההתראות, לא רק של הארבע שמוצגות (F02)
+        state.totalNotifications = snap.totalNotifications ?: list.size
+        // חתימה מלאה ולא רק key: עדכון טקסט של התראה קיימת (אותו key) חייב להתעדכן (F03)
+        fun sig(n: LockNotification) = listOf(n.key, n.title, n.text, n.time.toString())
+        if (list.map(::sig) != state.notifications.map(::sig)) {
+            state.notifications.clear()
+            state.notifications.addAll(list)
+            if (state.focusedNotification > list.lastIndex) state.focusedNotification = list.lastIndex
         }
     }
 
-    private fun refreshNotifications() {
-        val active = runCatching { MediaControlService.instance?.activeNotifications }.getOrNull() ?: return
+    /** (כמה התראות גלויות בסך הכול, הארבע האחרונות). null = שירות ההתראות לא זמין. רץ ב-[dynamicIo] בלבד. */
+    private fun collectNotifications(): Pair<Int, List<LockNotification>>? {
+        val active = runCatching { MediaControlService.instance?.activeNotifications }.getOrNull() ?: return null
         val pm = service.packageManager
         val visible = active
             .filter { it.packageName != service.packageName && !it.isOngoing && it.notification.safeText("android.title") != null }
             // האפליקציה ביקשה שההתראה לא תופיע במסך נעילה בכלל (VISIBILITY_SECRET) -
             // כמו באנדרואיד, גם כשההגדרה היא "הצג הכל"
             .filter { it.notification.visibility != android.app.Notification.VISIBILITY_SECRET }
-        // הספירה בווידג'ט היא של כל ההתראות, לא רק של הארבע שמוצגות (F02)
-        state.totalNotifications = visible.size
         val list = visible
             .sortedByDescending { it.postTime }
             .take(MAX_NOTIFICATIONS)
@@ -919,15 +1008,10 @@ class LockScreenController(
                     },
                 )
             }
-        // חתימה מלאה ולא רק key: עדכון טקסט של התראה קיימת (אותו key) חייב להתעדכן (F03)
-        fun sig(n: LockNotification) = listOf(n.key, n.title, n.text, n.time.toString())
-        if (list.map(::sig) != state.notifications.map(::sig)) {
-            state.notifications.clear()
-            state.notifications.addAll(list)
-            if (state.focusedNotification > list.lastIndex) state.focusedNotification = list.lastIndex
-        }
+        return visible.size to list
     }
 
+    /** נגישים רק מ-[dynamicIo]. */
     private val iconCache = HashMap<String, androidx.compose.ui.graphics.ImageBitmap?>()
     private val labelCache = HashMap<String, String>()
     private val alarmFormat = SimpleDateFormat("EEE HH:mm", Locale.forLanguageTag("he"))
@@ -970,6 +1054,12 @@ class LockScreenController(
         private const val DIALER_PACKAGE = "com.future.dialer"
         private const val CLOCK_PACKAGE = "com.future.clock"
         private const val MAX_NOTIFICATIONS = 4
-        private const val MAX_SHOW_RETRIES = 8
+        /** ה-Activity היחיד של החייגן; מסך השיחה הוא מסלול בתוכו. */
+        private const val DIALER_INCALL_ACTIVITY = "com.future.dialer.MainActivity"
+        private const val MAX_RETRY_DELAY_MS = 2_000L
+        private const val RETRY_LOG_EVERY = 30
+        private const val TICK_MS = 3_000L
+        private const val FULL_REFRESH_MS = 10_000L
+        private const val BATTERY_MIN_GAP_MS = 5_000L
     }
 }

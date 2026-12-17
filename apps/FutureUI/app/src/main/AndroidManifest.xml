@@ -24,6 +24,8 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <!-- לצורך צ'יפ "שיחה פעילה" בשורת המצב (StatusBarScreen, TelecomManager.isInCall) -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- lock screen isInCall(): TelecomManager.isInCall without a runtime grant (priv-app allowlist) -->
+    <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" tools:ignore="ProtectedPermissions" />
     <!-- גלולת "סנכרון אוטומטי" במרכז הבקרה (ContentResolver.setMasterSyncAutomatically) -->
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
@@ -63,7 +65,6 @@
     <uses-permission android:name="android.permission.INJECT_EVENTS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.GRANT_RUNTIME_PERMISSIONS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REVOKE_RUNTIME_PERMISSIONS" tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.CLEAR_APP_USER_DATA" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CLEAR_APP_CACHE" tools:ignore="ProtectedPermissions" />
 
     <!-- חלון השיתוף צריך לראות את כל האפליקציות שמקבלות שיתוף -->

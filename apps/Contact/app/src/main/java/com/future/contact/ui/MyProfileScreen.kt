@@ -82,8 +82,12 @@ fun MyProfileScreen(theme: FutureTheme) {
     LaunchedEffect(Unit) { reload() }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
+        // ה-ON_RESUME הראשון מגיע מיד עם הרישום, אחרי LaunchedEffect(Unit) שכבר טוען.
+        var firstResume = true
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) reload()
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                if (firstResume) firstResume = false else reload()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

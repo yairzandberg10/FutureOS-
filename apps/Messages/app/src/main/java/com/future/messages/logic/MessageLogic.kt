@@ -105,18 +105,54 @@ object MessageLogic {
  * thread_id היא האחרונה בו, ונספרות כל ההודעות שלא נקראו.
  */
 class ConversationAggregator {
-    private class Acc(var address: String? = null, var lastText: String = "", var lastDate: Long = 0L, var unread: Int = 0)
+    private class Acc(
+        var address: String? = null,
+        var lastText: String = "",
+        var lastDate: Long = 0L,
+        var unread: Int = 0,
+        var lastId: Long = NO_ID,
+    )
 
     private val byThread = LinkedHashMap<Long, Acc>()
 
-    fun add(threadId: Long, address: String, body: String?, date: Long, isRead: Boolean) {
+    fun add(threadId: Long, address: String, body: String?, date: Long, isRead: Boolean) =
+        add(threadId, address, body, date, isRead, NO_ID)
+
+    /**
+     * כמו [add], עם ה-_id של השורה. כך אפשר לסרוק את כל הטבלה בלי BODY (העמודה
+     * הכבדה), ואחר כך לשלוף את הגוף רק להודעה האחרונה של כל שיחה ([lastMessageIds]
+     * ו-[fillBodies]). התוצאה זהה לסריקה עם BODY.
+     */
+    fun add(threadId: Long, address: String, body: String?, date: Long, isRead: Boolean, id: Long) {
         val acc = byThread.getOrPut(threadId) { Acc() }
         if (acc.address == null) {
             acc.address = address
             acc.lastText = body ?: ""
             acc.lastDate = date
+            acc.lastId = id
         }
         if (!isRead) acc.unread++
+    }
+
+    /** ה-_id של ההודעה האחרונה בכל שיחה (רק לשורות שנוספו עם id). */
+    fun lastMessageIds(): List<Long> =
+        byThread.values.mapNotNull { acc -> acc.lastId.takeIf { acc.address != null && it != NO_ID } }
+
+    /** ממלא את טקסט ההודעה האחרונה מתוך מפה _id → BODY (גוף null הופך ל-""). */
+    fun fillBodies(bodies: Map<Long, String?>) {
+        for (acc in byThread.values) {
+            if (acc.lastId != NO_ID && bodies.containsKey(acc.lastId)) acc.lastText = bodies[acc.lastId] ?: ""
+        }
+    }
+
+    companion object {
+        private const val NO_ID = Long.MIN_VALUE
+
+        /** מחלק רשימת מזהים לנתחים, כדי לא לעבור את מגבלת הפרמטרים של SQLite (999). */
+        fun chunkIds(ids: List<Long>, size: Int = 500): List<List<Long>> = ids.chunked(size)
+
+        /** "?,?,?" באורך [n] - ל-selection של `_id IN (...)`. */
+        fun placeholders(n: Int): String = List(n) { "?" }.joinToString(",")
     }
 
     /** השיחות, מהחדשה לישנה. [resolve] ממיר כתובת לאיש קשר. */

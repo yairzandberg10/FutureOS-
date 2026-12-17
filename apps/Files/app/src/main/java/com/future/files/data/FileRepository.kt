@@ -265,11 +265,18 @@ class FileRepository {
      * מדלגים על תיקיות מוסתרות, תיקיות מערכת וקישורים, כמו ברשימת התיקייה.
      * כבד - רק מחוץ ל-UI thread.
      */
-    fun scanUserFiles(developer: Boolean = false): List<ScannedFile> {
+    fun scanUserFiles(developer: Boolean = false): List<ScannedFile> = scanUserFiles(developer) { true }
+
+    /**
+     * כמו [scanUserFiles], ועוצרת מוקדם כש-[keepGoing] מחזיר false (סריקה שבוטלה,
+     * למשל כשהמסך התחלף) - כדי ששתי הליכות על כל האחסון לא ירוצו במקביל.
+     */
+    fun scanUserFiles(developer: Boolean, keepGoing: () -> Boolean): List<ScannedFile> {
         val root = rootDirectory()
         val out = ArrayList<ScannedFile>()
         fun walk(dir: File, depth: Int) {
             if (depth > 12) return
+            if (!keepGoing()) return
             val children = dir.listFiles() ?: return
             for (f in children) {
                 val name = f.name
@@ -305,7 +312,7 @@ class FileRepository {
 
     /** הקבצים שהשתנו לאחרונה - לקטע "אחרונים" במסך הבית. */
     fun recentFiles(scanned: List<ScannedFile>, limit: Int = 4): List<ScannedFile> =
-        scanned.sortedByDescending { it.modified }.take(limit)
+        com.future.files.logic.FileSorting.topByDescending(scanned, limit) { it.modified }
 
     /** נפח האחסון הפנימי: תפוס ובסך הכול. */
     fun storageUsage(): Pair<Long, Long>? = runCatching {

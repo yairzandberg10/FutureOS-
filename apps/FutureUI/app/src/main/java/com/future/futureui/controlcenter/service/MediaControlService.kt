@@ -20,6 +20,9 @@ class MediaControlService : NotificationListenerService() {
         /** עולה בכל התראה שנוספה/הוסרה - מרכז ההתראות מתרענן לפיו מיד (F30). */
         val changeTick = androidx.compose.runtime.mutableIntStateOf(0)
 
+        private const val TICK_COALESCE_MS = 250L
+        private const val TICK_MAX_WAIT_MS = 1000L
+
         // מפתחות שכבר הוצג להם באנר - עדכון שקט של אותה התראה (FLAG_ONLY_ALERT_ONCE) לא יקפיץ שוב
         private val bannerShown = HashSet<String>()
 
@@ -57,10 +60,33 @@ class MediaControlService : NotificationListenerService() {
         com.future.futureui.utils.FutureUIState.notificationTick.intValue++
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) {
-        super.onNotificationPosted(sbn)
+    // התראות התקדמות (הורדה, נגן) מגיעות כמה פעמים בשנייה, וכל tick מריץ שאילתה מלאה
+    // של ההתראות בשורת המצב ובמרכז ההתראות. מקבצים: tick אחד 250ms אחרי השינוי האחרון
+    // (ולכל היותר שנייה אחרי הראשון, כדי שהצפה רציפה לא תדחה אותו לנצח).
+    private val tickHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var firstPendingChangeAt = 0L
+    private val coalescedBump = Runnable {
+        firstPendingChangeAt = 0L
         changeTick.intValue++
         bumpTick()
+    }
+
+    private fun scheduleChangeTick() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (firstPendingChangeAt == 0L) firstPendingChangeAt = now
+        tickHandler.removeCallbacks(coalescedBump)
+        val maxWaitLeft = (firstPendingChangeAt + TICK_MAX_WAIT_MS - now).coerceAtLeast(0L)
+        tickHandler.postDelayed(coalescedBump, minOf(TICK_COALESCE_MS, maxWaitLeft))
+    }
+
+    override fun onDestroy() {
+        tickHandler.removeCallbacks(coalescedBump)
+        super.onDestroy()
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        super.onNotificationPosted(sbn)
+        scheduleChangeTick()
         if (!shouldShowHeadsUp(sbn)) return
         bannerShown.add(sbn.key)
         try {
@@ -73,8 +99,7 @@ class MediaControlService : NotificationListenerService() {
     /** שיחה שנענתה/נדחתה מוחקת את התראת הצלצול - הבאנר שלה נסגר מיד במקום להישאר 30 שניות. */
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         super.onNotificationRemoved(sbn)
-        changeTick.intValue++
-        bumpTick()
+        scheduleChangeTick()
         bannerShown.remove(sbn.key)
         HeadsUpNotificationService.dismiss(this, sbn.key)
     }

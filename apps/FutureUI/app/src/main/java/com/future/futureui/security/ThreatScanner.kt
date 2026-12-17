@@ -58,7 +58,10 @@ object ThreatScanner {
         OVERLAY(1, true),
         INSTALLER(1, true),
         VPN(1, false),
-        /** הותקנה מחוץ לחנות מוכרת (detail: מי התקין). */
+        /**
+         * הותקנה מחוץ לחנות מוכרת (detail: מי התקין). בטלפון שנמכר (ro.futureos.locked=1):
+         * כל חבילה זרה, מכל מקור, והיא מושהית תמיד (ThreatBlocker.isHold). בטלפון פיתוח: התראה בלבד.
+         */
         SIDELOADED(1, false),
     }
 
@@ -182,14 +185,17 @@ object ThreatScanner {
         }.getOrNull()
         val smsByPkg = HashSet<String>()
         val sideloadedBy = HashMap<String, String>()
+        // טלפון שנמכר: אין חנות ואין התקנה צדדית, אז כל חבילה זרה (לא מערכת, לא בחתימה שלנו)
+        // היא התקנה שלא הייתה אמורה לקרות - גם אם "חנות מוכרת" התקינה אותה או שהמקור לא ידוע
+        val locked = ClosedPhoneLock.isLocked()
         for (info in packages) {
             val pkg = info.packageName
             if (trust(pkg) != false) continue
-            installSource(pm, pkg)?.let { src ->
-                if (src !in KNOWN_STORES) {
-                    sideloadedBy[pkg] = src
-                    findings += Finding(Kind.SIDELOADED, pkg, label(pkg), detail = src)
-                }
+            val src = installSource(pm, pkg)
+            if ((src != null && src !in KNOWN_STORES) || locked) {
+                val by = src ?: "unknown"
+                sideloadedBy[pkg] = by
+                findings += Finding(Kind.SIDELOADED, pkg, label(pkg), detail = by)
             }
             if (db != null) {
                 MalwareIndicators.match(db, pkg, SameSigner.sha1(info))?.let { family ->

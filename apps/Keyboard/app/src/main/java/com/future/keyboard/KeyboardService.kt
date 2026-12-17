@@ -364,6 +364,12 @@ class KeyboardService : InputMethodService() {
         super.onDestroy()
         // K-23: טיימר התמלול לא ירוץ אחרי שהשירות נסגר
         voiceHandler.removeCallbacksAndMessages(null)
+        // חיפוש מילון שעוד רץ לא יעדכן שירות שנסגר; ה-thread שלו נסגר
+        cancelPendingLookup()
+        dictResultHandler.removeCallbacksAndMessages(null)
+        dictThread?.quitSafely()
+        dictThread = null
+        dictHandler = null
         // K-11: הטעינה ברקע לא תעדכן שירות שנסגר, והמילון נסגר
         destroyed = true
         runCatching { hebrewDb?.close() }
@@ -846,7 +852,8 @@ class KeyboardService : InputMethodService() {
     private var appliedAccent: Int = 0
 
     private fun applyTheme() {
-        val theme = ThemeClient.getTheme(this)
+        // מהמטמון של ThemeClient (מתאפס ב-ContentObserver על ה-URI של הערכה) - בלי IPC
+        val theme = ThemeClient.cachedTheme(this)
         appliedDarkMode = theme.isDarkMode
         appliedAccent = theme.primaryColor
         if (theme.isDarkMode) {
@@ -875,7 +882,9 @@ class KeyboardService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         // K-05: החלפת מצב כהה/צבע הדגשה ב-FutureUI מתעדכנת בפאנל בלי להפעיל מחדש את ה-IME
         if (appliedDarkMode != null) {
-            val t = ThemeClient.getTheme(this)
+            // קודם: getTheme - שתי קריאות IPC ל-FutureUI על ה-main של ה-IME בכל פוקוס
+            // לשדה. המטמון מתאפס כש-FutureUI מודיע על שינוי, אז ההחלפה עדיין מיידית.
+            val t = ThemeClient.cachedTheme(this)
             if (t.isDarkMode != appliedDarkMode || t.primaryColor != appliedAccent) setInputView(onCreateInputView())
         }
         resetComposing()
@@ -890,7 +899,8 @@ class KeyboardService : InputMethodService() {
         isPredictiveField = inputClass == InputType.TYPE_CLASS_TEXT
         isPrivateField = isPrivateInput(attribute)
         isLowercaseField = isLowercaseInput(attribute)
-        if (isPredictiveField && !isPrivateField) warmUpVoiceEngine()
+        // חימום מודל התמלול כבר לא כאן (כל פוקוס לשדה טען 264MB לזיכרון של העוזר) -
+        // רק כשמתחילים להחזיק את 0 (ר' onKeyDown).
         renderPanel()
     }
 
@@ -924,6 +934,7 @@ class KeyboardService : InputMethodService() {
     }
 
     private fun resetComposing() {
+        cancelPendingLookup()
         digitSequence = ""
         candidates = emptyList()
         candidateIndex = 0
@@ -1165,7 +1176,47 @@ class KeyboardService : InputMethodService() {
         )
     }
 
+    // מאגר צ'יפים לשורת המועמדות: נוצרים פעם אחת לכל פאנל (candidatesRow) ומתעדכנים
+    // בכל הקשה (טקסט, צבע, גופן), במקום TextView ו-drawable חדשים לכל מועמדת בכל
+    // לחיצת מקש. לכל צ'יפ drawable משלו (drawable משותף בין views מקבל גבולות של
+    // view אחר), ורק הצבע שלו מתעדכן.
+    private val chipPool = ArrayList<TextView>()
+    private var chipPoolRow: LinearLayout? = null
+    private var leadingEllipsis: TextView? = null
+    private var trailingEllipsis: TextView? = null
+
+    private fun ensureChipPoolFor(row: LinearLayout) {
+        if (chipPoolRow === row) return
+        chipPool.clear()
+        leadingEllipsis = null
+        trailingEllipsis = null
+        chipPoolRow = row
+    }
+
+    private fun pooledChip(slot: Int): TextView {
+        while (chipPool.size <= slot) {
+            chipPool.add(TextView(this).apply {
+                setPadding(dp(15), dp(7), dp(15), dp(7))
+                background = GradientDrawable().apply { cornerRadius = dp(12).toFloat() }
+                // אין מסך מגע במכשיר היעד, כך שבחירה בפועל תמיד עוברת דרך מקשי
+                // החיצים הפיזיים (cycleCandidate) - ה-click listener כאן הוא רשת
+                // ביטחון בלבד למקרה שהשירות רץ תחת קלט מגע/עכבר (למשל באמולטור).
+                // האינדקס של המועמדת נשמר ב-tag, כי הצ'יפ ממוחזר.
+                setOnClickListener { v -> (v.tag as? Int)?.let { selectCandidate(it) } }
+            })
+        }
+        return chipPool[slot]
+    }
+
+    private fun pooledEllipsis(leading: Boolean): TextView {
+        val existing = if (leading) leadingEllipsis else trailingEllipsis
+        val view = existing ?: ellipsisChip().also { if (leading) leadingEllipsis = it else trailingEllipsis = it }
+        view.setTextColor(mutedTextColor)
+        return view
+    }
+
     private fun renderCandidateChips(words: List<String>, selectedIndex: Int, mode: InputMode) {
+        ensureChipPoolFor(candidatesRow)
         candidatesRow.removeAllViews()
         // רשימה אחרת (הקשה) - הבחירה בה מתחילה מחדש ולא "עוברת".
         if (words != lastCandidateWords) {
@@ -1183,21 +1234,21 @@ class KeyboardService : InputMethodService() {
         }
         val windowEnd = (windowStart + MAX_VISIBLE_CANDIDATES).coerceAtMost(total)
 
-        if (windowStart > 0) candidatesRow.addView(ellipsisChip(), gap(dp(4)))
+        if (windowStart > 0) candidatesRow.addView(pooledEllipsis(leading = true), gap(dp(4)))
         var selectedChip: View? = null
         for (index in windowStart until windowEnd) {
             val isSelected = index == selectedIndex
-            val chip = TextView(this).apply {
+            val chip = pooledChip(index - windowStart).apply {
+                // צ'יפ ממוחזר: אנימציית "קפיצה" קודמת לא ממשיכה עליו (כמו view חדש)
+                animate().cancel()
+                scaleX = 1f
+                scaleY = 1f
                 text = applyCase(words[index], mode)
                 textSize = if (isSelected) 16f else 15f
-                setPadding(dp(15), dp(7), dp(15), dp(7))
                 setTextColor(if (isSelected) onSelectionColor else textColor)
                 typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                background = itemDrawable(12, isSelected)
-                // אין מסך מגע במכשיר היעד, כך שבחירה בפועל תמיד עוברת דרך מקשי
-                // החיצים הפיזיים (cycleCandidate) - ה-click listener כאן הוא רשת
-                // ביטחון בלבד למקרה שהשירות רץ תחת קלט מגע/עכבר (למשל באמולטור).
-                setOnClickListener { selectCandidate(index) }
+                (background as? GradientDrawable)?.setColor(if (isSelected) selectionColor else chipBackgroundColor)
+                tag = index
             }
             candidatesRow.addView(chip, gap(if (index == windowStart) 0 else dp(8)))
             // קפיצה רק במעבר בין מועמדות באותה רשימה (חיצים) - לא בכל הקשה.
@@ -1206,7 +1257,7 @@ class KeyboardService : InputMethodService() {
                 popOnSelectionMove(chip, "candidates", index)
             }
         }
-        if (windowEnd < total) candidatesRow.addView(ellipsisChip(), gap(dp(4)))
+        if (windowEnd < total) candidatesRow.addView(pooledEllipsis(leading = false), gap(dp(4)))
 
         // גוללת את שורת המועמדות כדי שהמועמדת הנבחרת תמיד תהיה גלויה - בלעדיה,
         // מעבר בין מועמדות בקצה השורה היה משאיר את הבחירה מחוץ לתצוגה.
@@ -1474,6 +1525,7 @@ class KeyboardService : InputMethodService() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val ic = currentInputConnection ?: return super.onKeyDown(keyCode, event)
+        settlePendingLookup()
 
         // הודעה חד-פעמית בפאנל (ר' showPanelMessage) נעלמת ברגע שהמשתמש ממשיך
         // להקליד - כל מסלול למטה מצייר את הפאנל מחדש ממילא.
@@ -1565,6 +1617,9 @@ class KeyboardService : InputMethodService() {
                 if (event.repeatCount == 0) {
                     voiceInputArmed = false
                     zeroPending = true
+                } else if (!voiceInputArmed && !isPrivateField && event.repeatCount == 1) {
+                    // המקש מוחזק - כנראה לתמלול: מחממים את המודל כבר עכשיו, לפני הסף
+                    warmUpVoiceEngine()
                 } else if (!voiceInputArmed && !isPrivateField && event.repeatCount > longPressRepeatThreshold) {
                     voiceInputArmed = true
                     zeroPending = false
@@ -1683,6 +1738,9 @@ class KeyboardService : InputMethodService() {
                 if (event.repeatCount == 0) {
                     voiceInputArmed = false
                     zeroPending = true
+                } else if (!voiceInputArmed && !isPrivateField && event.repeatCount == 1) {
+                    // המקש מוחזק - כנראה לתמלול: מחממים את המודל כבר עכשיו, לפני הסף
+                    warmUpVoiceEngine()
                 } else if (!voiceInputArmed && !isPrivateField && event.repeatCount > longPressRepeatThreshold) {
                     voiceInputArmed = true
                     zeroPending = false
@@ -1709,7 +1767,9 @@ class KeyboardService : InputMethodService() {
             val wasArmed = voiceInputArmed
             voiceInputArmed = false
             if (zeroPending) {
-                // לחיצה קצרה: רווח (או הספרה 0 במצב מספרים).
+                // לחיצה קצרה: רווח (או הספרה 0 במצב מספרים). שומר מילה - קודם
+                // משלימים חיפוש מילון שאולי עוד רץ.
+                settlePendingLookup()
                 zeroPending = false
                 val ic = currentInputConnection
                 if (ic != null) {
@@ -1877,6 +1937,7 @@ class KeyboardService : InputMethodService() {
      * זהה ולא תיפרד לשתי גרסאות.
      */
     private fun onStarShortPress() {
+        settlePendingLookup()
         val ic = currentInputConnection ?: return
         // כשתפריט השפה פתוח, * לא עושה כלום - בדיוק כמו במסלול המקש עצמו.
         if (isLanguageMenuOpen) return
@@ -1894,6 +1955,7 @@ class KeyboardService : InputMethodService() {
      * שבו לפעולה הזו יש משמעות, ובלעדיו לא הייתה דרך להוסיף מילים.
      */
     private fun onOptionsShortPress() {
+        settlePendingLookup()
         val ic = currentInputConnection ?: return
         if (isListening) return
         if (isClipboardOpen) {
@@ -1913,6 +1975,7 @@ class KeyboardService : InputMethodService() {
 
     /** לחיצה קצרה על # - השפה הבאה במחזור, או סגירת תפריט השפה אם הוא פתוח. */
     private fun onPoundShortPress() {
+        settlePendingLookup()
         val ic = currentInputConnection ?: return
         if (isPunctuationMenuOpen || isClipboardOpen) return
         if (isLanguageMenuOpen) {
@@ -2114,7 +2177,70 @@ class KeyboardService : InputMethodService() {
         refreshComposing(ic)
     }
 
+    // ---- חיפוש במילון ב-thread רקע (T9) ----
+    // שאילתה למילון העברי (345MB, SQLite) על רצף שלא במטמון יכולה לקחת עשרות
+    // מילישניות בגישה ראשונה לדיסק, וקודם היא רצה על ה-main של ה-IME בכל לחיצת
+    // ספרה. עכשיו היא רצה ב-thread משלה; רק התוצאה האחרונה מוצגת (לחיצה חדשה
+    // מבטלת את הקודמת). כל מסלול שקורא את candidates (מקש, בחירה, שידור) קורא
+    // קודם ל-settlePendingLookup, שמשלים את החיפוש מיד אם הוא עוד לא חזר - כך
+    // מילה לא נשמרת אף פעם לפי רשימת מועמדות ישנה.
+    private var dictThread: android.os.HandlerThread? = null
+    private var dictHandler: android.os.Handler? = null
+    private val dictResultHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lookupGeneration = 0
+    private var pendingLookupDigits: String? = null
+
+    private fun lookupHandler(): android.os.Handler =
+        dictHandler ?: android.os.HandlerThread("t9-dictionary").let { t ->
+            t.start()
+            dictThread = t
+            android.os.Handler(t.looper).also { dictHandler = it }
+        }
+
+    /** מבטל חיפוש ממתין (התוצאה שלו כבר לא רלוונטית). */
+    private fun cancelPendingLookup() {
+        if (pendingLookupDigits == null) return
+        pendingLookupDigits = null
+        lookupGeneration++
+        dictHandler?.removeCallbacksAndMessages(null)
+    }
+
+    /** אם חיפוש עוד לא חזר - משלים אותו עכשיו, כדי ש-candidates יתאים לרצף הנוכחי. */
+    private fun settlePendingLookup() {
+        if (pendingLookupDigits == null) return
+        cancelPendingLookup()
+        val ic = currentInputConnection ?: return
+        if (digitSequence.isEmpty()) return
+        applyComposing(ic)
+    }
+
     private fun refreshComposing(ic: InputConnection) {
+        val mode = currentMode()
+        val digits = digitSequence
+        val db = hebrewDb
+        if (db != null && digits.isNotEmpty() && isPredictingIn(mode) &&
+            engineLanguageFor(mode) == T9Engine.Language.HEBREW && !db.isCached(digits)
+        ) {
+            cancelPendingLookup()
+            val gen = ++lookupGeneration
+            pendingLookupDigits = digits
+            lookupHandler().post {
+                // ממלא את המטמון של המילון; התוצאה נקראת שוב משם ב-applyComposing
+                runCatching { db.candidatesFor(digits) }
+                dictResultHandler.post {
+                    if (gen != lookupGeneration || destroyed) return@post
+                    pendingLookupDigits = null
+                    if (digitSequence != digits) return@post
+                    currentInputConnection?.let { applyComposing(it) }
+                }
+            }
+            return
+        }
+        cancelPendingLookup()
+        applyComposing(ic)
+    }
+
+    private fun applyComposing(ic: InputConnection) {
         val mode = currentMode()
         // במצב "עברית ללא ניבוי", וגם כשהניבוי כבוי כולו ממרכז הבקרה, מדלגים על
         // חיפוש המילון לגמרי - מוצגות תמיד האותיות שנבחרו בפועל ב-multi-tap, גם
@@ -2142,6 +2268,7 @@ class KeyboardService : InputMethodService() {
 
     /** רשת ביטחון עבור לחיצה ישירה על מועמדת (ראו ההערה ב-renderCandidateChips). */
     private fun selectCandidate(index: Int) {
+        settlePendingLookup()
         val ic = currentInputConnection ?: return
         if (index !in candidates.indices) return
         candidateIndex = index
