@@ -1,0 +1,46 @@
+# הגדרות Cloudflare Worker של Future+. **לא נפרס.** שום workflow לא פורס את התיקייה הזו,
+# ואין לפרוס אותה בלי אישור מפורש של יאיר (ר' README.md).
+# אין כאן סודות ואין account_id. הסודות נכנסים ב-`wrangler secret put`:
+#   TOKEN_SECRET              לפחות 32 תווים אקראיים (HMAC של טוקני המכשיר)
+#   ENTITLEMENT_SIGNING_KEY   מפתח פרטי ECDSA P-256 ב-PKCS#8 base64 (חתימת מסמך הזכאות)
+name = "futureos-plus"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+# בלי כתובת workers.dev ציבורית עד שמחליטים לפרוס
+workers_dev = false
+
+[vars]
+ENVIRONMENT = "production"
+# כללי המנוי. כל המספרים כאן הם הצעה: המחירים, הניסיון והמשפחה הם החלטה של יאיר (design.md סעיף 12)
+TRIAL_DAYS = "30"
+GRACE_DAYS = "7"
+FAMILY_MAX_DEVICES = "4"
+OFFLINE_DAYS = "14"
+PLUS_FEATURES = "backup,priority_updates"
+TOKEN_TTL_HOURS = "24"
+# ספק תשלומים: "none" = אין. קוד הפעלה הוא הדרך היחידה להפעיל מנוי
+PAYMENT_PROVIDER = "none"
+# הגבלות קצב
+REGISTER_PER_HOUR = "20"
+REGISTER_PER_DAY = "40"
+TOKEN_MIN_INTERVAL_S = "60"
+TOKEN_FAILS_PER_NET_HOUR = "30"
+ENTITLEMENT_PER_DAY = "48"
+REDEEM_PER_HOUR = "5"
+REDEEM_PER_NET_DAY = "30"
+JOIN_PER_HOUR = "5"
+JOIN_PER_NET_DAY = "30"
+RECOVER_PER_HOUR = "5"
+RECOVER_PER_NET_DAY = "20"
+INVITES_PER_DAY = "10"
+# /admin: Cloudflare Access, כמו בשרת המשוב
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+ADMIN_EMAIL = ""
+
+# מסד נפרד משרת המשוב. ה-id כאן הוא placeholder: אחרי `wrangler d1 create futureplus` מחליפים אותו.
+[[d1_databases]]
+binding = "DB"
+database_name = "futureplus"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

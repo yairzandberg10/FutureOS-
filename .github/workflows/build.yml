@@ -201,3 +201,16 @@ jobs:
         run: npm test
       - name: Run distribution-site tests (dist/)
         run: node --test dist/test/dist.test.mjs
+
+  futureplus-tests:
+    # שרת Future+ (server/futureplus): לא פרוס לשום מקום עד אישור של יאיר. רק בדיקות.
+    name: Server (server/futureplus, not deployed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Run Future+ server tests
+        working-directory: server/futureplus
+        run: npm test
