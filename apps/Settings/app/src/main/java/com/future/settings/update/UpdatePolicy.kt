@@ -159,8 +159,48 @@ object UpdatePolicy {
     /** אותה קבוצת חותמים בדיוק (לפי SHA-256 של כל תעודה). קבוצה ריקה לעולם לא תואמת. */
     fun sameSigners(a: Set<String>, b: Set<String>): Boolean = a.isNotEmpty() && a == b
 
+    /**
+     * איך Settings מתקינה עדכון. ההחלטה לא משנה שום בדיקה: manifest חתום, hash, גודל, חבילה, גרסה וחתימת
+     * ה-APK נבדקים בכל הדרכים לפני שה-session נפתח. היא קובעת רק מי מאשר את ההתקנה עצמה.
+     */
+    enum class InstallPath {
+        /**
+         * ב-ROM (priv-app עם INSTALL_PACKAGES): session של PackageInstaller שמותקן בלי מסך האישור של
+         * אנדרואיד ובלי "מקורות לא ידועים", ולכן עובד גם כש-DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY פעיל.
+         */
+        Privileged,
+        /** טלפון פיתוח: REQUEST_INSTALL_PACKAGES מאושר, אנדרואיד מציג מסך אישור לכל התקנה (הזרימה הישנה). */
+        UserConfirm,
+        /** טלפון פיתוח שעוד לא אישר ל-Settings להתקין: המסך מציע פעם אחת את ההגדרה. */
+        NeedsUnknownSources,
+        /**
+         * אין INSTALL_PACKAGES והתקנה ממקורות לא ידועים חסומה (טלפון נעול): אין דרך להתקין, ולעולם
+         * לא שולחים את המשתמש להגדרה שאמורה להישאר חסומה.
+         */
+        Blocked,
+    }
+
+    /**
+     * hasInstallPackages: ההרשאה INSTALL_PACKAGES ניתנה בפועל (privapp allowlist / חתימת platform).
+     * canRequestInstalls: PackageManager.canRequestPackageInstalls() (false גם כשההגבלה פעילה).
+     * unknownSourcesRestricted: DISALLOW_INSTALL_UNKNOWN_SOURCES או ..._GLOBALLY פעילות.
+     */
+    fun installPath(hasInstallPackages: Boolean, canRequestInstalls: Boolean, unknownSourcesRestricted: Boolean): InstallPath = when {
+        hasInstallPackages -> InstallPath.Privileged
+        unknownSourcesRestricted -> InstallPath.Blocked
+        canRequestInstalls -> InstallPath.UserConfirm
+        else -> InstallPath.NeedsUnknownSources
+    }
+
+    /** אפשר לפתוח session עכשיו (אחרי כל הבדיקות). */
+    fun canStartInstall(path: InstallPath): Boolean = path == InstallPath.Privileged || path == InstallPath.UserConfirm
+
+    /** רק בטלפון פיתוח בלי INSTALL_PACKAGES ובלי הגבלה: המסך מציע את ההגדרה "התקנת אפליקציות לא מוכרות". */
+    fun offerUnknownSourcesSetting(path: InstallPath): Boolean = path == InstallPath.NeedsUnknownSources
+
     /** טקסט קצר בעברית למצב "נכשל", לפי קוד השגיאה הפנימי. */
     fun failureLabel(code: String): String = when {
+        code == "blocked" -> "התקנת עדכונים חסומה בטלפון הזה"
         code == "hash" || code == "size" -> "הקובץ שהורד פגום. נסה שוב"
         code == "signature" -> "העדכון לא חתום במפתח של FutureOS ולא הותקן"
         code == "package" || code == "version" -> "העדכון לא מתאים לאפליקציה המותקנת"

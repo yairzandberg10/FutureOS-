@@ -82,8 +82,15 @@ def write_privapp(out, apps_dir, perms):
         o = subprocess.run([aapt, "dump", "permissions", str(apps_dir / a["module"] / f"{a['module']}.apk")],
                            capture_output=True, text=True).stdout
         req = set(re.findall(r"uses-permission: name='([^']+)'", o))
+        granted = [p for p in sorted(req) if "privileged" in level.get(p, "")]
+        # Settings installs signed updates through PackageInstaller with INSTALL_PACKAGES, so the sold
+        # phone can keep DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY on (security review C6). Without it
+        # updates stop on every locked phone; fail here instead of on the device.
+        if a["package"] == "com.future.settings" and "android.permission.INSTALL_PACKAGES" not in granted:
+            sys.exit("privapp: com.future.settings lacks android.permission.INSTALL_PACKAGES "
+                     "(check apps/Settings AndroidManifest.xml and the --perms file)")
         x.append(f'    <privapp-permissions package="{a["package"]}">')
-        x += [f'        <permission name="{p}"/>' for p in sorted(req) if "privileged" in level.get(p, "")]
+        x += [f'        <permission name="{p}"/>' for p in granted]
         x.append("    </privapp-permissions>")
     x.append("</permissions>")
     d = out / "vendor/futureos/permissions"

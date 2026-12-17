@@ -65,7 +65,9 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
     var offers by remember { mutableStateOf(UpdateRepository.offers(context)) }
     var checking by remember { mutableStateOf(false) }
     var lastResult by remember { mutableStateOf<CheckResult?>(null) }
-    var canInstall by remember { mutableStateOf(UpdateRepository.canInstall(context)) }
+    // ב-ROM (INSTALL_PACKAGES): מתקינים בלי "מקורות לא ידועים". בטלפון פיתוח: הזרימה הישנה
+    var installPath by remember { mutableStateOf(UpdateRepository.installPath(context)) }
+    val canInstall = UpdatePolicy.canStartInstall(installPath)
     var autoCheck by remember { mutableStateOf(UpdateRepository.autoCheckEnabled(context)) }
     var lastCheck by remember { mutableStateOf(UpdateRepository.lastCheck(context)) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -87,7 +89,7 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            canInstall = UpdateRepository.canInstall(context)
+            installPath = UpdateRepository.installPath(context)
             // קבצים, prefs ו-PackageManager: לא על ה-main thread
             offers = withContext(Dispatchers.IO) {
                 UpdateRepository.reconcilePending(context)
@@ -160,7 +162,8 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
                         }
                     }
                 }
-                if (offers.isNotEmpty() && !canInstall) {
+                // רק בטלפון פיתוח בלי INSTALL_PACKAGES ובלי הגבלה. בטלפון נעול לעולם לא מפנים להגדרה הזו
+                if (offers.isNotEmpty() && UpdatePolicy.offerUnknownSourcesSetting(installPath)) {
                     item {
                         SettingsCard(theme) {
                             SettingItem(
@@ -176,6 +179,20 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+                if (offers.isNotEmpty() && installPath == UpdatePolicy.InstallPath.Blocked) {
+                    item {
+                        SettingsCard(theme) {
+                            SettingItem(
+                                "התקנת עדכונים חסומה",
+                                UpdatePolicy.failureLabel("blocked"),
+                                FutureIcons.Security,
+                                theme,
+                                showChevron = false,
+                                infoFocusable = true,
+                            )
                         }
                     }
                 }
@@ -246,10 +263,11 @@ private fun OfferRow(theme: ThemeConfig, offer: UpdatePolicy.Offer, progress: Pr
     val context = LocalContext.current
     val label = remember(offer.pkg) { UpdateRepository.appLabel(context, offer.pkg) }
     val sizeMb = "%.1f MB".format(Locale.ROOT, offer.size / 1_048_576.0)
-    val busy = progress is Progress.Downloading || progress is Progress.Verifying
+    val busy = progress is Progress.Downloading || progress is Progress.Verifying || progress is Progress.Installing
     val summary = when (progress) {
         is Progress.Downloading -> "מוריד ${progress.percent}%"
         Progress.Verifying -> "מאמת חתימה..."
+        Progress.Installing -> "מתקין..."
         Progress.WaitingForUser -> "ממתין לאישור התקנה"
         Progress.Installed -> "הותקן"
         is Progress.Failed -> UpdatePolicy.failureLabel(progress.code) + ". לחץ לנסות שוב"

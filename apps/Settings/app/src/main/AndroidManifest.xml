@@ -77,8 +77,13 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER_HINTS" />
     <!-- הורדת הטפטים המובנים (אותו קטלוג צילומים של אפליקציית הטפטים) -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- מנוע העדכונים: התקנת עדכונים לאפליקציות FutureOS דרך PackageInstaller, תמיד עם מסך אישור.
-         בדיקה ברקע פעם ב-6 שעות (JobScheduler, נשמר אחרי אתחול). -->
+    <!-- מנוע העדכונים: התקנת עדכונים לאפליקציות FutureOS דרך PackageInstaller, רק אחרי לחיצה של המשתמש.
+         INSTALL_PACKAGES (signature|privileged): ב-ROM Settings היא priv-app, וה-privapp allowlist נוצר
+         מהמניפסט הזה (aosp/tree/tree.py, aosp/rom-repack/gen_privapp.py). איתה ההתקנה לא צריכה
+         "מקורות לא ידועים" ועובדת גם כש-DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY פעיל (UpdatePolicy.InstallPath).
+         REQUEST_INSTALL_PACKAGES נשארת רק לטלפוני פיתוח, שבהם INSTALL_PACKAGES לא ניתנת: שם אנדרואיד
+         מציג מסך אישור לכל עדכון. בדיקה ברקע פעם ב-6 שעות (JobScheduler, נשמר אחרי אתחול). -->
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

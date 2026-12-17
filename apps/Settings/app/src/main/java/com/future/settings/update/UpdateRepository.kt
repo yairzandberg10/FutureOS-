@@ -1,5 +1,6 @@
 package com.future.settings.update
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -7,6 +8,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.UserManager
 import com.future.settings.BuildConfig
 import com.future.settings.futureserver.FutureServerRegistration
 import kotlinx.coroutines.Dispatchers
@@ -26,8 +28,10 @@ import java.security.MessageDigest
  * מסמך העיצוב: docs/update-feedback-design.md סעיף 2.5 (אושר 2026-10-16).
  *
  * הזרימה: check() -> הצעות מאומתות נשמרות -> install(offer): הורדה, בדיקת hash וגודל, בדיקת חבילה, גרסה
- * וחתימה -> PackageInstaller. אנדרואיד מציג מסך אישור התקנה (Settings אינה אפליקציית מערכת). ב-AOSP,
- * כשהיא תהיה privileged עם INSTALL_PACKAGES, אותה קריאה תתקין בלי מסך אישור.
+ * וחתימה -> PackageInstaller. ב-ROM (priv-app עם INSTALL_PACKAGES, ר' UpdatePolicy.InstallPath) ה-session
+ * מותקן בלי מסך האישור של אנדרואיד ובלי "מקורות לא ידועים", ולכן עובד גם כש-ClosedPhoneLock מפעיל את
+ * DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY. בטלפון פיתוח (בלי INSTALL_PACKAGES) נשארת הזרימה הישנה:
+ * REQUEST_INSTALL_PACKAGES ומסך אישור של אנדרואיד לכל עדכון. כל הבדיקות זהות בשתי הדרכים.
  *
  * אין התקנה אוטומטית ברקע: הרקע רק בודק ומציג התראה. כל התקנה מתחילה בלחיצה של המשתמש.
  */
@@ -61,6 +65,8 @@ object UpdateRepository {
     sealed interface Progress {
         data class Downloading(val percent: Int) : Progress
         data object Verifying : Progress
+        /** נשלח ל-PackageInstaller בדרך ה-privileged: מותקן בלי מסך אישור, מחכים לתוצאה. */
+        data object Installing : Progress
         data object WaitingForUser : Progress
         data object Installed : Progress
         data class Failed(val code: String) : Progress
@@ -301,8 +307,25 @@ object UpdateRepository {
 
     // ---------- התקנה ----------
 
-    /** Settings רשאית להתקין? אם לא, המסך מפנה להגדרה "התקנת אפליקציות לא מוכרות". */
-    fun canInstall(context: Context) = context.packageManager.canRequestPackageInstalls()
+    /**
+     * איך מתקינים בטלפון הזה (UpdatePolicy.installPath). INSTALL_PACKAGES ניתנת רק ל-priv-app שברשימת
+     * ה-privapp (aosp/tree/tree.py מייצר אותה מהמניפסט) או לחתימת platform. בהתקנה רגילה היא לא ניתנת.
+     */
+    fun installPath(context: Context): UpdatePolicy.InstallPath {
+        val um = context.getSystemService(UserManager::class.java)
+        val restricted = um != null && (
+            um.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES) ||
+                um.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)
+            )
+        return UpdatePolicy.installPath(
+            hasInstallPackages = context.checkSelfPermission(Manifest.permission.INSTALL_PACKAGES) == PackageManager.PERMISSION_GRANTED,
+            canRequestInstalls = context.packageManager.canRequestPackageInstalls(),
+            unknownSourcesRestricted = restricted,
+        )
+    }
+
+    /** Settings רשאית להתקין עכשיו? (בלי לשלוח את המשתמש לשום הגדרה.) */
+    fun canInstall(context: Context) = UpdatePolicy.canStartInstall(installPath(context))
 
     /** הורדה, אימות ושליחה ל-PackageInstaller. רץ על IO. מחזיר את המצב הסופי מבחינת Settings. */
     suspend fun install(context: Context, offer: UpdatePolicy.Offer): Progress = withContext(Dispatchers.IO) {
@@ -312,12 +335,20 @@ object UpdateRepository {
             queueEvent(context, offer.releaseId, "failed", result.code)
             flushEvents(context)
         }
-        setProgress(offer.releaseId, result)
+        // בדרך ה-privileged ההתקנה מהירה: אם התוצאה של PackageInstaller (הותקן/נכשל) כבר הגיעה
+        // ל-receiver, לא דורסים אותה ב"מתקין" / "ממתין לאישור"
+        val current = _progress.value[offer.releaseId]
+        val waiting = result is Progress.Installing || result is Progress.WaitingForUser
+        if (!(waiting && (current is Progress.Installed || current is Progress.Failed))) {
+            setProgress(offer.releaseId, result)
+        }
         result
     }
 
     private fun runInstall(context: Context, offer: UpdatePolicy.Offer): Progress {
         if (UpdatePolicy.checkOffer(offer, installedVersion(context, offer.pkg)) != null) return Progress.Failed("version")
+        // לפני ההורדה: בטלפון נעול בלי INSTALL_PACKAGES אין דרך להתקין, ולא פותחים "מקורות לא ידועים"
+        if (!UpdatePolicy.canStartInstall(installPath(context))) return Progress.Failed("blocked")
         val dist = UpdatePolicy.isDistOffer(offer)
         val base = FutureServerRegistration.resolvedBaseUrl()
         // פרטי המכשיר נשלחים רק לשרת שלנו, לעולם לא ל-GitHub
@@ -344,10 +375,16 @@ object UpdateRepository {
             return Progress.Failed(code)
         }
 
+        // ההרשאה נבדקת שוב ממש לפני ה-session (המשתמש יכול לבטל את ההגדרה בזמן ההורדה)
+        val path = installPath(context)
+        if (!UpdatePolicy.canStartInstall(path)) {
+            file.delete()
+            return Progress.Failed("blocked")
+        }
         return try {
             commitSession(context, file, offer)
             markPending(context, offer)
-            Progress.WaitingForUser
+            if (path == UpdatePolicy.InstallPath.Privileged) Progress.Installing else Progress.WaitingForUser
         } catch (e: Exception) {
             file.delete()
             Progress.Failed("install")
