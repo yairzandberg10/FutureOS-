@@ -426,20 +426,31 @@ class LockScreenController(
         }
     }
 
+    /** טלפון שנמכר (ro.futureos.locked=1): "יש שיחה" רק לפי Telecom/טלפוניה. */
+    private val strictCallCheck: Boolean by lazy { com.future.systemui.security.ClosedPhoneLock.isLocked() }
+
     /**
-     * יש שיחה (מצלצלת או פעילה). TelephonyManager.callState דורש READ_PHONE_STATE
-     * מאנדרואיד 12 - אם ההרשאה לא ניתנה נופלים למצב השמע, שלא דורש הרשאה.
+     * יש שיחה (מצלצלת, מחייגת, פעילה או בהמתנה). קודם TelecomManager.isInCall (READ_PRIVILEGED_PHONE_STATE
+     * או READ_PHONE_STATE), אחר כך TelephonyManager.callState, ואז MODE_IN_CALL של השמע - שרק
+     * הטלפוניה יכולה לקבוע (דורש MODIFY_PHONE_STATE).
+     * MODE_IN_COMMUNICATION / MODE_RINGTONE כל אפליקציה יכולה לקבוע (VoIP, הקלטה) - ולכן הם לא
+     * נחשבים שיחה בטלפון שנמכר (אחרת הסוקר של checkCall היה מפנה את הנעילה). בטלפון פיתוח כמו קודם.
      */
     @Suppress("DEPRECATION")
     private fun isInCall(): Boolean {
+        val telecom = runCatching {
+            service.getSystemService(android.telecom.TelecomManager::class.java)?.isInCall == true
+        }.getOrDefault(false)
+        if (telecom) return true
         val telephony = runCatching {
             service.getSystemService(android.telephony.TelephonyManager::class.java)?.callState !=
                 android.telephony.TelephonyManager.CALL_STATE_IDLE
         }.getOrDefault(false)
         if (telephony) return true
         val mode = runCatching { service.getSystemService(android.media.AudioManager::class.java)?.mode }.getOrNull()
-        return mode == android.media.AudioManager.MODE_IN_CALL ||
-            mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
+        if (mode == android.media.AudioManager.MODE_IN_CALL) return true
+        if (strictCallCheck) return false
+        return mode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
             mode == android.media.AudioManager.MODE_RINGTONE
     }
 
@@ -462,8 +473,10 @@ class LockScreenController(
         // השעונים). FutureUI: רק חלונות overlay שלו, לא מסכי ההגדרות. כל חלון אחר
         // (ומסך הבית) מחזיר את הנעילה.
         val allowed = when (pkg) {
-            // החייגן רק כל עוד יש שיחה - לא כדרך להגיע ליומן/אנשי הקשר מתוך מעורר
-            DIALER_PACKAGE -> isInCall()
+            // החייגן רק כל עוד יש שיחה, ורק מסך השיחה שלו (MainActivity עם מסלול incall; את
+            // היומן/אנשי הקשר בזמן נעילה חוסם החייגן עצמו, ר' Dialer DeviceLock) - לא כל Activity
+            // אחר של החבילה. cls כאן הוא topActivity, תמיד Activity.
+            DIALER_PACKAGE -> isInCall() && (cls == null || cls == DIALER_INCALL_ACTIVITY)
             "android", "com.android.systemui" -> true
             // חיוג חירום (מקש CALL במסך הקוד) והממשק של Telecom לשיחה
             in EMERGENCY_PACKAGES -> true
@@ -1123,6 +1136,8 @@ class LockScreenController(
     companion object {
         private const val TAG = "LockScreen"
         private const val DIALER_PACKAGE = "com.future.dialer"
+        /** ה-Activity היחיד של החייגן; מסך השיחה הוא מסלול בתוכו. */
+        private const val DIALER_INCALL_ACTIVITY = "com.future.dialer.MainActivity"
         private const val CLOCK_PACKAGE = "com.future.clock"
         private const val MAX_NOTIFICATIONS = 4
         private val EMERGENCY_PACKAGES = setOf(

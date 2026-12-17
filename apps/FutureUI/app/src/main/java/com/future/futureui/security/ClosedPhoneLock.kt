@@ -11,6 +11,8 @@ import android.util.Log
  * אין מצב בטוח ואין משתמש נוסף שאפשר להתקין בו. FutureUI חתומה בחתימת הפלטפורמה ולכן
  * מורשית (MANAGE_USERS). ההגבלות מוחלות מחדש בכל הפעלה של שורת המצב.
  * בטלפון פיתוח (המאפיין ריק) שום דבר לא משתנה.
+ * ב-AOSP השירות הזה כבוי (HandoverFeature), ולכן עותק זהה רץ גם ב-FutureSystemUI
+ * (apps/FutureSystemUI/.../security/ClosedPhoneLock.kt). שינוי ברשימה - בשני הקבצים.
  */
 object ClosedPhoneLock {
     const val PROP_LOCKED = "ro.futureos.locked"
@@ -22,6 +24,12 @@ object ClosedPhoneLock {
         UserManager.DISALLOW_DEBUGGING_FEATURES,
         UserManager.DISALLOW_SAFE_BOOT,
         UserManager.DISALLOW_ADD_USER,
+        // אין תעודות CA/פרטי גישה ידניים ואין VPN: שתי הדרכים לפענח או להפנות את התעבורה
+        UserManager.DISALLOW_CONFIG_CREDENTIALS,
+        UserManager.DISALLOW_CONFIG_VPN,
+        // אין דיסק USB (OTG) ואין העברת קבצים ל/מהמחשב: שתי הדרכים להכניס APK בלי רשת
+        UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA,
+        UserManager.DISALLOW_USB_FILE_TRANSFER,
     )
 
     fun isLockedValue(value: String?): Boolean = value?.trim() == "1"

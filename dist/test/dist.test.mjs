@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { APK_URL_PREFIX, APK_URL_PREFIXES, apkUrlPrefix, buildManifest, entryProblem, keyFromSeed, publicKeyB64, signB64, verifyB64 } from '../lib.mjs';
+import { APK_URL_PREFIX, APK_URL_PREFIXES, MANIFEST_DAYS, apkUrlPrefix, buildManifest, entryProblem, keyFromSeed, publicKeyB64, signB64, verifyB64 } from '../lib.mjs';
 
 const SEED = 'a'.repeat(44);
 const entry = () => ({
@@ -30,13 +30,14 @@ test('signature verifies, and fails on changed bytes or another key', () => {
   assert.ok(!verifyB64(publicKeyB64(keyFromSeed('c'.repeat(44))), data, sig));
 });
 
-test('manifest has the phone shape, for every device, valid for a year', () => {
+test('manifest has the phone shape, for every device, valid for 30 days', () => {
   const now = 1_800_000_000_000;
   const m = JSON.parse(buildManifest({ apps: [entry()] }, now));
   assert.equal(m.v, 1);
   assert.equal(m.device_id, '*');
   assert.equal(m.issued_at, now);
-  assert.equal(m.expires_at, now + 365 * 24 * 3600 * 1000);
+  assert.equal(m.expires_at, now + 30 * 24 * 3600 * 1000);
+  assert.equal(MANIFEST_DAYS, 30);
   assert.deepEqual(m.updates[0], {
     release_id: 'com.future.calculator-205', kind: 'apk', pkg: 'com.future.calculator',
     version_code: 205, version_name: '1.0', size: 1234, sha256: 'ab'.repeat(32), notes_he: '',

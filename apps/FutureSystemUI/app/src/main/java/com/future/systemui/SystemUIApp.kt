@@ -13,6 +13,8 @@ class SystemUIApp : Application() {
     /** Every feature, in start order. Agents add their feature here (one line each). */
     val features: List<Feature> by lazy {
         listOf<Feature>(
+            // the sold phone's user restrictions first (FutureUI's copy never runs on AOSP: see HandoverFeature)
+            com.future.systemui.security.ClosedPhoneLockFeature(),
             com.future.systemui.HandoverFeature(),
             com.future.systemui.lockscreen.LockScreenFeature(),
             com.future.systemui.statusbar.StatusBarFeature(),

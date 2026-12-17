@@ -136,7 +136,8 @@ class ThreatWatcher(context: Context) {
         }
         fun mark(f: ThreatScanner.Finding) = when {
             f.key !in blockedKeys -> ""
-            f.kind in ThreatBlocker.HOLD_KINDS -> " · הושהתה עד שתאשר"
+            f.kind == ThreatScanner.Kind.SIDELOADED && ThreatBlocker.isHold(f.kind) -> " · הושהתה (טלפון סגור)"
+            ThreatBlocker.isHold(f.kind) -> " · הושהתה עד שתאשר"
             else -> " · נחסם"
         }
         val text = describe(first) + mark(first)

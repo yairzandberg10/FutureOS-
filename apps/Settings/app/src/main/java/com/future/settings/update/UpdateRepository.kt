@@ -41,6 +41,9 @@ object UpdateRepository {
     private const val KEY_EVENTS = "event_outbox"
     private const val KEY_AUTO = "auto_check"
     private const val KEY_NOTIFIED = "notified_releases"
+    /** issued_at של ה-manifest האחרון שהתקבל, לכל מקור בנפרד (מפתחות חתימה שונים). */
+    private const val KEY_ISSUED_SERVER = "manifest_issued_at_server"
+    private const val KEY_ISSUED_DIST = "manifest_issued_at_dist"
     private const val TIMEOUT_MS = 20_000
     const val ACTION_INSTALL_STATUS = "com.future.settings.update.INSTALL_STATUS"
     const val EXTRA_RELEASE_ID = "release_id"
@@ -116,7 +119,9 @@ object UpdateRepository {
         if (!serverConfigured()) {
             if (!distConfigured()) return@withContext CheckResult.NotConfigured
             val installed = installedFuturePackages(context)
-            val offers = checkDist()?.filter { UpdatePolicy.checkOffer(it, installed[it.pkg]) == null }
+            val parsed = checkDist(prefs(context).getLong(KEY_ISSUED_DIST, 0L))
+            parsed?.let { acceptIssuedAt(context, KEY_ISSUED_DIST, it.issuedAt) }
+            val offers = parsed?.offers?.filter { UpdatePolicy.checkOffer(it, installed[it.pkg]) == null }
             return@withContext finishCheck(context, offers)
         }
         val base = FutureServerRegistration.resolvedBaseUrl()!!
@@ -132,7 +137,18 @@ object UpdateRepository {
         val body = JSONObject().put("apps", apps).put("kinds", JSONArray().put("apk")).put("build", Build.DISPLAY.take(128))
 
         val response = post("$base/update/check", deviceId, token, body.toString())
-        finishCheck(context, response?.let { parseSigned(it, deviceId, installed) })
+        val parsed = response?.let { parseSigned(it, deviceId, installed, prefs(context).getLong(KEY_ISSUED_SERVER, 0L)) }
+        parsed?.let { acceptIssuedAt(context, KEY_ISSUED_SERVER, it.issuedAt) }
+        finishCheck(context, parsed?.offers)
+    }
+
+    /** manifest שעבר אימות מלא: issued_at שלו נשמר (ולא יורד), כדי לדחות manifest ישן יותר בהמשך. */
+    private class Parsed(val offers: List<UpdatePolicy.Offer>, val issuedAt: Long)
+
+    private fun acceptIssuedAt(context: Context, key: String, issuedAt: Long) {
+        val p = prefs(context)
+        val next = UpdatePolicy.nextAcceptedIssuedAt(issuedAt, p.getLong(key, 0L))
+        p.edit().putLong(key, next).commit()
     }
 
     private fun finishCheck(context: Context, result: List<UpdatePolicy.Offer>?): CheckResult {
@@ -146,7 +162,7 @@ object UpdateRepository {
     }
 
     /** GET ל-manifest של אתר ההפצה, בלי פרטי מכשיר. רק https, בלי הפניות, עד 1MB. */
-    private fun checkDist(): List<UpdatePolicy.Offer>? = try {
+    private fun checkDist(lastIssuedAt: Long): Parsed? = try {
         val url = "${BuildConfig.FUTURE_DIST_BASE.trimEnd('/')}/updates/manifest.json"
         if (!UpdatePolicy.transportAllowed(url, false)) null
         else {
@@ -159,7 +175,7 @@ object UpdateRepository {
                 if (conn.responseCode != 200) null
                 else {
                     val bytes = conn.inputStream.use { readCapped(it, 1024 * 1024) }
-                    bytes?.let { parseDist(it.toString(Charsets.UTF_8)) }
+                    bytes?.let { parseDist(it.toString(Charsets.UTF_8), lastIssuedAt) }
                 }
             } finally {
                 conn.disconnect()
@@ -182,24 +198,29 @@ object UpdateRepository {
     }
 
     /** כמו parseSigned, במפתח של אתר ההפצה ועם manifest לכל המכשירים. */
-    private fun parseDist(responseText: String): List<UpdatePolicy.Offer>? = try {
+    private fun parseDist(responseText: String, lastIssuedAt: Long): Parsed? = try {
         val outer = JSONObject(responseText)
         val manifestText = outer.getString("manifest")
         if (!UpdatePolicy.verifySignature(manifestText, outer.getString("sig"), BuildConfig.FUTURE_DIST_PUBKEY)) {
             null
         } else {
             val m = JSONObject(manifestText)
+            val issuedAt = m.getLong("issued_at")
             if (m.optInt("v") != 1 ||
-                !UpdatePolicy.distManifestValid(m.getString("device_id"), m.getLong("issued_at"), m.getLong("expires_at"), System.currentTimeMillis())
+                !UpdatePolicy.distManifestValid(m.getString("device_id"), issuedAt, m.getLong("expires_at"), System.currentTimeMillis()) ||
+                !UpdatePolicy.notRolledBack(issuedAt, lastIssuedAt)
             ) {
                 null
             } else {
                 val list = m.getJSONArray("updates")
                 // רשימת אתר ההפצה כוללת את כל האפליקציות; checkOffer משאיר רק מה שמותקן ובגרסה ישנה יותר
-                (0 until list.length()).mapNotNull { i ->
-                    runCatching { offerFromJson(list.getJSONObject(i)) }.getOrNull()
-                        ?.takeIf { UpdatePolicy.isDistOffer(it) }
-                }
+                Parsed(
+                    (0 until list.length()).mapNotNull { i ->
+                        runCatching { offerFromJson(list.getJSONObject(i)) }.getOrNull()
+                            ?.takeIf { UpdatePolicy.isDistOffer(it) }
+                    },
+                    issuedAt,
+                )
             }
         }
     } catch (e: Exception) {
@@ -207,23 +228,28 @@ object UpdateRepository {
     }
 
     /** מאמת חתימה, מכשיר ותוקף, ואז כל הצעה בנפרד. null = כל התשובה נדחתה. */
-    private fun parseSigned(responseText: String, deviceId: String, installed: Map<String, Long>): List<UpdatePolicy.Offer>? = try {
+    private fun parseSigned(responseText: String, deviceId: String, installed: Map<String, Long>, lastIssuedAt: Long): Parsed? = try {
         val outer = JSONObject(responseText)
         val manifestText = outer.getString("manifest")
         if (!UpdatePolicy.verifySignature(manifestText, outer.getString("sig"), BuildConfig.FUTURE_UPDATE_PUBKEY)) {
             null
         } else {
             val m = JSONObject(manifestText)
+            val issuedAt = m.getLong("issued_at")
             if (m.optInt("v") != 1 ||
-                !UpdatePolicy.manifestValid(m.getString("device_id"), deviceId, m.getLong("issued_at"), m.getLong("expires_at"), System.currentTimeMillis())
+                !UpdatePolicy.manifestValid(m.getString("device_id"), deviceId, issuedAt, m.getLong("expires_at"), System.currentTimeMillis()) ||
+                !UpdatePolicy.notRolledBack(issuedAt, lastIssuedAt)
             ) {
                 null
             } else {
                 val list = m.getJSONArray("updates")
-                (0 until list.length()).mapNotNull { i ->
-                    val offer = offerFromJson(list.getJSONObject(i))
-                    offer.takeIf { UpdatePolicy.checkOffer(it, installed[it.pkg]) == null }
-                }
+                Parsed(
+                    (0 until list.length()).mapNotNull { i ->
+                        val offer = offerFromJson(list.getJSONObject(i))
+                        offer.takeIf { UpdatePolicy.checkOffer(it, installed[it.pkg]) == null }
+                    },
+                    issuedAt,
+                )
             }
         }
     } catch (e: Exception) {

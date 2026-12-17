@@ -98,10 +98,13 @@ private val Glass = Surface.copy(alpha = 0.72f)
 @Composable
 fun LockScreenUi(state: LockUiState, accent: Color) {
     val context = LocalContext.current
-    var now by remember { mutableStateOf(Date()) }
+    // השעה נקראת רק ברכיבי השעון עצמם (למבדה now), כך שהתקתוק בכל שנייה מרכיב מחדש רק אותם
+    // ולא את כל המסך (הרקע המטושטש, ההתראות, השכבות)
+    val nowState = remember { mutableStateOf(Date()) }
+    val now: () -> Date = remember { { nowState.value } }
     LaunchedEffect(Unit) {
         while (true) {
-            now = Date()
+            nowState.value = Date()
             delay(1000L - System.currentTimeMillis() % 1000L)
         }
     }
@@ -174,7 +177,7 @@ private val topInset get() = StatusBarLayoutManager.HEIGHT_DP.dp
 // ------------------------------------------------------------------ ראשי
 
 @Composable
-private fun MainScreen(state: LockUiState, accent: Color, clockColor: Color, now: Date, is24: Boolean) {
+private fun MainScreen(state: LockUiState, accent: Color, clockColor: Color, now: () -> Date, is24: Boolean) {
     val expanded = state.focusedNotification >= 0 && state.notifications.isNotEmpty()
     Column(
         Modifier.fillMaxSize().padding(top = topInset + 28.dp, start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -263,12 +266,13 @@ private fun ScanningFace(accent: Color, size: Dp) {
 // ------------------------------------------------------------------ שעון
 
 @Composable
-fun LockClock(now: Date, is24: Boolean, style: Int, color: Color, scale: Float = 1f) {
+fun LockClock(clock: () -> Date, is24: Boolean, style: Int, color: Color, scale: Float = 1f) {
     // הפורמטרים נוצרים פעם אחת ולא בכל הרכבה (השעון מתעדכן כל שנייה)
     val timeFormat = remember(is24) { SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()) }
     val dateFormat = remember { SimpleDateFormat(tr("EEEE, d בMMMM"), Locale("he")) }
     val dayFormat = remember { SimpleDateFormat("EEEE", Locale("he")) }
     val dayMonthFormat = remember { SimpleDateFormat(tr("d בMMMM"), Locale("he")) }
+    val now = clock()
     val time = timeFormat.format(now)
     val date = dateFormat.format(now)
     fun s(v: Int) = (v * scale).sp
@@ -315,9 +319,10 @@ fun LockClock(now: Date, is24: Boolean, style: Int, color: Color, scale: Float =
 }
 
 @Composable
-private fun CompactClock(now: Date, is24: Boolean, color: Color, sizeSp: Int, showDate: Boolean = true) {
+private fun CompactClock(clock: () -> Date, is24: Boolean, color: Color, sizeSp: Int, showDate: Boolean = true) {
     val timeFormat = remember(is24) { SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()) }
     val dateFormat = remember { SimpleDateFormat(tr("EEEE, d בMMMM"), Locale("he")) }
+    val now = clock()
     val time = timeFormat.format(now)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(time, color = color, fontSize = sizeSp.sp, fontWeight = FontWeight.Light, lineHeight = (sizeSp * 1.05f).sp)
@@ -360,7 +365,7 @@ private fun AnalogClock(now: Date, color: Color, modifier: Modifier) {
 // --------------------------------------------------------------- ווידג'טים
 
 @Composable
-private fun WidgetsLine(state: LockUiState, now: Date, accent: Color) {
+private fun WidgetsLine(state: LockUiState, now: () -> Date, accent: Color) {
     val items = state.widgets.filter { it != "none" }
     if (items.isEmpty()) {
         if (state.mode == LockMode.EDIT) Text(tr("אין ווידג'טים"), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
@@ -372,11 +377,11 @@ private fun WidgetsLine(state: LockUiState, now: Date, accent: Color) {
 }
 
 @Composable
-private fun WidgetItem(id: String, state: LockUiState, now: Date, accent: Color) {
+private fun WidgetItem(id: String, state: LockUiState, now: () -> Date, accent: Color) {
     val text = when (id) {
         "battery" -> "${state.batteryPercent}%"
         "alarm" -> state.nextAlarm ?: "אין"
-        "hebdate" -> hebrewDate(now)
+        "hebdate" -> hebrewDate(now())
         "media" -> state.mediaTitle ?: "לא מתנגן"
         "notifications" -> "${state.totalNotifications}"
         else -> return
@@ -507,8 +512,14 @@ fun shortcutIcon(id: String, active: Boolean = false): ImageVector = when (id) {
 
 // ------------------------------------------------------------------- קוד
 
+/** השעה בראש מסך הקוד: רק הטקסט הזה מתעדכן כל שנייה, לא כל מסך הקוד. */
 @Composable
-private fun PinScreen(state: LockUiState, accent: Color, now: Date, is24: Boolean) {
+private fun PinTime(now: () -> Date, format: SimpleDateFormat) {
+    Text(format.format(now()), color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun PinScreen(state: LockUiState, accent: Color, now: () -> Date, is24: Boolean) {
     val shake = remember { androidx.compose.animation.core.Animatable(0f) }
     // קוד שגוי: השדה נזרק הצידה ומתנדנד עד שהוא נעצר - קפיץ עם ריסון נמוך
     // ומהירות התחלתית, במקום 3 צעדים קבועים של 50ms שנראו כמו רעד מכני.
@@ -529,7 +540,7 @@ private fun PinScreen(state: LockUiState, accent: Color, now: Date, is24: Boolea
         Modifier.fillMaxSize().padding(top = topInset + 16.dp, start = 20.dp, end = 20.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(pinTimeFormat.format(now), color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        PinTime(now, pinTimeFormat)
         Spacer(Modifier.weight(1f))
         Icon(Icons.Rounded.Lock, null, tint = if (bad) Danger else Color.White, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(14.dp))
@@ -548,7 +559,7 @@ private fun PinScreen(state: LockUiState, accent: Color, now: Date, is24: Boolea
             Spacer(Modifier.height(24.dp))
             Box(Modifier.clip(RoundedCornerShape(20.dp)).background(Surface).padding(horizontal = 24.dp, vertical = 8.dp)) {
                 val s = state.lockoutSeconds
-                Text("%02d:%02d".format(s / 60, s % 60), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Monospace)
+                Text(com.future.systemui.lockscreen.LockoutPolicy.clock(s), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Light, fontFamily = FontFamily.Monospace)
             }
             Spacer(Modifier.height(16.dp))
             val fraction = if (state.lockoutTotal > 0) state.lockoutSeconds.toFloat() / state.lockoutTotal else 0f
@@ -602,13 +613,8 @@ private fun PinScreen(state: LockUiState, accent: Color, now: Date, is24: Boolea
 }
 
 private fun formatSeconds(s: Int): String {
-    // יחיד ויחידה/זוגי בעברית: דקה, שתי דקות, 3 דקות / שנייה, שתי שניות, 3 שניות (F12)
-    fun unit(n: Int, one: String, two: String, many: String) = when (n) {
-        1 -> one
-        2 -> two
-        else -> "$n $many"
-    }
-    return if (s >= 60) unit((s + 59) / 60, "דקה", "שתי דקות", "דקות") else unit(s, "שנייה", "שתי שניות", "שניות")
+    // יחיד ויחידה/זוגי בעברית: דקה, שתי דקות, 3 דקות / שנייה, שתי שניות, 3 שניות (F12); גם שעות
+    return com.future.systemui.lockscreen.LockoutPolicy.words(s)
 }
 
 // ---------------------------------------------------------------- עריכה
@@ -646,7 +652,7 @@ private fun Modifier.editFrame(focused: Boolean, accent: Color, corner: Dp): Mod
 }
 
 @Composable
-private fun EditScreen(state: LockUiState, accent: Color, clockColor: Color, now: Date, is24: Boolean) {
+private fun EditScreen(state: LockUiState, accent: Color, clockColor: Color, now: () -> Date, is24: Boolean) {
     val panel = state.editPanel
     val target = state.editTarget
     Column(Modifier.fillMaxSize()) {
@@ -774,8 +780,8 @@ private fun SheetHint(text: String) {
 // --- שעון
 
 @Composable
-private fun ClockPanel(state: LockUiState, accent: Color, now: Date, is24: Boolean) {
-    val time = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()).format(now)
+private fun ClockPanel(state: LockUiState, accent: Color, now: () -> Date, is24: Boolean) {
+    val time = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault()).format(now())
     SheetTitle(tr("שעון"))
     Spacer(Modifier.height(14.dp))
     SectionLabel(tr("סגנון"), state.panelRow == 0)

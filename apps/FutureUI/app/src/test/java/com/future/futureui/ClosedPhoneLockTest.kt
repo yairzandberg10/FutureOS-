@@ -26,4 +26,15 @@ class ClosedPhoneLockTest {
         assertTrue("no_debugging_features" in r)
         assertTrue("no_add_user" in r)
     }
+
+    @Test
+    fun coversCredentialsVpnAndUsbMedia() {
+        val r = ClosedPhoneLock.RESTRICTIONS
+        assertTrue("no_config_credentials" in r)
+        assertTrue("no_config_vpn" in r)
+        assertTrue("no_physical_media" in r)
+        assertTrue("no_usb_file_transfer" in r)
+        // איפוס יצרן נשאר אפשרי בכוונה (טלפון שננעל בקוד שנשכח)
+        assertFalse("no_factory_reset" in r)
+    }
 }

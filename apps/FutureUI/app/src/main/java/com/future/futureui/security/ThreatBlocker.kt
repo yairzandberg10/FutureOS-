@@ -69,10 +69,19 @@ object ThreatBlocker {
     /** סוגים שבהם "חסימה" = השהיית האפליקציה כולה (pm suspend): אי אפשר לפתוח אותה עד שמאשרים. */
     val HOLD_KINDS = setOf(ThreatScanner.Kind.KNOWN_MALWARE, ThreatScanner.Kind.SUSPICIOUS)
 
+    /**
+     * HOLD_KINDS, ובטלפון שנמכר (ro.futureos.locked=1) גם SIDELOADED: אפליקציה שלא חתומה
+     * בפלטפורמה ולא בחותם של FutureOS מושהית מיד. בטלפון פיתוח - כמו קודם (התראה בלבד).
+     */
+    fun isHold(kind: ThreatScanner.Kind, locked: Boolean = ClosedPhoneLock.isLocked()): Boolean =
+        kind in HOLD_KINDS || (locked && kind == ThreatScanner.Kind.SIDELOADED)
+
     /** null = לא נחסם (לא ניתן לחסום, אפליקציה מוגנת, אין root, או שהפקודה נכשלה). */
     fun block(context: Context, f: ThreatScanner.Finding): Entry? {
-        if (f.kind in HOLD_KINDS) {
+        if (isHold(f.kind)) {
             if (!foreignPackage(context, f.target)) return null
+            // "זרה" = לא חתומה בפלטפורמה ולא בחותם של FutureOS
+            if (f.kind == ThreatScanner.Kind.SIDELOADED && platformSigned(context, f.target)) return null
             if (!root(listOf("pm suspend --user 0 ${RootShell.quote(f.target)}"))) return null
             return Entry(f.kind, f.target, f.label, emptyList(), emptyList(), System.currentTimeMillis())
         }
@@ -127,7 +136,7 @@ object ThreatBlocker {
     /** מחזיר את מה שנחסם. false = לא הצליח (אין root, או שהאפליקציה כבר לא מותקנת). */
     fun restore(context: Context, e: Entry): Boolean {
         val installed = runCatching { context.packageManager.getApplicationInfo(e.target, 0) }.isSuccess
-        if (e.kind in HOLD_KINDS) {
+        if (isHold(e.kind)) {
             if (!installed || !foreignPackage(context, e.target)) return false
             return root(listOf("pm unsuspend --user 0 ${RootShell.quote(e.target)}"))
         }
@@ -170,6 +179,12 @@ object ThreatBlocker {
         // בלי חותמים שלנו אין דרך לדעת מה "שלנו" - לא חוסמים כלום
         if (SameSigner.self(context).isEmpty()) return false
         return !SameSigner.matches(context, pkg)
+    }
+
+    /** חתומה במפתח הפלטפורמה (כמו החבילה "android"). לא ידוע = לא. */
+    private fun platformSigned(context: Context, pkg: String): Boolean {
+        val platform = SameSigner.digests(context, "android")
+        return platform.isNotEmpty() && SameSigner.digests(context, pkg) == platform
     }
 
     private fun owner(flat: String): String? = ComponentName.unflattenFromString(flat)?.packageName

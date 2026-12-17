@@ -46,7 +46,9 @@ import com.future.sharednav.components.FutureSpinner
 import com.future.sharednav.icons.FutureIcons
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.FutureTypography
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,7 +77,7 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
         checking = true
         scope.launch {
             lastResult = UpdateRepository.check(context)
-            offers = UpdateRepository.offers(context)
+            offers = withContext(Dispatchers.IO) { UpdateRepository.offers(context) }
             lastCheck = UpdateRepository.lastCheck(context)
             checking = false
         }
@@ -86,8 +88,11 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             canInstall = UpdateRepository.canInstall(context)
-            UpdateRepository.reconcilePending(context)
-            offers = UpdateRepository.offers(context)
+            // קבצים, prefs ו-PackageManager: לא על ה-main thread
+            offers = withContext(Dispatchers.IO) {
+                UpdateRepository.reconcilePending(context)
+                UpdateRepository.offers(context)
+            }
             refresh++
         }
     }
@@ -96,15 +101,21 @@ fun UpdateScreen(navController: NavController, theme: ThemeConfig) {
         runCatching { checkFocus.requestFocus() }
         if (configured && System.currentTimeMillis() - lastCheck > 10 * 60 * 1000L) runCheck()
     }
-    LaunchedEffect(progress) { offers = UpdateRepository.offers(context) }
+    // ההצעות משתנות רק כשעדכון הותקן, לא בכל אחוז של הורדה: המפתח הוא קבוצת ההתקנות שהסתיימו
+    val installedIds = remember(progress) { progress.filterValues { it is Progress.Installed }.keys }
+    LaunchedEffect(installedIds) { offers = withContext(Dispatchers.IO) { UpdateRepository.offers(context) } }
 
-    val installed = remember(refresh) {
-        UpdateRepository.installedFuturePackages(context).keys
-            .map { pkg ->
-                val info = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.getOrNull()
-                Triple(UpdateRepository.appLabel(context, pkg), info?.versionName ?: "", pkg)
-            }
-            .sortedBy { it.first }
+    // רשימת החבילות, השמות והגרסאות נטענת ברקע (getInstalledPackages + label לכל אפליקציה)
+    var installed by remember { mutableStateOf(emptyList<Triple<String, String, String>>()) }
+    LaunchedEffect(refresh) {
+        installed = withContext(Dispatchers.IO) {
+            UpdateRepository.installedFuturePackages(context).keys
+                .map { pkg ->
+                    val info = runCatching { context.packageManager.getPackageInfo(pkg, 0) }.getOrNull()
+                    Triple(UpdateRepository.appLabel(context, pkg), info?.versionName ?: "", pkg)
+                }
+                .sortedBy { it.first }
+        }
     }
     val fmt = remember { SimpleDateFormat("d.M HH:mm", Locale.ROOT) }
 

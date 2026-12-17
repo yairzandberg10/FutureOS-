@@ -40,6 +40,12 @@ hs_err_pid*.log
 keystore.properties
 *.jks
 *.keystore
+# שאר סוגי המפתחות והסודות: תעודות/מפתחות PEM, מפתחות פלטפורמה של AOSP (pk8), PKCS#12,
+# וסודות מקומיים של wrangler (server/feedback). אף קובץ כזה לא אמור להיכנס למאגר.
+*.pem
+*.pk8
+*.p12
+.dev.vars
 
 # קונפיגורציית Firebase לפרויקט הפרטי (ר' apps/Navigation/firebase/README.md) -
 # מזהי פרויקט ומפתחות לקוח, לא נכנסים למאגר. בלי הקובץ הזה האפליקציה

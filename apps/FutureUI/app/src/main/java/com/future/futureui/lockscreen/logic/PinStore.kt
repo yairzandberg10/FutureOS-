@@ -20,10 +20,15 @@ import javax.crypto.SecretKey
  * (10,000 אפשרויות לקוד של 4 ספרות נשברות בשבריר שנייה מול hash רגיל), כי
  * בלי החומרה של המכשיר אי אפשר לחשב את ה-HMAC.
  *
- * ההשוואה בזמן קבוע, וכל כישלון נספר: אחרי 5 ניסיונות מתחילה השהיה מצטברת
- * (30 שנ', ואז הכפלה עד 15 דקות) - בדיוק כמו אייפון/סמסונג.
+ * ההשוואה בזמן קבוע, וכל כישלון נספר: אחרי 5 ניסיונות מתחילה השהיה מצטברת (LockoutPolicy):
+ * בטלפון שנמכר 30 שנ', דקה, 5 דק', 15 דק', שעה, 4 שעות... עד 24 שעות; בטלפון פיתוח 30 שנ'
+ * ואז הכפלה עד 15 דקות.
  */
-class PinStore(private val prefs: SharedPreferences) {
+class PinStore(
+    private val prefs: SharedPreferences,
+    /** הסלמה מעבר ל-15 דקות - רק בטלפון שנמכר. */
+    private val escalate: Boolean = com.future.futureui.security.ClosedPhoneLock.isLocked(),
+) {
 
     fun hasPin(): Boolean = prefs.getString(KEY_PIN_MAC, null) != null
 
@@ -55,18 +60,16 @@ class PinStore(private val prefs: SharedPreferences) {
     }
 
     /** כמה מילישניות נותרו עד שמותר לנסות שוב; 0 כשאין חסימה. */
-    fun remainingLockoutMs(): Long {
-        val until = prefs.getLong(KEY_LOCKED_UNTIL, 0L)
-        val left = until - System.currentTimeMillis()
-        // שעון שהוזז אחורה לא יכול להאריך חסימה לנצח
-        val byWallClock = if (left > MAX_LOCKOUT_MS) MAX_LOCKOUT_MS else left.coerceAtLeast(0L)
-        // שעון שהוזז קדימה לא יכול לקצר אותה: באותה הפעלה של המכשיר סופרים גם
-        // לפי elapsedRealtime, שאי אפשר לשנות מההגדרות.
-        val untilElapsed = prefs.getLong(KEY_LOCKED_UNTIL_ELAPSED, 0L)
-        val now = SystemClock.elapsedRealtime()
-        val byElapsed = if (untilElapsed > now) (untilElapsed - now).coerceAtMost(MAX_LOCKOUT_MS) else 0L
-        return maxOf(byWallClock, byElapsed)
-    }
+    fun remainingLockoutMs(): Long =
+        // שעון שהוזז אחורה לא יכול להאריך חסימה לנצח (תקרה), ושעון שהוזז קדימה לא יכול לקצר
+        // אותה: באותה הפעלה של המכשיר סופרים גם לפי elapsedRealtime, שאי אפשר לשנות מההגדרות.
+        LockoutPolicy.remainingMs(
+            untilWall = prefs.getLong(KEY_LOCKED_UNTIL, 0L),
+            nowWall = System.currentTimeMillis(),
+            untilElapsed = prefs.getLong(KEY_LOCKED_UNTIL_ELAPSED, 0L),
+            nowElapsed = SystemClock.elapsedRealtime(),
+            maxMs = LockoutPolicy.maxDelayMs(escalate),
+        )
 
     fun failedAttempts(): Int = prefs.getInt(KEY_FAILED_ATTEMPTS, 0)
 
@@ -99,9 +102,8 @@ class PinStore(private val prefs: SharedPreferences) {
     private fun recordFailure() {
         val attempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0) + 1
         val editor = prefs.edit().putInt(KEY_FAILED_ATTEMPTS, attempts)
-        if (attempts >= FREE_ATTEMPTS) {
-            val step = (attempts - FREE_ATTEMPTS).coerceAtMost(MAX_BACKOFF_STEPS)
-            val delayMs = (BASE_LOCKOUT_MS shl step).coerceAtMost(MAX_LOCKOUT_MS)
+        val delayMs = LockoutPolicy.delayMs(attempts, escalate)
+        if (delayMs > 0) {
             editor.putLong(KEY_LOCKED_UNTIL, System.currentTimeMillis() + delayMs)
             editor.putLong(KEY_LOCKED_UNTIL_ELAPSED, SystemClock.elapsedRealtime() + delayMs)
         }
@@ -151,9 +153,5 @@ class PinStore(private val prefs: SharedPreferences) {
 
         const val MIN_LENGTH = 4
         const val MAX_LENGTH = 8
-        private const val FREE_ATTEMPTS = 5
-        private const val BASE_LOCKOUT_MS = 30_000L
-        private const val MAX_LOCKOUT_MS = 15 * 60_000L
-        private const val MAX_BACKOFF_STEPS = 5
     }
 }
