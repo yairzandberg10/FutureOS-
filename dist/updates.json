@@ -10,11 +10,11 @@
     },
     {
       "pkg": "com.future.calculator",
-      "version_code": 189,
+      "version_code": 190,
       "version_name": "1.0",
       "size": 2906902,
-      "sha256": "68ac7bd4f18424f619a6b41c52b1dc95a0be267ad44a2df932ee7d4e3fe50d65",
-      "asset": "Calculator-189.apk"
+      "sha256": "6e20731390354e4c50c87d3d379e4e72023913104924b0f9bbe979b30ce15b0e",
+      "asset": "Calculator-190.apk"
     },
     {
       "pkg": "com.future.calendar",
@@ -50,11 +50,11 @@
     },
     {
       "pkg": "com.future.dialer",
-      "version_code": 189,
+      "version_code": 190,
       "version_name": "1.0",
       "size": 4514419,
-      "sha256": "aaa66a0c6b9e8dd8d732cf45940939313157af1a031826d2d4c3a1201059ca2f",
-      "asset": "Dialer-189.apk"
+      "sha256": "4de7db8827611fdb9f3b7e5f14ea7a77c2a1ac3f8d422e218d65cee9752451db",
+      "asset": "Dialer-190.apk"
     },
     {
       "pkg": "com.future.files",
@@ -130,11 +130,11 @@
     },
     {
       "pkg": "com.future.messages",
-      "version_code": 189,
+      "version_code": 190,
       "version_name": "1.0",
       "size": 6483523,
-      "sha256": "708bee3ab12c50ba99ede168677f2a683fadf4b082e883dd298b7d63ce3eb477",
-      "asset": "Messages-189.apk"
+      "sha256": "9ea237429e3714e166b8d46028d7b82bf6f317eb4723a8719a1d0f199943e03a",
+      "asset": "Messages-190.apk"
     },
     {
       "pkg": "com.future.music",
@@ -178,11 +178,11 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 189,
+      "version_code": 190,
       "version_name": "1.0",
-      "size": 4033845,
-      "sha256": "426a56b981102261fcda552d7192803cc35a5eec0ce0e49ef4a4c8d1ebc179e1",
-      "asset": "Settings-189.apk"
+      "size": 4033857,
+      "sha256": "48025a96036d978658675f5b72596da5dfd096391aba003fd783f1aab11dfef7",
+      "asset": "Settings-190.apk"
     },
     {
       "pkg": "com.future.sfarim",
