@@ -194,6 +194,16 @@ fun CalculatorScreen(theme: FutureTheme, onBack: () -> Unit) {
                     if (event.type == KeyEventType.KeyUp) onPercent()
                     return@onKeyEvent true
                 }
+                // BACK מטופל כאן, בעץ הפוקוס, ולא רק ב-BackHandler: כשכפתור בלוח ממוקד
+                // (תמיד, בלי מסך מגע) Compose עלול לבלוע את ה-BACK הראשון לניקוי הפוקוס,
+                // ואז BACK אחרי תוצאה לא ניקה את התצוגה (נמצא בבדיקת המקשים באמולטור).
+                // תפריט ודיאלוג האישור מטפלים ב-BACK של עצמם.
+                if (native.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+                    if (showMenu || confirmClearHistory) return@onKeyEvent false
+                    // החזקה ארוכה ממשיכה למחוק, אבל לא סוגרת את האפליקציה בטעות
+                    if (event.type == KeyEventType.KeyDown && (native.repeatCount == 0 || !state.isEmpty)) onBackKey()
+                    return@onKeyEvent true
+                }
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 digitForKey(event.key)?.let {
                     inputDigit(it)

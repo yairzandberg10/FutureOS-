@@ -1,5 +1,7 @@
 # דוח בדיקות ידניות: FutureOS
 
+> **עודכן 17.12.2026:** הממצאים הפתוחים (טבלה 0.2 וסעיף 7) נבדקו מול הקוד הנוכחי ב-`main`. מה שכבר תוקן בקוד מסומן "**תוקן בקוד (17.12)**" עם הקובץ, והסיכום בסעיף 0.3. תוקן בקוד עדיין לא אומר שאומת במכשיר. שאר הממצאים נשארו פתוחים כמו שהיו. מ-17.12 יש גם בדיקות ממשק במקשים על אמולטור ב-CI (Settings, Dialer, Messages, Calculator; ר' `docs/TEST-PLAN.md` סעיף 3).
+
 **תאריך:** 4–5.10.2026
 **מכשיר:** Qin F22 Pro (`F22_Pro`), Android 12, 640×960, עם root (Magisk)
 **היקף מתוכנן:** כל האפליקציות של FutureOS, חוץ מפריקסה (Frixa)
@@ -89,20 +91,35 @@
 
 | ממצא | סטטוס | למה / מה צריך |
 |-|-|-|
-| 2.3, SY1, TR1/TR2 (מקלדת מגע), NV2, TM2, L9 | הגדרת מכשיר | המקלדת שמכסה את המסך היא Gboard, שהיא ברירת המחדל. צריך להגדיר את מקלדת FutureOS (‏`com.future.keyboard`) ואת FutureLauncher כברירת מחדל, ולכבות בועות (`notification_bubbles 0`). זה משנה הגדרות בטלפון ודורש אישור |
-| DM1 | הגדרת מכשיר | "טלפון" ו"הודעות" צריכים תפקיד ברירת מחדל (Dialer/SMS) כדי לעבוד |
+| 2.3, SY1, TR1/TR2 (מקלדת מגע), NV2, TM2, L9 | הגדרת מכשיר. **חלקית בקוד (17.12):** Settings מגדירה את מקלדת FutureOS בכל הפעלה (`apps/Settings/.../utils/SystemInteractor.kt:115-116`, דרך root), ובבניית AOSP היא ברירת המחדל (`aosp/ui-a11y-l10n/.../FutureOSSettingsProviderOverlay/res/values/defaults.xml:8-9`). בועות ולאנצ'ר עדיין הגדרת מכשיר | המקלדת שמכסה את המסך היא Gboard, שהיא ברירת המחדל. צריך להגדיר את מקלדת FutureOS (‏`com.future.keyboard`) ואת FutureLauncher כברירת מחדל, ולכבות בועות (`notification_bubbles 0`). זה משנה הגדרות בטלפון ודורש אישור |
+| DM1 | הגדרת מכשיר. **בבניית AOSP: תוקן בקוד (17.12)** | "טלפון" ו"הודעות" צריכים תפקיד ברירת מחדל (Dialer/SMS) כדי לעבוד. בבניית AOSP הם ברירת המחדל כבר באתחול הראשון (`aosp/tree/vendor/futureos/overlay/FutureOSSystemOverlay/res/values/config.xml:13-14`). בטלפון של rom-repack עדיין צריך להגדיר ידנית |
 | SY2–SY7, SY8, U3, U4 | ברמת המכשיר | זיכרון, BACK שחוזר למשימה קודמת (התנהגות של אנדרואיד), שורת מצב כפולה, תמונה ממוזערת של Chrome, מגע רפאים, האפלה, ונעילה. לא בקוד של FutureOS. ‏U4 (GPS מהבהב) צריך `dumpsys location` כדי לדעת מי מבקש |
 | L6 | מכוון | הלאנצ'ר מציג את עצמו רק במצב מפתחים (`DeveloperApps`) |
 | L8, TK4, TL14, FT4, GD1, BT2, WP2 | נמוכה, נשאר | טקסט שנחתך ברשימות ובדיאלוגים. בקוד הנוכחי חלק כבר מוצג אחרת (TK4: הצ'יפים החדשים בשורה נגללת). לבדוק אחרי ההתקנה |
 | CK2 | מכוון | שמירה בבורר מפעילה את המעורר, כמו ברוב השעונים |
 | CK6 | נתונים | שני מעוררים ישנים של 07:00. אפשר למחוק עכשיו מ-Options (CK1) |
-| TR4 | כנראה תוקן בקוד | הבורר מסמן את השפה הנוכחית בשני הכיוונים. הגרסה במכשיר ישנה |
+| TR4 | **תוקן בקוד (17.12)** | הבורר מסמן את השפה הנוכחית לפי הכיוון שנפתח ממנו, "מ" או "אל" (`apps/Translate/.../ui/OtherScreens.kt`, ‏`LanguagePickerScreen` ו-`LanguageCard`). הגרסה במכשיר ישנה, לאמת אחרי התקנה |
 | TR6, TR8, FI2, NT3, CA2, GA2, CT2, MU3, TM4, C4, TR7 | צריך מכשיר | פוקוס שקופץ אחרי פעולה, או כותרת חתוכה. בקוד הנוכחי לרוב המסכים כבר יש ריווח לשורת המצב (`TITLE_GAP_DP`), אז לבדוק שוב אחרי ההתקנה |
 | FT1 | מכוון, עם תיקון | הלשוניות עוברות ב-←/→, כמו בשעון ובטלפון (סרגל תחתון שלא מקבל פוקוס, לפי מערכת העיצוב). ה-← הראשון "שלא עשה כלום" נבע מ-FT2, שתוקן |
 | FT5, BT1, ST2, GD2, MU2, MU5, UI2 | נמוכה, נשאר | ‏FT5: לפי מערכת העיצוב רק הפריט הנבחר מציג שם. ‏MU2/MU5: ההתראה של Media3. ‏BT1: "הגדרות" פותח את מסך אנדרואיד בכוונה, כגישה למה שאין בבלוטות' |
 | ST1 (FutureUI ב-24 שעות) | השאלה פתוחה | שורת המצב תמיד 24 שעות. אם רוצים שתעקוב אחרי ההגדרה, עדיף להדליק "תצוגת 24 שעות" בהגדרות |
-| CA7 | לבדוק שוב | כנראה נפתר יחד עם CA6 |
+| CA7 | **תוקן בקוד (17.12)** | "אירוע חדש" נפתח בתאריך הנבחר (`apps/Calendar/.../MainActivity.kt:329`), ו-↑ כבר לא קופץ לחודש הקודם (CA6, `apps/Calendar/.../ui/CalendarScreens.kt:343-347`), כך שהגעה ל-"+" לא משנה את התאריך. לאמת במכשיר |
 | L11, C2 | לא משתחזר | לפי סשן הבדיקה, 5.10 |
+
+### 0.3 אימות מול הקוד (17.12.2026)
+
+| ממצא | מצב בקוד | איפה |
+|-|-|-|
+| TR4 | תוקן | `apps/Translate/.../ui/OtherScreens.kt` (`LanguagePickerScreen`: השפה הנוכחית לפי הכיוון) |
+| CA7 | תוקן (יחד עם CA6) | `apps/Calendar/.../MainActivity.kt:329`, ‏`apps/Calendar/.../ui/CalendarScreens.kt:343-347` |
+| SB1 | תוקן | `apps/FutureUI/.../statusbar/ui/StatusBarScreen.kt:350-360`, ‏`StatusBarLayoutManager.heightPx` |
+| DM1 | תוקן בבניית AOSP בלבד | `aosp/tree/vendor/futureos/overlay/FutureOSSystemOverlay/res/values/config.xml:13-14` |
+| 2.3 (מקלדת ברירת מחדל) | תוקן חלקית | `apps/Settings/.../utils/SystemInteractor.kt:115-116`, ‏`aosp/ui-a11y-l10n/.../defaults.xml:8-9` |
+| WP2 (סעיף 7) | מכוון | `apps/Wallpapers/app/src/main/AndroidManifest.xml:12` |
+| TK12 | מכוון (כבר כתוב בסעיף 7) | `apps/Tasks/.../ui/screens/TaskEditorScreen.kt` |
+| L6, CK2, FT1 | מכוון | ללא שינוי |
+| L8, TK4, TL14, FT4, GD1, BT2, WP2 (0.2), TR6, TR8, FI2, NT3, CA2, GA2, CT2, MU3, TM4, C4, TR7, FT5, BT1, ST2, GD2, MU2, MU5, UI2 | פתוח, צריך מכשיר | טקסט חתוך או פוקוס אחרי פעולה: אי אפשר לאמת מהקוד בלבד |
+| SY2–SY8, U3, U4, CK6, ST1, G1b | פתוח, ברמת המכשיר או החלטה | ללא שינוי |
 
 ---
 
@@ -596,11 +613,11 @@ maximum -13.0 is less than minimum 0.0.
 
 | # | חומרה | ממצא |
 |-|-|-|
-| SB1 | בינונית | **שורת המצב כפולה באפליקציות בהירות.** באפליקציות כהות היא נקייה. זה לא תוצר של צילום המסך: `dumpsys window` מראה שני חלונות על אותו אזור, `StatusBar` של המערכת (640×48) וחלון FutureUI (640×56, `TYPE_ACCESSIBILITY_OVERLAY`). ב-`StatusBarScreen.kt` ‏(`ClassicBar`) הרקע הוא `Color.Black.copy(alpha ≤ 0.55)` כשהשורה לא `opaque`, ולכן שורת המערכת שמאחור נראית דרכו. תיקון מוצע: רקע אטום מעל כל 48 הפיקסלים של השורה, או הסתרת `StatusBar` של המערכת. לא תוקן ולא נבנה. |
+| SB1 | בינונית. **תוקן בקוד (17.12)** | **תוקן בקוד:** הרקע של השורה אטום (הצבע שנדגם מתחת, שחור או רקע בהיר), ושקוף רק מעל שכבות מסך-מלא של FutureUI ומעל מסך הבית (`apps/FutureUI/.../statusbar/ui/StatusBarScreen.kt:350-360`). גובה החלון הוא לפחות גובה שורת המערכת (`apps/FutureUI/.../statusbar/logic/StatusBarLayoutManager.kt`, ‏`heightPx`). לאמת במכשיר באפליקציה בהירה. הממצא המקורי: **שורת המצב כפולה באפליקציות בהירות.** באפליקציות כהות היא נקייה. זה לא תוצר של צילום המסך: `dumpsys window` מראה שני חלונות על אותו אזור, `StatusBar` של המערכת (640×48) וחלון FutureUI (640×56, `TYPE_ACCESSIBILITY_OVERLAY`). ב-`StatusBarScreen.kt` ‏(`ClassicBar`) הרקע הוא `Color.Black.copy(alpha ≤ 0.55)` כשהשורה לא `opaque`, ולכן שורת המערכת שמאחור נראית דרכו. תיקון מוצע: רקע אטום מעל כל 48 הפיקסלים של השורה, או הסתרת `StatusBar` של המערכת. לא תוקן ולא נבנה. |
 | TK12 | נמוכה | עורך משימה קיימת נפתח עם הפוקוס על כפתור השמירה. בקוד זה מכוון (`TaskEditorScreen.kt` ~79, הבקשה רק כש-`task == null`). לא שונה, כי אחרת המקלדת נפתחת בכל עריכה. |
 | CM5 | מידע | ההנחיה בראש המצלמה ("1-9 מיקוד · OK ארוך - מרכז · * מצב") מוצגת נכון ב-RTL. לא באג. |
 | FI5 | מידע | "Saved Searches" הוא שם תיקייה אמיתית ב-`/sdcard`, ולא מחרוזת של האפליקציה. אין מה לתרגם. |
 | NV4 | מידע | בניווט ובטרמינל מקלדת FutureOS נפתחת מיד עם הכניסה (פס שתופס כחצי מסך). |
 | G1b | בינונית | `com.google.android.apps.wellbeing` ו-`com.google.android.apps.wallpaper` מותקנות. לשתיהן יש פעילות LAUNCHER (`wellbeing/.settings.LauncherActivity`, ‏`wallpaper/.picker.CategoryPickerActivity`), כך שהן עלולות להופיע במגירה או בבורר. לא נבדק מול המגירה, ולא הוסרו. |
-| WP2 | נמוכה | `com.future.wallpapers` מותקנת, אבל אין לה פעילות LAUNCHER (`resolve-activity`: No activity found), ולכן `monkey` לא פותח אותה. היא כנראה נפתחת רק מההגדרות. נשאר לבדוק משם. |
+| WP2 | נמוכה. **מכוון (17.12)** | בכוונה אין LAUNCHER: האפליקציה נפתחת מהלאנצ'ר (עריכה > רקע) ומההגדרות (`apps/Wallpapers/app/src/main/AndroidManifest.xml:12`). הממצא המקורי: `com.future.wallpapers` מותקנת, אבל אין לה פעילות LAUNCHER (`resolve-activity`: No activity found), ולכן `monkey` לא פותח אותה. היא כנראה נפתחת רק מההגדרות. נשאר לבדוק משם. |
 | CL1 | מידע | נשארו משימות "QAtest" ו"QAtest Task1" והקלטות מסבבים קודמים. לא נמחקו. |

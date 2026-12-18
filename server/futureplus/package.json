@@ -1,0 +1,10 @@
+{
+  "name": "futureos-plus",
+  "private": true,
+  "type": "module",
+  "description": "Future+ subscription server for FutureOS (Cloudflare Worker + D1). NOT deployed.",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "test": "node --test"
+  }
+}
