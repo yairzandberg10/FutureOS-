@@ -14,6 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -69,8 +74,32 @@ class MainActivity : ComponentActivity() {
                 backgroundColor = theme.backgroundColor
             ) {
                 // Immediate background to avoid any flicker
+                // BACK מגיע קודם לעץ הפוקוס של Compose. כשפריט ממוקד (תמיד, בלי מסך
+                // מגע) ואף אחד לא טיפל בו, Compose השתמש בו לניקוי הפוקוס ו-BackHandler
+                // של הניווט לא קיבל אותו: BACK ממסך פנימי לא חזר לתפריט (נמצא בבדיקת
+                // המקשים באמולטור). כאן, בשורש, הוא עובר למנגנון ה-BACK הרגיל. מסך
+                // שמטפל ב-BACK בעצמו (משחקים, קוד נעילה) צורך את ה-KeyDown, ואז ה-KeyUp
+                // לא מפעיל כאן כלום.
+                val backDownSeen = androidx.compose.runtime.remember { java.util.concurrent.atomic.AtomicBoolean(false) }
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onKeyEvent { event ->
+                            if (event.key != Key.Back) return@onKeyEvent false
+                            when (event.type) {
+                                KeyEventType.KeyDown -> {
+                                    if (event.nativeKeyEvent.repeatCount == 0) backDownSeen.set(true)
+                                    true
+                                }
+                                KeyEventType.KeyUp -> {
+                                    if (backDownSeen.getAndSet(false) && !event.nativeKeyEvent.isCanceled) {
+                                        onBackPressedDispatcher.onBackPressed()
+                                    }
+                                    true
+                                }
+                                else -> false
+                            }
+                        },
                     color = theme.backgroundColor
                 ) {
                     // System bar management
