@@ -80,7 +80,7 @@ jobs:
             adb shell wm density 240
             adb shell input keyevent KEYCODE_WAKEUP
             adb shell wm dismiss-keyguard
-            ./gradlew :app:connectedDebugAndroidTest --console=plain
+            ./gradlew :app:connectedDebugAndroidTest --console=plain --no-configuration-cache
 
       - name: Upload test reports
         if: always()
