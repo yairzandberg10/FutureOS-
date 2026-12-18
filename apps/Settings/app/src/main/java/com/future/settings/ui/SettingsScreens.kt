@@ -353,9 +353,18 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
             .focusRequester(menuFocusRequesters.getOrPut(route) { FocusRequester() })
             .onFocusChanged { if (it.isFocused) lastFocusedRoute = route }
     }
+    // הפריטים נבנים ב-LazyColumn רק במדידה, אחרי ה-LaunchedEffect, כך שבקשת פוקוס
+    // מיידית נכשלה בשקט והפוקוס נחת על שדה החיפוש (נמצא בבדיקת המקשים באמולטור).
+    // מנסים שוב בכל פריים עד שהפריט קיים.
     LaunchedEffect(Unit) {
-        runCatching { menuFocusRequesters[lastFocusedRoute]?.requestFocus() }
-            .onFailure { runCatching { menuFocusRequesters[Screen.Connections.route]?.requestFocus() } }
+        repeat(30) {
+            androidx.compose.runtime.withFrameNanos { }
+            val focused = listOf(lastFocusedRoute, Screen.Connections.route).any { route ->
+                val requester = menuFocusRequesters[route] ?: return@any false
+                runCatching { requester.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false)
+            }
+            if (focused) return@LaunchedEffect
+        }
     }
 
     Box(
