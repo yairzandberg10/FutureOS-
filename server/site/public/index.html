@@ -2,286 +2,169 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Future Phone</title>
-<meta name="claude:search" content="אתר נחיתה בעברית לטלפון מקשים Future Phone עם מערכת FutureOS. גוללים, והטלפון מסתובב, מחליף מסכים, מתפרק לשכבות ומתהפך לגב. שחור ואדום, בסגנון דף מוצר יוקרתי עם אנימציית גלילה, ובסופו טופס הרשמה לרשימת המתנה.">
+<meta name="claude:search" content="אתר נחיתה בעברית ל-Future Phone, טלפון מקשים כשר שרצה עליו מערכת FutureOS. גוללים, והמסכים האמיתיים של המערכת נפרשים ומתחלפים, עם מפרט, שאלות נפוצות וטופס הרשמה לרשימת המתנה. שחור ואדום, בסגנון דף מוצר.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Heebo:wght@300;400;500;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#050505;--ink:#F4F2F0;--dim:rgba(244,242,240,.64);--faint:rgba(244,242,240,.38);--line:rgba(244,242,240,.13);--red:#FF3434;--gr:#161617;--serif:"Frank Ruhl Libre","David Libre",serif;--sans:Heebo,"Assistant","Noto Sans Hebrew",sans-serif;--pw:min(29vh,25vw)}
+:root{--bg:#000;--card:#0F0F11;--card2:#17171A;--fg:#F5F5F7;--muted:#A1A1A6;--dim:#4A4A4F;--light:#F5F5F7;--ink:#1D1D1F;--red:#FF3434;
+  --display:"Rubik","Heebo","Noto Sans Hebrew",sans-serif;--body:"Heebo","Assistant","Noto Sans Hebrew",sans-serif;color-scheme:dark}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--bg);scroll-behavior:smooth}
-#join,#apps,#know{scroll-margin-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;background:#000}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 var(--body);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p{margin:0}
-a{color:inherit}
-.gut{padding-inline:max(5vw,20px)}
+h1,h2,h3,.big{font-family:var(--display);text-wrap:balance}
+img{display:block;max-width:100%}
+.gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin-inline:auto}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.eye{font:700 15px/1.2 var(--display);color:var(--red)}
+.h1{font-size:clamp(46px,9vw,112px);font-weight:900;line-height:.98}
+.h2{font-size:clamp(34px,6.4vw,68px);font-weight:800;line-height:1.04}
+.h3{font-size:clamp(26px,4vw,40px);font-weight:800;line-height:1.1}
+.sub{color:var(--muted);font-size:clamp(17px,2vw,21px);line-height:1.55}
+.sub b{color:var(--fg);font-weight:700}
 
 /* nav */
-nav{position:fixed;inset:0 0 auto;z-index:9;display:flex;align-items:center;justify-content:space-between;height:68px;padding-inline:max(5vw,20px);background:linear-gradient(#050505 30%,rgba(5,5,5,0))}
-.mark{font:800 19px/1 var(--sans);direction:ltr;text-decoration:none;display:inline-flex;align-items:center;gap:9px}
-.ftr{flex:none;display:block}
-.mark i{font-style:normal;color:var(--red)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:var(--red);color:#050505;font:700 17px/1 var(--sans);text-decoration:none;border:0;cursor:pointer;transition:transform .25s cubic-bezier(.16,1,.3,1),background .25s}
-.btn:hover{transform:translateY(-2px)}
-.btn:focus-visible,input:focus-visible,.mark:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-nav .btn{min-height:40px;padding:0 18px;font-size:15px}
+.nav{position:sticky;top:0;z-index:50;background:rgba(0,0,0,.9);border-bottom:1px solid rgba(255,255,255,.08);padding-top:env(safe-area-inset-top,0px)}
+.nav .wrap{height:58px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font:800 19px var(--display);color:var(--fg);text-decoration:none;direction:ltr}
+.brand svg{width:20px;height:auto}
+.logo path{fill:none;stroke:var(--red);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font:700 17px var(--display);min-height:50px;padding:0 26px;text-decoration:none;cursor:pointer;border:0;transition:transform .2s,background .2s}
+.btn.red{background:var(--red);color:#fff}
+.btn.red:hover{background:#ff4b4b}
+.btn.line{color:var(--fg);border:1px solid rgba(255,255,255,.35);background:transparent}
+.btn.sm{font-size:15px;min-height:40px;padding:0 16px}
+.btn:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 
-/* stage with the phone */
-#stage{position:fixed;inset:0;z-index:1;pointer-events:none;display:grid;place-items:center}
-.glow{position:absolute;width:calc(var(--pw)*3.2);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,52,52,.20),rgba(255,52,52,.06) 55%,rgba(255,52,52,0));will-change:transform,opacity}
-.cam{position:relative;width:var(--pw);height:calc(var(--pw)*2.5);perspective:calc(var(--pw)*7);container-type:inline-size}
-.rig{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
-.ly{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;transition:box-shadow .4s}
-.ly.hi{box-shadow:0 0 0 2px var(--red),0 0 0 7px rgba(255,52,52,.18)}
+/* a real FutureOS screen, shown as it is */
+.scr{border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.6)}
+.scr img{width:100%;aspect-ratio:480/620;object-fit:cover}
 
-.shell,.back,.board{inset:0;border-radius:11cqw}
-.shell{background:linear-gradient(100deg,#0d0d0e,#1b1b1d 18%,#141415 60%,#0b0b0c);box-shadow:inset 0 0 0 .6cqw #2a2a2d,inset .4cqw .6cqw 1.2cqw rgba(255,255,255,.07)}
-.shell::before{content:"";position:absolute;right:-1cqw;top:38cqw;width:1.2cqw;height:24cqw;border-radius:1cqw;background:#1d1d20}
-.shell::after{content:"";position:absolute;left:-1cqw;top:44cqw;width:1.2cqw;height:13cqw;border-radius:1cqw;background:#1d1d20}
+/* hero: the phone slot. Monday's Blender render of the real phone goes into #phone-slot */
+.hero{height:230vh;position:relative}
+.hero .stick{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);overflow:hidden;display:grid;align-items:center}
+.hero .glow{position:absolute;left:28%;top:55%;width:110vmin;height:110vmin;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,52,52,.22),rgba(255,52,52,.05) 55%,transparent);pointer-events:none}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero .copy{display:grid;gap:18px;justify-items:start;will-change:transform,opacity}
+.hero .name{font:800 clamp(20px,2.2vw,26px)/1 var(--display);direction:ltr}
+.hero .name i{font-style:normal;color:var(--red)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+#phone-slot{position:relative;height:min(70vh,640px);display:grid;place-items:center}
+.fan{position:relative;width:min(300px,32vw);aspect-ratio:480/620}
+.fan .scr{position:absolute;inset:0;will-change:transform}
+.hero .tag{position:absolute;bottom:22px;inset-inline:0;text-align:center;font-size:15px;color:var(--muted)}
 
-.board{inset:3cqw;border-radius:8cqw;background:#0a0a0b;box-shadow:inset 0 0 0 .5cqw #222}
-.board svg{width:100%;height:100%}
+/* statement */
+.state{padding-block:clamp(90px,12vw,150px)}
+.state p{font:800 clamp(34px,6.6vw,76px)/1.1 var(--display);max-width:16ch}
+.state span{color:#2E2E32;transition:color .35s}
+.state span.on{color:var(--fg)}
+.state span.red.on{color:var(--red)}
 
-.back{background:linear-gradient(80deg,#0c0c0d,#1a1a1c 40%,#121213);box-shadow:inset 0 0 0 .6cqw #2a2a2d}
-.back .lens{position:absolute;top:9cqw;left:12cqw;width:30cqw;height:19cqw;border-radius:10cqw;background:#070707;box-shadow:inset 0 0 0 1.6cqw #1f1f22}
-.back .lens::after{content:"";position:absolute;inset:5cqw 7cqw;border-radius:50%;background:radial-gradient(circle at 35% 35%,#3a3a40,#050505 60%)}
-.back .wm{position:absolute;bottom:34cqw;left:0;right:0;text-align:center;direction:ltr;font:600 4.2cqw/1 var(--sans);color:rgba(244,242,240,.32)}
-.back .wm i{font-style:normal;color:rgba(255,52,52,.7)}
-
-/* screen */
-.glass{top:4.5cqw;left:4.5cqw;right:4.5cqw;height:136cqw;border-radius:5cqw;background:#020202;padding:1.6cqw;box-shadow:inset 0 0 0 .4cqw #252527}
-.scr{position:relative;height:100%;border-radius:3.6cqw;background:#080808;overflow:hidden;direction:rtl;font-family:var(--sans);color:var(--ink)}
-.scr::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.07),rgba(255,255,255,0) 38%);pointer-events:none}
-.sb{position:absolute;inset:0 0 auto;height:9cqw;display:flex;align-items:center;justify-content:space-between;padding-inline:4cqw;font:500 3.6cqw/1 var(--sans);direction:ltr;color:rgba(244,242,240,.8);z-index:2}
-.sb b{display:flex;gap:1.4cqw;align-items:center;font-weight:500}
-.sb s{display:inline-block;width:6cqw;height:3cqw;border:.4cqw solid currentColor;border-radius:.8cqw;position:relative}
-.sb s::after{content:"";position:absolute;inset:.4cqw 1.6cqw .4cqw .4cqw;background:currentColor;border-radius:.3cqw}
-.s{position:absolute;inset:9cqw 0 0;padding:3cqw 5cqw;opacity:0;transition:opacity .45s;font-size:4.4cqw;line-height:1.35}
-.rig[data-s="0"] .s0,.rig[data-s="1"] .s1,.rig[data-s="2"] .s2,.rig[data-s="3"] .s3,.rig[data-s="4"] .s4{opacity:1}
-.s h4{margin:0 0 3cqw;font:700 6.4cqw/1.1 var(--sans)}
-.s svg{width:5cqw;height:5cqw;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.muted{color:rgba(244,242,240,.55);font-size:3.6cqw}
-.focus{box-shadow:inset 0 0 0 .5cqw var(--red);border-radius:2.4cqw}
-
-.s0{text-align:center;padding-top:14cqw}
-.s0 .t{font:300 25cqw/1 var(--sans);direction:ltr}
-.s0 .d{margin-top:3cqw;font-size:4.6cqw;color:rgba(244,242,240,.8)}
-.s0 .z{margin-top:2cqw;font-size:3.8cqw;color:var(--red)}
-.dock{position:absolute;left:5cqw;right:5cqw;bottom:6cqw;display:grid;grid-template-columns:repeat(4,1fr);gap:3cqw}
-.dock span{display:grid;place-items:center;aspect-ratio:1;border-radius:5cqw;background:#161618;box-shadow:inset 0 0 0 .3cqw #26262a}
-.dock span.focus{box-shadow:inset 0 0 0 .55cqw var(--red)}
-.dock svg{width:8cqw;height:8cqw}
-
-.s1 .cont{display:flex;gap:2.4cqw;align-items:center;padding:3cqw;border:.35cqw solid rgba(244,242,240,.5);border-radius:2.4cqw;margin-bottom:4cqw}
-.s1 .row2{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:5cqw;font-size:3.6cqw}
-.s1 .row2 div{display:grid;justify-items:center;gap:1cqw}
-.s1 ul{list-style:none;margin:0;padding:0}
-.s1 li{display:flex;gap:2.6cqw;align-items:center;padding:2.4cqw 3cqw;font-size:4.6cqw}
-
-.s2{text-align:center;padding-top:10cqw}
-.mic{width:30cqw;height:30cqw;margin:0 auto 6cqw;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,52,52,.25),rgba(255,52,52,0) 70%);box-shadow:inset 0 0 0 .5cqw var(--red)}
-.mic svg{width:11cqw;height:11cqw;stroke:var(--red)}
-.wave{display:flex;justify-content:center;align-items:center;gap:1.4cqw;height:10cqw;margin-bottom:5cqw}
-.wave i{display:block;width:1.4cqw;height:100%;border-radius:1cqw;background:var(--ink);transform:scaleY(.25);transform-origin:center}
-.rig[data-s="2"] .wave i{animation:wv 1.1s ease-in-out infinite}
-.wave i:nth-child(2){animation-delay:-.2s!important}.wave i:nth-child(3){animation-delay:-.5s!important}.wave i:nth-child(4){animation-delay:-.8s!important}.wave i:nth-child(5){animation-delay:-.35s!important}.wave i:nth-child(6){animation-delay:-.65s!important}.wave i:nth-child(7){animation-delay:-.1s!important}
-@keyframes wv{50%{transform:scaleY(1)}}
-.s2 .q{font:700 6.6cqw/1.25 var(--sans)}
-.s2 .a{margin-top:3cqw;font-size:4.2cqw;color:rgba(244,242,240,.7)}
-
-.s3 .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3cqw}
-.s3 .hd b{font:700 7cqw/1 var(--sans)}
-.zm{list-style:none;margin:0;padding:0}
-.zm li{display:flex;justify-content:space-between;padding:2.3cqw 2.6cqw;border-bottom:.25cqw solid rgba(244,242,240,.1);font-size:4.2cqw}
-.zm li span:last-child{direction:ltr;font-variant-numeric:tabular-nums;color:rgba(244,242,240,.85)}
-.zm li.focus{border-bottom-color:transparent}
-.zm li.focus span:last-child{color:var(--red)}
-
-.s4 .who{font-size:3.6cqw;color:rgba(244,242,240,.55);margin-bottom:2cqw}
-.bub{display:inline-block;padding:2.4cqw 3.6cqw;border-radius:3.6cqw 3.6cqw 3.6cqw .8cqw;background:#1b1b1e;font-size:4.4cqw}
-.field{position:absolute;left:5cqw;right:5cqw;bottom:16cqw;display:flex;align-items:center;gap:2cqw;padding:3cqw;border-radius:3cqw;background:#121214;box-shadow:inset 0 0 0 .4cqw var(--red);font-size:5cqw;min-height:12cqw}
-.field .mode{margin-inline-start:auto;font-size:3.2cqw;color:rgba(244,242,240,.5)}
-.field i{font-style:normal;opacity:0}
-.field u{display:inline-block;width:.4cqw;height:5.4cqw;background:var(--red);text-decoration:none}
-.rig[data-s="4"] .field u{animation:blink 1s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
-.cand{position:absolute;left:5cqw;right:5cqw;bottom:5cqw;display:flex;gap:3cqw;font-size:4cqw;color:rgba(244,242,240,.6)}
-.cand b{color:var(--ink);font-weight:700;padding:.6cqw 2.6cqw;border-radius:2cqw;background:rgba(255,52,52,.2)}
-.rig[data-s="4"] .field i{animation:ty 4.8s steps(1) infinite}
-.rig[data-s="4"] .field i:nth-child(2){animation-name:ty2}
-.rig[data-s="4"] .field i:nth-child(3){animation-name:ty3}
-.rig[data-s="4"] .field i:nth-child(4){animation-name:ty4}
-@keyframes ty{0%,8%{opacity:0}10%,96%{opacity:1}}
-@keyframes ty2{0%,26%{opacity:0}28%,96%{opacity:1}}
-@keyframes ty3{0%,44%{opacity:0}46%,96%{opacity:1}}
-@keyframes ty4{0%,62%{opacity:0}64%,96%{opacity:1}}
-
-/* keypad */
-.keys{left:4.5cqw;right:4.5cqw;top:145cqw;bottom:5cqw;direction:ltr}
-.nav{display:grid;grid-template-columns:1fr 34cqw 1fr;gap:2cqw;align-items:center;height:33cqw;margin-bottom:3.4cqw}
-.nav .col{display:grid;gap:3cqw}
-.k{position:relative;display:grid;place-items:center;height:12.4cqw;border-radius:5.4cqw;background:linear-gradient(#232326,#111113);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.09),0 .7cqw 0 #000;color:var(--ink);transition:box-shadow .3s,color .3s}
-.k svg{width:6cqw;height:6cqw;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.dp{width:34cqw;height:34cqw;border-radius:50%;background:linear-gradient(#202023,#0e0e10);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.08),0 .8cqw 0 #000;display:grid;place-items:center;transition:box-shadow .3s}
-.ok{width:16cqw;height:16cqw;border-radius:50%;background:linear-gradient(#1c1c1f,#0c0c0e);box-shadow:inset 0 0 0 .5cqw #2c2c30;transition:box-shadow .3s,background .3s}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6cqw 3cqw}
-.pad .k{grid-template-columns:auto auto;justify-content:space-between;padding-inline:3.6cqw}
-.pad .k b{font:700 5.2cqw/1 var(--sans)}
-.pad .k small{display:grid;justify-items:end;font:500 2.5cqw/1.15 var(--sans);direction:rtl}
-.pad .k small em{font-style:normal;font-size:1.9cqw;color:rgba(244,242,240,.5);direction:ltr}
-
-.k.on{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .7cqw 0 #000}
-.dp.on{box-shadow:inset 0 0 0 .55cqw var(--red),0 .8cqw 0 #000}
-.ok.on{background:var(--red);box-shadow:none}
-/* per-screen key lighting */
-.rig[data-s="0"] .kx,.rig[data-s="0"] .kh{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .7cqw 0 #000}
-.rig[data-s="0"] .dp{box-shadow:inset 0 0 0 .55cqw var(--red),0 .8cqw 0 #000}
-.rig[data-s="1"] .ok{animation:okp 1.6s ease-in-out infinite}
-.rig[data-s="2"] .ok{animation:ok2 1.8s ease-in-out infinite}
-.rig[data-s="3"] .dp{animation:dpp 1.4s ease-in-out infinite}
-@keyframes okp{0%,100%{background:linear-gradient(#1c1c1f,#0c0c0e)}40%,60%{background:var(--red)}}
-@keyframes ok2{0%,100%,22%,44%{background:linear-gradient(#1c1c1f,#0c0c0e)}10%,32%{background:var(--red)}}
-@keyframes dpp{0%,100%{box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.08),0 .8cqw 0 #000}50%{box-shadow:inset 0 -.8cqw 0 var(--red),0 .8cqw 0 #000}}
-.rig[data-s="4"] .k7,.rig[data-s="4"] .k5,.rig[data-s="4"] .k3,.rig[data-s="4"] .k2{animation:kp 4.8s steps(1) infinite}
-.rig[data-s="4"] .k3{animation-name:kp1}.rig[data-s="4"] .k2{animation-name:kp2}.rig[data-s="4"] .k7{animation-name:kp3}.rig[data-s="4"] .k5{animation-name:kp4}
-@keyframes kp1{0%,6%,14%,100%{color:var(--ink);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.09),0 .7cqw 0 #000}6%,13%{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .2cqw 0 #000}}
-@keyframes kp2{0%,24%,32%,100%{color:var(--ink);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.09),0 .7cqw 0 #000}24%,31%{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .2cqw 0 #000}}
-@keyframes kp3{0%,42%,50%,100%{color:var(--ink);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.09),0 .7cqw 0 #000}42%,49%{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .2cqw 0 #000}}
-@keyframes kp4{0%,60%,68%,100%{color:var(--ink);box-shadow:inset 0 .5cqw 0 rgba(255,255,255,.09),0 .7cqw 0 #000}60%,67%{color:var(--red);box-shadow:inset 0 0 0 .5cqw var(--red),0 .2cqw 0 #000}}
-
-/* engineering marks */
-.marks{inset:0;opacity:0;pointer-events:none;direction:ltr;color:var(--red);font:500 4.2cqw/1 var(--sans)}
-.dim{position:absolute;border-color:var(--red)}
-.dim.v{left:-12cqw;top:6cqw;height:134cqw;width:0;border-left:.35cqw solid}
-.dim.v::before,.dim.v::after{content:"";position:absolute;left:-2.2cqw;width:4.4cqw;border-top:.35cqw solid var(--red)}
-.dim.v::before{top:0}.dim.v::after{bottom:0}
-.dim.v span{position:absolute;top:50%;left:-3cqw;transform:translate(-100%,-50%);white-space:nowrap;text-align:right;line-height:1.3}
-.dim.h{left:0;right:0;bottom:-9cqw;height:0;border-top:.35cqw solid}
-.dim.h::before,.dim.h::after{content:"";position:absolute;top:-2.2cqw;height:4.4cqw;border-left:.35cqw solid var(--red)}
-.dim.h::before{left:0}.dim.h::after{right:0}
-.dim.h span{position:absolute;left:50%;top:3cqw;transform:translateX(-50%);white-space:nowrap}
-.call{position:absolute;left:66cqw;top:178cqw;width:44cqw;border-top:.35cqw solid var(--red)}
-.call::before{content:"";position:absolute;left:-1.6cqw;top:-1.8cqw;width:3.2cqw;height:3.2cqw;border-radius:50%;background:var(--red)}
-.call span{position:absolute;left:46cqw;top:-2.1cqw;white-space:nowrap}
-
-/* sections */
-main{position:relative;z-index:2}
-.sec{position:relative}
-.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-#hero{height:230vh}
-#feat{height:620vh}
-#none{height:230vh}
-#layers{height:330vh}
-#spec{height:270vh}
-
-.hero-tx{position:absolute;inset-inline-start:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(620px,48vw);will-change:transform,opacity}
-h1{font:900 clamp(52px,7.6vw,112px)/.98 var(--serif)}
-h1 span{display:block}
-.lede{margin-top:28px;max-width:30em;font:300 clamp(18px,1.6vw,21px)/1.55 var(--sans);color:var(--dim)}
-.cta{display:flex;align-items:center;gap:22px;margin-top:36px;flex-wrap:wrap}
-.cue{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:15px}
-.cue i{display:block;width:1px;height:34px;background:linear-gradient(var(--red),rgba(255,52,52,0));transform-origin:top;animation:cue 2.2s cubic-bezier(.16,1,.3,1) infinite}
-@keyframes cue{0%{transform:scaleY(0)}60%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
-
-.panel{position:absolute;inset-inline-start:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(500px,40vw);min-height:330px}
-.fi{position:absolute;inset:0 0 auto;opacity:0;transform:translateY(22px);transition:opacity .55s cubic-bezier(.16,1,.3,1),transform .55s cubic-bezier(.16,1,.3,1);visibility:hidden}
-.fi.on{opacity:1;transform:none;visibility:visible}
-h2{font:700 clamp(34px,4.4vw,60px)/1.05 var(--serif)}
-.fi p,.body{margin-top:20px;font-size:clamp(17px,1.35vw,19px);color:var(--dim);max-width:28em}
-.rail{position:absolute;inset-inline-start:0;top:-56px;display:flex;gap:6px;direction:rtl}
-.rail i{display:block;width:30px;height:3px;border-radius:2px;background:var(--line);transition:background .4s}
+/* screens tour */
+.tour{position:relative;height:560vh}
+.tour .stick{position:sticky;top:58px;height:calc(100vh - 58px);height:calc(100svh - 58px);display:grid;align-items:center}
+.tour .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.tour .panel{position:relative;min-height:300px}
+.ti{position:absolute;inset:0 0 auto;display:grid;gap:14px;opacity:0;transform:translateY(20px);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.ti.on{opacity:1;transform:none;visibility:visible}
+.rail{display:flex;gap:6px;margin-bottom:22px}
+.rail i{display:block;width:34px;height:3px;border-radius:2px;background:#2E2E32;transition:background .3s}
 .rail i.on{background:var(--red)}
-.note{position:absolute;inset-inline-start:max(5vw,20px);bottom:28px;font-size:13px;color:var(--faint)}
+.stage{position:relative;width:min(340px,100%);margin-inline:auto;aspect-ratio:480/620}
+.stage .scr{position:absolute;inset:0;opacity:0;transform:scale(.96);transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.stage .scr.on{opacity:1;transform:none}
 
-#none .pin{display:grid;align-content:center;padding-inline:max(5vw,20px)}
-.strike{list-style:none;margin:0;padding:0}
-.strike li{position:relative;width:fit-content;font:900 clamp(46px,9.4vw,150px)/1.08 var(--serif);color:rgba(244,242,240,.92)}
-.strike li::after{content:"";position:absolute;inset-inline:-.06em;top:54%;height:.075em;background:var(--red);transform:scaleX(var(--k,0));transform-origin:right center}
-.strike li.dim2{color:rgba(244,242,240,.3);transition:color .5s}
-.why{margin-top:34px;font:500 clamp(20px,2vw,28px)/1.4 var(--sans);color:var(--ink);opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.16,1,.3,1)}
-.why.on{opacity:1;transform:none}
+/* numbers */
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #1D1D20;border-bottom:1px solid #1D1D20}
+.nums div{padding:34px 8px;display:grid;gap:6px;text-align:center}
+.nums div+div{border-inline-start:1px solid #1D1D20}
+.nums b{font:900 clamp(48px,9vw,96px)/.9 var(--display)}
+.nums b em{font-style:normal;color:var(--red)}
+.nums span{color:var(--muted);font-size:15px}
 
-.side{position:absolute;inset-inline-start:max(5vw,20px);top:50%;transform:translateY(-50%);width:min(500px,40vw)}
-.lay{list-style:none;margin:30px 0 0;padding:0;border-top:1px solid var(--line)}
-.lay li{display:grid;grid-template-columns:14px 1fr;gap:16px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--line);color:var(--faint);transition:color .4s}
-.lay li::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;transform:translateY(-1px);transition:background .4s,border-color .4s}
-.lay li b{display:block;font:700 19px/1.3 var(--sans)}
-.lay li span{font-size:16px}
-.lay li.on{color:var(--ink)}
-.lay li.on::before{background:var(--red);border-color:var(--red)}
+/* not */
+.not{padding-block:clamp(90px,12vw,140px)}
+.not ul{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:2px}
+.not li{font:900 clamp(44px,10vw,104px)/1.08 var(--display);position:relative;width:max-content;max-width:100%;color:#5A5A60}
+.not li::after{content:"";position:absolute;right:-3%;left:-3%;top:54%;height:.085em;background:var(--red);border-radius:.05em;transform:scaleX(var(--s,0));transform-origin:right}
 
-.specs{width:100%;margin-top:26px;border-collapse:collapse;font-size:16px}
-.specs th,.specs td{padding:13px 0;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
-.specs th{width:34%;font-weight:400;color:var(--faint);padding-inline-end:16px}
-.specs td{font-weight:500}
-.specs tr:first-child th,.specs tr:first-child td{border-top:1px solid var(--line)}
-.ltr{direction:ltr;unicode-bidi:isolate}
+/* more screens */
+.more{padding-bottom:clamp(90px,12vw,140px)}
+.more .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:40px}
+.more figure{margin:0;display:grid;gap:12px}
+.more figcaption b{display:block;font:700 18px var(--display)}
+.more figcaption span{color:var(--muted);font-size:15px}
+@media (max-width:860px){.more .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* apps */
-#apps{padding-block:clamp(96px,14vw,180px) clamp(64px,8vw,120px)}
-#apps h2{max-width:11em}
-.names{margin-top:48px;font:700 clamp(28px,4.2vw,58px)/1.32 var(--serif);max-width:1240px}
-.names span{color:rgba(244,242,240,.18);transition:color .5s}
-.names span.on{color:var(--ink)}
-.names i{font-style:normal;color:var(--red);padding-inline:.28em;font-weight:500}
+/* keys */
+.keys{padding-block:clamp(90px,12vw,140px);text-align:center;display:grid;gap:16px;justify-items:center}
+.digits{font:800 clamp(40px,10vw,96px)/1.1 var(--display);min-height:1.2em;color:var(--fg)}
+.digits::after{content:"";display:inline-block;width:.06em;height:.8em;background:var(--red);margin-left:.08em;vertical-align:-.06em;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.keyrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.keyrow span{min-width:70px;padding:12px 16px;border-radius:16px;background:var(--card2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 #000;font:700 22px var(--display);display:grid;justify-items:center;line-height:1.1}
+.keyrow small{font:500 13px var(--body);color:var(--muted)}
 
-/* honest notes */
-#know{padding-block:clamp(64px,8vw,120px);border-top:1px solid var(--line)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(32px,6vw,96px);max-width:1240px}
-.two ul{list-style:none;margin:0;padding:0}
-.two li{padding:22px 0;border-bottom:1px solid var(--line);font-size:clamp(18px,1.5vw,21px);line-height:1.6}
-.two li:first-child{padding-top:4px}
-.two li b{color:var(--red);font-weight:700}
+/* specs */
+.light{background:var(--light);color:var(--ink);padding-block:clamp(80px,10vw,120px)}
+.light .eye{color:#D70015}
+.spec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 22px;margin-top:40px}
+.spec div{display:grid;gap:6px;border-top:1px solid #D2D2D7;padding-top:16px}
+.spec b{font:800 clamp(26px,4.4vw,40px)/1.05 var(--display)}
+.spec span{color:#6E6E73;font-size:15px}
+@media (max-width:700px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.faq{margin-top:56px;border-top:1px solid #D2D2D7}
+.faq details{border-bottom:1px solid #D2D2D7}
+.faq summary{cursor:pointer;list-style:none;padding:20px 0;font:700 19px var(--display);display:flex;justify-content:space-between;gap:16px;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-weight:400;font-size:26px;line-height:1;color:#6E6E73;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{padding-bottom:22px;color:#424245;max-width:60ch}
+.light :focus-visible{outline-color:#D70015}
 
-/* signup */
-#join{padding-block:clamp(96px,12vw,170px);background:var(--red);color:#050505}
-#join h2{font-size:clamp(42px,6.4vw,92px);font-weight:900;max-width:9em}
-#join p{margin-top:18px;font-size:19px;max-width:30em;color:rgba(5,5,5,.78)}
-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:36px;max-width:760px}
-.fld{display:grid;gap:6px}
-.fld label{font-weight:700;font-size:16px}
-.fld label i{font-style:normal;font-weight:400;color:rgba(5,5,5,.66)}
-input,select{width:100%;min-height:54px;padding:0 18px;border-radius:14px;border:1.5px solid #050505;background:rgba(255,255,255,.18);color:#050505;font:500 17px var(--sans)}
-select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#050505 50%),linear-gradient(135deg,#050505 50%,transparent 50%);background-position:22px 24px,16px 24px;background-size:6px 6px;background-repeat:no-repeat}
-input::placeholder{color:rgba(5,5,5,.45)}
-input[aria-invalid=true],select[aria-invalid=true]{border-width:2.5px;background-color:rgba(255,255,255,.4)}
+/* waitlist */
+.join{padding-block:clamp(90px,12vw,140px) 40px}
+.join .head{display:grid;gap:14px;justify-items:center;text-align:center}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin:40px auto 0;max-width:720px;background:var(--card);border:1px solid #1D1D20;border-radius:28px;padding:28px}
+.fld{display:grid;gap:7px}
+.fld label{font:700 16px var(--display)}
+.fld label i{font:400 15px var(--body);color:var(--muted)}
+input,select{width:100%;min-height:54px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#070708;color:var(--fg);font:400 17px var(--body)}
+select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:20px 24px,14px 24px;background-size:6px 6px;background-repeat:no-repeat}
+input::placeholder{color:#6E6E73}
+input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--red)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .ts{grid-column:1/-1;min-height:65px}
 .ts.hide{display:none}
-.ok2{grid-column:1/-1;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.5;cursor:pointer}
-.ok2 input{width:24px;height:24px;min-height:0;margin:1px 0 0;padding:0;accent-color:#050505}
-.ok2 a{color:#050505;font-weight:700}
-form .btn{grid-column:1/-1;justify-self:start}
-#join .btn{background:#050505;color:var(--ink);min-height:56px;padding:0 30px}
-#join input:focus-visible,#join select:focus-visible,#join .btn:focus-visible,.ok2 a:focus-visible{outline:2px solid #050505;outline-offset:3px}
-#join .btn[disabled]{opacity:.6;cursor:wait}
-.msg{margin-top:18px;font-size:17px;font-weight:500;min-height:1.5em;color:#050505;max-width:40em}
-footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:28px;font-size:14px;color:var(--faint)}
+.ok2{grid-column:1/-1;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start;font-size:15px;line-height:1.55;color:var(--muted);cursor:pointer}
+.ok2 input{width:22px;height:22px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--red)}
+.ok2 a{color:var(--fg)}
+form .btn{grid-column:1/-1;min-height:56px}
+form .btn[disabled]{opacity:.6;cursor:wait}
+.msg{grid-column:1/-1;min-height:1.5em;font-size:16px;font-weight:500;text-align:center}
+.foot{border-top:1px solid #1D1D20;margin-top:70px;padding-block:22px 40px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#6E6E73;font-size:14px}
+.foot a{color:inherit}
 
-/* mobile */
-@media (max-width:899px){
-  :root{--pw:min(37vw,19.5vh)}
-  .hero-tx{top:max(86px,11vh);transform:none;width:auto;inset-inline:20px}
-  h1{font-size:clamp(44px,13vw,72px)}
-  .lede{margin-top:16px;font-size:17px}
-  .cta{margin-top:22px}
-  .cue{display:none}
-  .panel,.side{top:auto;bottom:0;transform:none;width:auto;inset-inline:0;padding:56px 20px 30px;background:linear-gradient(rgba(5,5,5,0),#050505 46px)}
-  .panel{min-height:0;height:44svh}
-  .fi{inset:56px 20px auto}
-  .rail{top:34px;inset-inline-start:20px}
-  h2{font-size:clamp(30px,8.4vw,44px)}
-  .fi p,.body{margin-top:12px;font-size:16px}
-  .note{display:none}
-  .lay{margin-top:16px}.lay li{padding:10px 0}.lay li b{font-size:16px}.lay li span{font-size:14px}
-  .side .body{display:none}
-  #spec .side{padding-top:40px}
-  .specs{margin-top:14px;font-size:14.5px}.specs th,.specs td{padding:8px 0}
-  .two{grid-template-columns:minmax(0,1fr)}
-  form{grid-template-columns:minmax(0,1fr)}
+@media (max-width:820px){
+  .hero .grid{grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;padding-top:28px}
+  .hero .copy{justify-items:center;text-align:center}
+  .ctas{justify-content:center}
+  #phone-slot{height:min(46svh,420px)}
+  .fan{width:min(190px,46vw)}
+  .hero .glow{left:50%;top:72%}
+  .hero .tag{display:none}
+  .tour .grid{grid-template-columns:minmax(0,1fr);gap:18px;align-content:start;padding-top:18px}
+  .stage{width:min(220px,56vw)}
+  .tour .panel{min-height:210px;order:2}
+  form{grid-template-columns:minmax(0,1fr);padding:22px 18px}
+  .nums div{padding:24px 4px}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -290,186 +173,128 @@ footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;paddin
 </style>
 </head>
 <body>
-<nav>
-  <a class="mark" href="#top" aria-label="FutureOS"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="19" aria-hidden="true" class="ftr" viewBox="-5 -5 114 122" fill="none" stroke="#FF3434" stroke-width="10"><path d="M5 107V23.5A16.5 16.5 0 0 1 38 23.5V28"/><path d="M38 35V90.48A16.5 16.5 0 0 0 71 90.48V85.8"/><path d="M71 80V0"/><path d="M71 40A33 33 0 0 1 104 7"/><path d="M10 58H27"/><path d="M43 58H60"/></svg><span>Future<i>OS</i></span></a>
-  <a class="btn" href="#join">רשימת המתנה</a>
+<nav class="nav gut" aria-label="ניווט">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Future Phone"><svg class="logo" viewBox="-6 -6 116 124" aria-hidden="true"><path d="M5 107V23.5A16.5 16.5 0 0 1 38 23.5V28"/><path d="M38 35V90.48A16.5 16.5 0 0 0 71 90.48V85.8"/><path d="M71 80V0"/><path d="M71 40A33 33 0 0 1 104 7"/><path d="M10 58H27"/><path d="M43 58H60"/></svg>Future Phone</a>
+    <a class="btn red sm" href="#join">רשימת המתנה</a>
+  </div>
 </nav>
 
-<div id="stage" aria-hidden="true">
-  <div class="glow" id="glow"></div>
-  <div class="cam" id="cam">
-    <div class="rig" id="rig" data-s="0">
-      <div class="ly back"><div class="lens"></div><div class="wm">Future<i>OS</i></div></div>
-      <div class="ly board"><svg viewBox="0 0 94 244" preserveAspectRatio="none" fill="none" stroke-width=".5">
-        <g stroke="rgba(255,52,52,.55)"><path d="M10 30h20v40h30v-20h22M12 90h40v30h30M20 150h22v-14h40M8 200h30v20h46M47 60v80M70 160v40h12"/></g>
-        <g fill="#18181a" stroke="#2a2a2d"><rect x="30" y="94" width="34" height="34" rx="2"/><rect x="14" y="40" width="14" height="22" rx="1.5"/><rect x="62" y="178" width="20" height="14" rx="1.5"/><rect x="16" y="168" width="22" height="22" rx="1.5"/></g>
-        <g fill="rgba(255,52,52,.8)"><circle cx="30" cy="30" r="1.2"/><circle cx="60" cy="70" r="1.2"/><circle cx="82" cy="120" r="1.2"/><circle cx="42" cy="136" r="1.2"/><circle cx="84" cy="220" r="1.2"/></g>
-      </svg></div>
-      <div class="ly shell"></div>
-      <div class="ly keys">
-        <div class="nav">
-          <div class="col">
-            <div class="k"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></div>
-            <div class="k"><svg viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.5 4.5-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4.5 1.5-.5 2.4A3 3 0 0 1 17.6 20 14.6 14.6 0 0 1 4 6.4a3 3 0 0 1 2.6-2.9z"/></svg></div>
-          </div>
-          <div class="dp"><div class="ok"></div></div>
-          <div class="col">
-            <div class="k"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></div>
-            <div class="k"><svg viewBox="0 0 24 24"><path d="M3 13.5c5-5 13-5 18 0l-2.2 2.4-3.3-1.6v-2.6a11 11 0 0 0-7 0v2.6l-3.3 1.6z"/></svg></div>
-          </div>
-        </div>
-        <div class="pad" id="pad"></div>
-      </div>
-      <div class="ly glass"><div class="scr">
-        <div class="sb"><span>7:42</span><b>4G <s></s></b></div>
-
-        <div class="s s0">
-          <div class="t">7:42</div>
-          <div class="d">יום שלישי · ט״ו בכסלו</div>
-          <div class="z">סוף זמן ק״ש 9:04</div>
-          <div class="dock">
-            <span class="focus"><svg viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.5 4.5-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4.5 1.5-.5 2.4A3 3 0 0 1 17.6 20 14.6 14.6 0 0 1 4 6.4a3 3 0 0 1 2.6-2.9z"/></svg></span>
-            <span><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
-            <span><svg viewBox="0 0 24 24"><path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg></span>
-            <span><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>
-          </div>
-        </div>
-
-        <div class="s s1">
-          <h4>בלכתך בדרך</h4>
-          <div class="cont"><svg viewBox="0 0 24 24"><path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/></svg><div><div class="muted">המשך קריאה</div>בראשית, פרק א, פסוק א</div></div>
-          <div class="row2"><div><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>חיפוש</div><div><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>סימניות</div></div>
-          <div class="muted" style="margin-bottom:1.5cqw">קטגוריות</div>
-          <ul>
-            <li class="focus"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6"/></svg>תנ״ך</li>
-            <li><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6"/></svg>משנה</li>
-            <li><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6"/></svg>תלמוד</li>
-            <li><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 8h6M9 12h6"/></svg>הלכה</li>
-          </ul>
-        </div>
-
-        <div class="s s2">
-          <div class="mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
-          <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="q">״להתקשר לאמא״</div>
-          <div class="a">שיחה לאמא…</div>
-        </div>
-
-        <div class="s s3">
-          <div class="hd"><b>ט״ו בכסלו</b><span class="muted">זמני היום</span></div>
-          <ul class="zm">
-            <li><span>עלות השחר</span><span>5:21</span></li>
-            <li><span>הנץ החמה</span><span>6:31</span></li>
-            <li class="focus"><span>סוף זמן ק״ש</span><span>9:04</span></li>
-            <li><span>חצות היום</span><span>11:36</span></li>
-            <li><span>שקיעה</span><span>16:39</span></li>
-            <li><span>צאת הכוכבים</span><span>17:00</span></li>
-          </ul>
-        </div>
-
-        <div class="s s4">
-          <div class="who">אמא</div>
-          <div class="bub">מתי בבית?</div>
-          <div class="field"><span><i>ב</i><i>ד</i><i>ר</i><i>ך</i></span><u></u><span class="mode">עב</span></div>
-          <div class="cand"><b>בדרך</b><span>אדרך</span></div>
-        </div>
-      </div></div>
-      <div class="ly marks">
-        <div class="dim v"><span>3.54״<br>640×960</span></div>
-        <div class="dim h"><span>Qin F22 Pro</span></div>
-        <div class="call"><span>OK</span></div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <main id="top">
-  <section class="sec" id="hero">
-    <div class="pin">
-      <div class="hero-tx" id="herotx">
-        <h1><span>טלפון מקשים.</span><span>בלי דפדפן.</span></h1>
-        <p class="lede">Future Phone הוא טלפון מקשים כשר עם FutureOS: ספרייה תורנית בלי אינטרנט, עוזר קולי בעברית, לוח שנה עברי, ו-29 אפליקציות שנבנו למקשים בלבד.</p>
-        <div class="cta"><a class="btn" href="#join">להצטרף לרשימת ההמתנה</a><span class="cue"><i></i>לגלול</span></div>
+  <section class="hero" id="hero">
+    <div class="stick gut">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="wrap grid">
+        <div class="copy" id="heroCopy">
+          <span class="name">Future <i>Phone</i></span>
+          <h1 class="h1">פחות מסך.<br>יותר חיים.</h1>
+          <p class="sub">טלפון מקשים כשר עם FutureOS. <b>כל מה שצריך, כלום ממה שמושך.</b></p>
+          <div class="ctas"><a class="btn red" href="#join">להצטרף לרשימת ההמתנה</a><a class="btn line" href="#tour">מה יש בו</a></div>
+        </div>
+        <!-- מקום לרינדור הטלפון האמיתי (מודל Case V3). עד אז: שלושה מסכים אמיתיים של FutureOS שנפרשים בגלילה -->
+        <div id="phone-slot" aria-label="מסכים אמיתיים של FutureOS">
+          <div class="fan" id="fan">
+            <div class="scr"><img src="assets/screens/music.webp" alt="מסך המוזיקה" width="480" height="620"></div>
+            <div class="scr"><img src="assets/screens/recorder.webp" alt="מסך הרשמקול" width="480" height="620"></div>
+            <div class="scr"><img src="assets/screens/calendar.webp" alt="לוח השנה העברי" width="480" height="620"></div>
+          </div>
+        </div>
+      </div>
+      <p class="tag" id="heroTag">מקשים אמיתיים · לוח שנה עברי · ספרייה תורנית · עוזר קולי בעברית</p>
+    </div>
+  </section>
+
+  <section class="state gut">
+    <div class="wrap"><p id="state">מתקשרים. כותבים. לומדים. מגיעים הביתה. <span class="red">וזהו.</span></p></div>
+  </section>
+
+  <section class="tour" id="tour" aria-label="המסכים של FutureOS">
+    <div class="stick gut">
+      <div class="wrap grid">
+        <div class="panel" id="panel">
+          <div class="rail" id="rail" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="ti on"><span class="eye">לוח שנה עברי</span><h2 class="h2">התאריך העברי, תמיד מול העיניים.</h2><p class="sub">עברי ולועזי בכל יום, דף יומי, פרשת השבוע וזמני היום לפי המיקום.</p></div>
+          <div class="ti"><span class="eye">מוזיקה</span><h2 class="h2">השירים שלך. בלי פרסומות.</h2><p class="sub">כל מה ששמור בטלפון, לפי אמן, אלבום או רשימה.</p></div>
+          <div class="ti"><span class="eye">ניווט ותחבורה</span><h2 class="h2">הביתה, בלחיצה אחת.</h2><p class="sub">ניווט ותחבורה ציבורית, עם הבית והעבודה שמורים מראש.</p></div>
+          <div class="ti"><span class="eye">רשמקול</span><h2 class="h2">מקליט גם כשהמסך כבוי.</h2><p class="sub">שיעור, ישיבה או רעיון באמצע הדרך. עצירה, המשך ושמירה במקשים.</p></div>
+          <div class="ti"><span class="eye">מדריך למשתמש</span><h2 class="h2">לא צריך לשאול אף אחד.</h2><p class="sub">מדריך לכל אפליקציה, בתוך הטלפון, בעברית.</p></div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="scr on"><img src="assets/screens/calendar.webp" alt="לוח השנה העברי של FutureOS" width="480" height="620" loading="lazy"></div>
+          <div class="scr"><img src="assets/screens/music.webp" alt="מסך המוזיקה של FutureOS" width="480" height="620" loading="lazy"></div>
+          <div class="scr"><img src="assets/screens/places.webp" alt="מקומות שמורים בניווט של FutureOS" width="480" height="620" loading="lazy"></div>
+          <div class="scr"><img src="assets/screens/recorder.webp" alt="הרשמקול של FutureOS באמצע הקלטה" width="480" height="620" loading="lazy"></div>
+          <div class="scr"><img src="assets/screens/guide.webp" alt="המדריך למשתמש של FutureOS" width="480" height="620" loading="lazy"></div>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="feat" aria-label="מה יש בטלפון">
-    <div class="pin">
-      <div class="panel">
-        <div class="rail" id="rail"><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="fi on"><h2>נבנה למקשים, לא הותאם להם</h2><p>כל מסך, בכל 29 האפליקציות, עובד עם החצים, OK, ‎*‎ ו-#. בלי מסכים שתוכננו לאצבע ונתקעים במקשים.</p></div>
-        <div class="fi"><h2>ספרייה תורנית בלי אינטרנט</h2><p>אלפי ספרים: תנ״ך, משנה, הלכה, מחשבה וסידורים. חיפוש בכל הטקסט, וקפיצה לסימן או לדף במספר. גם באוטובוס, גם בלי קליטה.</p></div>
-        <div class="fi"><h2>עוזר קולי בעברית</h2><p>מספיק להגיד ״להתקשר לאמא״ או ״כמה זה 15 אחוז מ-240״, והדיבור הופך לטקסט בתוך הטלפון. לחיצה כפולה על OK פותחת אותו מכל מקום.</p></div>
-        <div class="fi"><h2>לוח שנה עברי וזמני היום</h2><p>דף יומי, פרשת השבוע וזמני היום לפי המיקום שלך.</p></div>
-        <div class="fi"><h2>מקלדת עברית שמנחשת</h2><p>לחיצה אחת על כל מקש, והטלפון משלים את המילה. ‎3-2-7-5‎ זה ״בדרך״.</p></div>
-      </div>
-      <p class="note">המסכים בדף להמחשה.</p>
+  <section class="gut" aria-label="במספרים">
+    <div class="wrap nums">
+      <div><b><em>0</em></b><span>דפדפנים ורשתות</span></div>
+      <div><b>29</b><span>אפליקציות, כולן למקשים</span></div>
+      <div><b class="ltr">T9</b><span>עברית על כל מקש</span></div>
     </div>
   </section>
 
-  <section class="sec" id="none" aria-label="מה אין בטלפון">
-    <div class="pin">
-      <ul class="strike" id="strike">
-        <li>דפדפן</li>
-        <li>חנות אפליקציות</li>
-        <li>וואטסאפ</li>
-        <li>רשתות חברתיות</li>
-      </ul>
-      <p class="why" id="why">זה בכוונה. טלפון כשר, ו-29 האפליקציות שכן יש בו נבנו בשביל הטלפון הזה.</p>
+  <section class="not gut" aria-label="מה אין בטלפון">
+    <div class="wrap">
+      <span class="eye">בכוונה</span>
+      <h2 class="h2" style="margin-top:10px">מה שאין בו.</h2>
+      <ul id="notList"><li>דפדפן</li><li>רשתות</li><li>חנות אפליקציות</li></ul>
+      <p class="sub" style="margin-top:28px;max-width:30ch">אין דרך להתקין עוד אפליקציות. <b>זה לא חסר. זה העיקר.</b></p>
     </div>
   </section>
 
-  <section class="sec" id="layers" aria-label="החומרה">
-    <div class="pin">
-      <div class="side">
-        <h2>בנוי על Qin F22 Pro</h2>
-        <p class="body">החומרה של Qin F22 Pro, ומעליה FutureOS, מבוססת Android 12.</p>
-        <ul class="lay" id="lay">
-          <li><div><b>מסך 3.54 אינץ׳</b><span class="ltr">640×960</span></div></li>
-          <li><div><b>מקשים פיזיים</b><span>עברית ואנגלית על כל מקש</span></div></li>
-          <li><div><b>לוח Qin F22 Pro</b><span>רשת 4G</span></div></li>
-          <li><div><b>גב עם מצלמה</b><span>מצלמה, גלריה ופנס כאפליקציות</span></div></li>
-        </ul>
+  <section class="more gut" aria-label="עוד מסכים">
+    <div class="wrap">
+      <span class="eye">ביום רגיל</span>
+      <h2 class="h2" style="margin-top:10px">קטן ביד. שלם מבפנים.</h2>
+      <div class="row">
+        <figure><div class="scr"><img src="assets/screens/clock.webp" alt="מעורר חדש בשעון של FutureOS" width="480" height="620" loading="lazy"></div><figcaption><b>שעון ומעורר</b><span>מעוררים, טיימר וסטופר</span></figcaption></figure>
+        <figure><div class="scr"><img src="assets/screens/flashlight.webp" alt="הפנס של FutureOS" width="480" height="620" loading="lazy"></div><figcaption><b>פנס</b><span>מקש אחד, ויש אור</span></figcaption></figure>
+        <figure><div class="scr"><img src="assets/screens/settings.webp" alt="ההגדרות של FutureOS" width="480" height="620" loading="lazy"></div><figcaption><b>הגדרות</b><span>הכול בעברית, הכול במקשים</span></figcaption></figure>
+        <figure><div class="scr"><img src="assets/screens/calculator.webp" alt="המחשבון של FutureOS" width="480" height="620" loading="lazy"></div><figcaption><b>מחשבון</b><span>וגם ממיר יחידות וכלים קטנים</span></figcaption></figure>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="spec" aria-label="מפרט">
-    <div class="pin">
-      <div class="side">
-        <h2>המפרט</h2>
-        <table class="specs">
-          <tr><th>בסיס</th><td class="ltr" style="text-align:right">Qin F22 Pro</td></tr>
-          <tr><th>מסך</th><td>3.54 אינץ׳, <span class="ltr">640×960</span></td></tr>
-          <tr><th>מערכת</th><td>FutureOS, מבוססת Android 12</td></tr>
-          <tr><th>מקלדת</th><td>מקשים פיזיים, T9 בעברית</td></tr>
-          <tr><th>אפליקציות</th><td>29, כולן למקשים</td></tr>
-          <tr><th>רשת</th><td>4G</td></tr>
-          <tr><th>בלי</th><td>דפדפן, חנות אפליקציות, רשתות חברתיות</td></tr>
-        </table>
+  <section class="keys gut" id="keys">
+    <span class="eye">נבנה למקשים</span>
+    <h2 class="h2">מקשים אמיתיים.<br>לחיצה אמיתית.</h2>
+    <p class="sub" style="max-width:34ch">כל מסך עובד עם החצים, OK, ‎*‎ ו-#. בלי מסכים שתוכננו לאצבע ונתקעים במקשים.</p>
+    <div class="digits ltr" id="digits" aria-hidden="true"></div>
+    <div class="keyrow ltr" aria-hidden="true"><span>2<small>דהו</small></span><span>3<small>אבג</small></span><span>5<small>יכל</small></span><span>7<small>רשת</small></span><span>OK<small>&nbsp;</small></span></div>
+  </section>
+
+  <section class="light gut" id="specs">
+    <div class="wrap">
+      <span class="eye">מפרט</span>
+      <h2 class="h2" style="margin-top:8px">המספרים.</h2>
+      <div class="spec">
+        <div><b class="ltr">3.54″</b><span>מסך, <span class="ltr">640×960</span></span></div>
+        <div><b>T9</b><span>מקלדת עברית פיזית</span></div>
+        <div><b class="ltr">4G</b><span>רשת</span></div>
+        <div><b>29</b><span>אפליקציות, כולן למקשים</span></div>
+        <div><b class="ltr">FutureOS</b><span>מבוססת Android 12</span></div>
+        <div><b class="ltr">USB-C</b><span>טעינה</span></div>
+      </div>
+      <div class="faq">
+        <details><summary>אפשר להתקין וואטסאפ?</summary><p>לא. זה בכוונה. כל האפליקציות בטלפון נבנו למקשים, ואין חנות אפליקציות.</p></details>
+        <details><summary>העוזר הקולי מקליט?</summary><p>הוא מקשיב רק אחרי לחיצה כפולה על OK. הדיבור הופך לטקסט בתוך הטלפון, ולא נשלח אלינו ולא לאף אחד אחר.</p></details>
+        <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, הספרים, העוזר הקולי, המוזיקה, השעון והמצלמה. ניווט, הודעות בין משתמשי FutureOS והורדת שפות לתרגום צריכים אינטרנט, ובקו בלי גלישה הם לא יעבדו.</p></details>
+        <details><summary>הטלפון לא קטן מדי?</summary><p>הוא קטן במכוון. למי שקורא או קוראת הרבה טקסט ארוך, כדאי לראות אותו קודם.</p></details>
       </div>
     </div>
   </section>
 
-  <section class="gut" id="apps">
-    <h2>29 אפליקציות. כולן נבנו למקשים.</h2>
-    <p class="names" id="names"></p>
-  </section>
-
-  <section class="gut" id="know">
-    <div class="two">
-      <h2>מה כדאי לדעת לפני הקנייה</h2>
-      <ul>
-        <li><b>אינטרנט.</b> ניווט, תרגום (בפעם הראשונה) והודעות בין משתמשי FutureOS צריכים אינטרנט, ובקו בלי גלישה הם לא יעבדו. כל השאר עובד בלי אינטרנט.</li>
-        <li><b>גודל.</b> הטלפון קטן במכוון. למי שקורא או קוראת הרבה טקסט ארוך, כדאי לראות אותו קודם.</li>
-      </ul>
+  <section class="join gut" id="join">
+    <div class="head">
+      <span class="eye">רשימת המתנה</span>
+      <h2 class="h1">להיות בין<br>הראשונים.</h2>
+      <p class="sub" style="max-width:32ch">משאירים פרטים, ונעדכן אותך ברגע ש-Future Phone זמין להזמנה.</p>
     </div>
-  </section>
-
-  <section class="gut" id="join">
-    <h2>להיות בין הראשונים</h2>
-    <p>משאירים פרטים, ונעדכן אותך כשהטלפון זמין להזמנה.</p>
     <form id="f" novalidate>
       <div class="fld"><label for="nm">שם מלא</label><input id="nm" name="name" autocomplete="name" required maxlength="80"></div>
       <div class="fld"><label for="ph">טלפון נייד</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required maxlength="20" placeholder="050-0000000"></div>
@@ -479,121 +304,72 @@ footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;paddin
       <div class="fld"><label for="qt">כמה טלפונים? <i>(רשות)</i></label><select id="qt" name="qty"><option value="">לבחור</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5 ומעלה</option></select></div>
       <div class="hp" aria-hidden="true"><label for="ws">אתר</label><input id="ws" name="website" tabindex="-1" autocomplete="off"></div>
       <div class="ts hide" id="ts" aria-label="בדיקת אבטחה"></div>
-      <label class="ok2" for="cs"><input id="cs" name="consent" type="checkbox" required><span>אני מאשר או מאשרת לשמור את הפרטים שלי ולפנות אליי כשהטלפון זמין להזמנה. אפשר לבקש מחיקה בכל עת. <a href="privacy.html">מדיניות הפרטיות</a></span></label>
-      <button class="btn" type="submit" id="go">להצטרף לרשימת ההמתנה</button>
+      <label class="ok2" for="cs"><input id="cs" name="consent" type="checkbox" required><span>אני מאשר או מאשרת לשמור את הפרטים שלי ולפנות אליי כש-Future Phone זמין להזמנה. אפשר לבקש מחיקה בכל עת. <a href="privacy.html">מדיניות הפרטיות</a></span></label>
+      <button class="btn red" type="submit" id="go">להצטרף לרשימת ההמתנה</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
     </form>
-    <p class="msg" id="msg" role="status" aria-live="polite"></p>
   </section>
-
-  <footer class="gut"><span class="ltr">FutureOS · Future System</span><span>המסכים בדף להמחשה.</span></footer>
+  <footer class="foot gut"><span class="ltr">Future Phone · FutureOS</span><span>המסכים בדף הם צילומי מסך של FutureOS. <a href="privacy.html">פרטיות</a></span></footer>
 </main>
 
 <script>
 {
-const $=s=>document.querySelector(s);
-const keys=[['1','',''],['2','דהו','ABC'],['3','אבג','DEF'],['4','מנ','GHI'],['5','יכל','JKL'],['6','זחט','MNO'],['7','רשת','PQRS'],['8','צק','TUV'],['9','סעפ','WXYZ'],['*','','+'],['0','',''],['#','','']];
-$('#pad').innerHTML=keys.map(([d,h,l])=>`<div class="k k${d==='*'?'x':d==='#'?'h':d}"><b>${d}</b><small>${h}<em>${l}</em></small></div>`).join('');
-const apps=['טלפון','הודעות','אנשי קשר','לוח שנה עברי','בלכתך בדרך','עוזר קולי','מצלמה','גלריה','מוזיקה','רשמקול','ניווט ותחבורה ציבורית','תרגום','שלט','כושר','כלים','שעון','מחשבון','פתקים','משימות','קבצים','בלוטות׳','פנס','מדריך למשתמש','ועוד'];
-$('#names').innerHTML=apps.map(a=>`<span>${a}</span>`).join('<i>·</i>');
-const nameEls=[...document.querySelectorAll('#names span')];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prog=el=>{const r=el.getBoundingClientRect(),t=r.height-innerHeight;return t<=0?0:clamp(-r.top/t,0,1)};
+const ease=t=>t*t*(3-2*t);
 
-const rig=$('#rig'),cam=$('#cam'),stage=$('#stage'),glow=$('#glow'),herotx=$('#herotx');
-const Ls=['glass','keys','board','back'].map(c=>rig.querySelector('.'+c));
-const shell=rig.querySelector('.shell'),marks=rig.querySelector('.marks');
-const fis=[...document.querySelectorAll('.fi')],ticks=[...document.querySelectorAll('#rail i')];
-const strikes=[...document.querySelectorAll('#strike li')],why=$('#why');
-const layLis=[...document.querySelectorAll('#lay li')];
-const secs=['hero','feat','none','layers','spec'].map(id=>document.getElementById(id));
-const rm=matchMedia('(prefers-reduced-motion: reduce)');
-let W,H,mob,pw,tops=[],P;
-const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-const ez=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;
-const mix=(a,b,t)=>{const o={};for(const k in a)o[k]=a[k]+(b[k]-a[k])*t;return o};
+// משפט שנדלק מילה אחרי מילה
+const st=$('#state'),words=[];
+{const out=[];[...st.childNodes].forEach(n=>{const red=n.nodeType===1;n.textContent.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){out.push(document.createTextNode(w));return}const s=document.createElement('span');s.textContent=w;if(red)s.className='red';out.push(s);words.push(s)})});st.textContent='';out.forEach(n=>st.appendChild(n))}
 
-function poses(){
-  const d={A:{x:-.2,y:.04,s:1.12,rx:52,ry:0,rz:28,e:0,m:0},B:{x:-.22,y:.02,s:1,rx:0,ry:-12,rz:0,e:0,m:1},
-    O:{x:-.24,y:.95,s:.8,rx:40,ry:0,rz:20,e:0,m:0},C:{x:-.21,y:.06,s:.8,rx:54,ry:0,rz:34,e:0,m:0},
-    D:{x:-.22,y:.02,s:.95,rx:0,ry:-168,rz:0,e:0,m:0}};
-  const m={A:{x:0,y:.2,s:.95,rx:54,ry:0,rz:28,e:0,m:0},B:{x:0,y:-.2,s:1,rx:0,ry:-14,rz:0,e:0,m:1},
-    O:{x:0,y:.95,s:.8,rx:40,ry:0,rz:20,e:0,m:0},C:{x:0,y:-.2,s:.72,rx:54,ry:0,rz:34,e:0,m:0},
-    D:{x:0,y:-.24,s:.78,rx:0,ry:-168,rz:0,e:0,m:0}};
-  return mob?m:d;
-}
-function measure(){
-  W=innerWidth;H=innerHeight;mob=W<900;pw=cam.offsetWidth;P=poses();
-  tops=secs.map(s=>({t:s.getBoundingClientRect().top+scrollY,h:s.offsetHeight}));
-}
-const pr=i=>{const s=tops[i];return cl((scrollY-s.t)/Math.max(1,s.h-H))};
+const hero=$('#hero'),heroCopy=$('#heroCopy'),heroTag=$('#heroTag'),fan=[...$('#fan').children];
+const tour=$('#tour'),tis=$$('.ti'),ticks=$$('#rail i'),scrs=$$('#stage .scr');
+const notLis=$$('#notList li'),digits=$('#digits'),keys=$('#keys');
+const NUM='052-3334455';let idx=-1;
 
-let scr=-1,lay=-2,lit=-1;
-function target(){
-  const y=scrollY;let st,sc=0,ly=-1,op=1;
-  if(rm.matches){
-    st={...P.B,ry:0};
-    if(y>=tops[1].t)sc=Math.min(4,Math.floor(pr(1)*5));
-    if(y>=tops[2].t)op=1-cl(pr(2)*3);
-    if(y>=tops[3].t){op=1;st=y>=tops[4].t?{...P.D,ry:-180}:{...P.B,ry:0};ly=y>=tops[4].t?-1:Math.min(3,Math.floor(pr(3)*4))}
-    if(y>=tops[4].t)op=1-cl((pr(4)-.85)/.15);
-    return{st,sc,ly,op};
-  }
-  if(y<tops[1].t)st=mix(P.A,P.B,ez(pr(0)));
-  else if(y<tops[2].t){const p=pr(1);st={...P.B};st.ry+=Math.sin(p*Math.PI*5)*5;sc=Math.min(4,Math.floor(p*5))}
-  else if(y<tops[3].t){const p=pr(2);st=mix(P.B,P.O,ez(cl(p*2.4)));sc=4}
-  else if(y<tops[4].t){const p=pr(3);st=mix(P.O,P.C,ez(cl(p/.28)));st.e=ez(cl((p-.28)/.42));if(p>.3)ly=Math.min(3,Math.floor((p-.3)/.62*4))}
-  else{const p=pr(4);st=mix({...P.C,e:1},P.D,ez(cl(p/.5)));const b=ez(cl((p-.82)/.18));op=1-b;st.y-=b*.25}
-  return{st,sc,ly,op};
-}
+function frame(){
+  const vh=innerHeight,narrow=innerWidth<820;
+  // hero: המסכים נפרשים כמו מניפה
+  const hp=prog(hero),e=reduce?1:ease(clamp(hp/.7,0,1)),sp=narrow?.62:1;
+  const pose=[[-1,-14],[1,14],[0,0]];
+  fan.forEach((el,i)=>{const [d,r]=pose[i];
+    el.style.transform=`translate3d(${(d*58*e*sp).toFixed(1)}%,${(Math.abs(d)*8*e).toFixed(1)}%,0) rotate(${(r*e).toFixed(2)}deg) scale(${(i===2?1+.06*e:.92).toFixed(3)})`});
+  heroCopy.style.opacity=reduce?1:clamp(1-(hp-.55)/.3,0,1);
+  heroCopy.style.transform=reduce?'':`translateY(${(-clamp((hp-.55)/.3,0,1)*40).toFixed(1)}px)`;
+  heroTag.style.opacity=clamp((hp-.35)/.2,0,1);
 
-let cur=null,last=0,raf=0;
-function apply(st,op){
-  rig.style.transform=`translate3d(${st.x*W}px,${st.y*H}px,0) scale(${st.s}) rotateX(${st.rx}deg) rotateY(${st.ry}deg) rotateZ(${st.rz}deg)`;
-  const e=st.e,z=[4+e*pw*1.05,2+e*pw*.55,-2-e*pw*.55,-4-e*pw*1.1];
-  Ls[0].style.transform=`translateZ(${z[0]}px)`;Ls[1].style.transform=`translateZ(${z[1]}px)`;
-  Ls[2].style.transform=`translateZ(${z[2]}px)`;Ls[3].style.transform=`translateZ(${z[3]}px) rotateY(180deg)`;
-  marks.style.transform='translateZ(1px)';marks.style.opacity=cl(st.m*1.4-.4).toFixed(3);
-  stage.style.opacity=op.toFixed(3);stage.style.visibility=op<.01?'hidden':'visible';
-  glow.style.transform=`translate3d(${st.x*W}px,${st.y*H}px,0) scale(${(.7+.3*st.s).toFixed(3)})`;
-  glow.style.opacity=(1-Math.abs(st.rx)/90).toFixed(3);
-}
-function frame(t){
-  raf=0;const T=target();const dt=Math.min(64,t-(last||t));last=t;
-  const k=rm.matches?1:1-Math.pow(1-.16,dt/16.7||1);
-  if(!cur)cur={...T.st};
-  let moving=false;
-  for(const n in T.st){const d=T.st[n]-cur[n];cur[n]+=d*k;if(Math.abs(d)>.002)moving=true}
-  apply(cur,T.op);
-  if(T.sc!==scr){scr=T.sc;rig.dataset.s=scr;fis.forEach((f,i)=>f.classList.toggle('on',i===scr));ticks.forEach((r,i)=>r.classList.toggle('on',i<=scr))}
-  if(T.ly!==lay){lay=T.ly;Ls.forEach((l,i)=>l.classList.toggle('hi',i===lay));layLis.forEach((l,i)=>l.classList.toggle('on',i===lay))}
-  // hero text
-  const p0=pr(0);herotx.style.opacity=(1-cl((p0-.45)/.35)).toFixed(3);
-  herotx.style.translate=`0 ${(-cl((p0-.45)/.35)*40).toFixed(1)}px`;
-  // strikes
-  const p2=scrollY>=tops[2].t-H?pr(2):0;
-  strikes.forEach((s,i)=>{const v=cl((p2-(.18+i*.13))/.1);s.style.setProperty('--k',v.toFixed(3));s.classList.toggle('dim2',v>=1)});
-  why.classList.toggle('on',p2>.74);
-  // app names
-  const r=nameEls[0].parentNode.getBoundingClientRect();
-  const n=Math.round(cl((H*.85-r.top)/(r.height+H*.25))*nameEls.length);
-  if(n!==lit){lit=n;nameEls.forEach((e,i)=>e.classList.toggle('on',i<n))}
-  if(moving)raf=requestAnimationFrame(frame);
-}
-const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
-addEventListener('scroll',kick,{passive:true});
-const ro=new ResizeObserver(()=>{measure();cur=null;kick()});ro.observe(document.body);
-addEventListener('resize',()=>{measure();kick()});
-rm.addEventListener?.('change',()=>{cur=null;kick()});
-measure();kick();
-addEventListener('load',()=>{measure();kick()});
+  // משפט
+  const sr=st.getBoundingClientRect(),p=clamp((vh*.8-sr.top)/(sr.height+vh*.35),0,1),lit=Math.floor(p*words.length*1.15);
+  words.forEach((w,k)=>w.classList.toggle('on',k<lit));
 
-const form=$('#f'),msg=$('#msg'),go=$('#go');
+  // סיור במסכים
+  const tp=prog(tour),i=Math.min(4,Math.floor(tp*5));
+  if(i!==idx){idx=i;tis.forEach((t,k)=>t.classList.toggle('on',k===i));scrs.forEach((s,k)=>s.classList.toggle('on',k===i));ticks.forEach((t,k)=>t.classList.toggle('on',k<=i))}
+
+  // מה שאין בו
+  const nl=$('#notList').getBoundingClientRect(),np=clamp((vh*.85-nl.top)/(nl.height+vh*.3),0,1);
+  notLis.forEach((li,k)=>li.style.setProperty('--s',clamp(np*3.2-k*.9,0,1)));
+
+  // ספרות שמוקלדות
+  const kr=keys.getBoundingClientRect(),kp=clamp((vh-kr.top)/(kr.height+vh*.2),0,1);
+  const n=Math.floor(clamp((kp-.2)/.45,0,1)*10);let out='',dg=0;for(let q=0;q<NUM.length&&dg<n;q++){out+=NUM[q];if(NUM[q]!=='-')dg++}
+  digits.textContent=out;
+}
+let ticking=false;
+function req(){if(!ticking){ticking=true;requestAnimationFrame(()=>{ticking=false;frame()})}}
+addEventListener('scroll',req,{passive:true});addEventListener('resize',req);frame();setTimeout(req,300);
+
+// רשימת המתנה
+const form=$('#f'),msg=$('#msg'),btn=$('#go');
 const say=t=>{msg.textContent=t};
-const bad=(el,on)=>{el.setAttribute('aria-invalid',on?'true':'false')};
+const bad=(el,on)=>el.setAttribute('aria-invalid',on?'true':'false');
 const normPhone=v=>{let d=v.replace(/[^\d+]/g,'');if(d.startsWith('+972'))d='0'+d.slice(4);else if(d.startsWith('972'))d='0'+d.slice(3);return d};
-// קפצ'ה (Cloudflare Turnstile): נטענת רק באתר החי, כשהשרת מחזיר מפתח אתר
 let tsKey='',tsToken='',tsId=null;
 fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>{
   if(!c||!c.turnstileSiteKey)return;tsKey=c.turnstileSiteKey;
-  window.foTs=()=>{$('#ts').classList.remove('hide');tsId=turnstile.render('#ts',{sitekey:tsKey,language:'he',theme:'light',size:'flexible',
+  window.foTs=()=>{$('#ts').classList.remove('hide');tsId=turnstile.render('#ts',{sitekey:tsKey,language:'he',theme:'dark',size:'flexible',
     callback:t=>{tsToken=t},'expired-callback':()=>{tsToken=''},'error-callback':()=>{tsToken=''}})};
   const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=foTs';sc.async=true;document.head.appendChild(sc);
 }).catch(()=>{});
@@ -609,16 +385,16 @@ form.addEventListener('submit',async e=>{
   if(!emOk){say('כתובת המייל לא שלמה.');$('#em').focus();return}
   if(!f.consent){say('כדי להצטרף צריך לסמן את האישור.');$('#cs').focus();return}
   if(tsKey&&!tsToken){say('צריך לסמן את בדיקת האבטחה שמעל האישור.');return}
-  go.disabled=true;say('שולחים…');
+  btn.disabled=true;say('שולחים…');
   try{
     const r=await fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...f,phone:ph,turnstile:tsToken})});
     const j=await r.json().catch(()=>({}));
-    if(r.ok&&j.ok){form.reset();[...form.querySelectorAll('[aria-invalid]')].forEach(x=>x.removeAttribute('aria-invalid'));say(j.already?'הפרטים כבר ברשימה, ועדכנו אותם. נעדכן אותך כשהטלפון זמין.':'נרשמת לרשימת ההמתנה. נעדכן אותך כשהטלפון זמין להזמנה.')}
+    if(r.ok&&j.ok){form.reset();$$('#f [aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));say(j.already?'הפרטים כבר ברשימה, ועדכנו אותם.':'נרשמת לרשימת ההמתנה. נעדכן אותך ברגע ש-Future Phone זמין להזמנה.')}
     else if(r.status===429)say('היו הרבה ניסיונות מהרשת הזאת. אפשר לנסות שוב בעוד שעה.');
     else if(r.status===404||r.status===405)say('בתצוגה המקדימה הזו ההרשמה לא נשמרת. באתר החי היא נשמרת בשרת.');
     else say(j.error||'משהו לא עבד. אפשר לנסות שוב בעוד דקה.');
   }catch(_){say('בתצוגה המקדימה הזו ההרשמה לא נשמרת. באתר החי היא נשמרת בשרת.')}
-  finally{go.disabled=false;tsReset()}
+  finally{btn.disabled=false;tsReset()}
 });
 }
 </script>
