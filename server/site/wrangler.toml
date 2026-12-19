@@ -1,0 +1,21 @@
+# אתר Future Phone + רשימת ההמתנה + אפליקציית הניהול. Cloudflare Workers + D1, בתוכנית החינמית.
+# אין כאן סודות. הסיסמה לניהול: wrangler secret put ADMIN_PASSWORD (לפחות 12 תווים).
+name = "futureos-site"
+main = "src/index.js"
+compatibility_date = "2026-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Cloudflare Turnstile: מפתח האתר (ציבורי) כאן, המפתח הסודי ב-wrangler secret put TURNSTILE_SECRET_KEY.
+# בלי המפתח הסודי הטופס עובד בלי קפצ'ה, רק עם שדה המלכודת והגבלת הקצב.
+[vars]
+TURNSTILE_SITE_KEY = ""
+
+# אותו מסד D1 של שרת המשוב (futureos). הטבלאות כאן חדשות ולא נוגעות בטבלאות שלו.
+[[d1_databases]]
+binding = "DB"
+database_name = "futureos"
+database_id = "22e6be22-f19c-4265-96fe-a9d9511c5adb"

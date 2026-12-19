@@ -1,0 +1,12 @@
+{
+  "name": "futureos-site",
+  "private": true,
+  "type": "module",
+  "description": "Future Phone site, waitlist API and admin app (Cloudflare Worker + D1)",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "test": "node --test",
+    "dev": "node scripts/dev-server.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}

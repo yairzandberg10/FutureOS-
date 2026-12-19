@@ -214,3 +214,16 @@ jobs:
       - name: Run Future+ server tests
         working-directory: server/futureplus
         run: npm test
+
+  site-tests:
+    # אתר Future Phone ורשימת ההמתנה (server/site): נפרס רק ידנית ב-deploy-site.yml, באישור של יאיר. כאן רק בדיקות.
+    name: Server (server/site, deployed manually)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Run site and waitlist tests
+        working-directory: server/site
+        run: npm test

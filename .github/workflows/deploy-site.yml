@@ -1,0 +1,65 @@
+name: Deploy site
+
+# פורס את אתר Future Phone, את רשימת ההמתנה ואת אפליקציית הניהול (server/site) ל-Cloudflare Workers.
+# רץ רק ידנית (Actions > Deploy site > Run workflow), כי הפריסה הופכת את האתר לציבורי.
+#
+# סודות בריפו (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN      - כבר קיים בשביל שרת המשוב.
+#   WAITLIST_ADMIN_PASSWORD   - הסיסמה לאפליקציית הניהול, לפחות 12 תווים. בלעדיה הרשימה נעולה.
+#   TURNSTILE_SECRET_KEY      - המפתח הסודי של הקפצ'ה. בלעדיו הטופס עובד בלי קפצ'ה.
+# משתנה בריפו (Variables, לא Secrets):
+#   TURNSTILE_SITE_KEY        - המפתח הציבורי של הקפצ'ה.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@4.20.0
+    defaults:
+      run:
+        working-directory: server/site
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Run tests
+        run: npm test
+      - name: Create the waitlist tables
+        run: $WRANGLER d1 execute futureos --remote --file=schema.sql --yes
+      - name: Deploy the Worker
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: $WRANGLER deploy --var "TURNSTILE_SITE_KEY:${TURNSTILE_SITE_KEY}"
+      - name: Set the CAPTCHA secret
+        env:
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: |
+          if [ -n "$TURNSTILE_SECRET_KEY" ]; then
+            printf '%s' "$TURNSTILE_SECRET_KEY" | $WRANGLER secret put TURNSTILE_SECRET_KEY >/dev/null
+            echo "TURNSTILE_SECRET_KEY: updated"
+          else
+            echo "::warning::TURNSTILE_SECRET_KEY is not set - the form works without the CAPTCHA."
+          fi
+      - name: Set the admin password
+        env:
+          WAITLIST_ADMIN_PASSWORD: ${{ secrets.WAITLIST_ADMIN_PASSWORD }}
+        run: |
+          if [ ${#WAITLIST_ADMIN_PASSWORD} -ge 12 ]; then
+            printf '%s' "$WAITLIST_ADMIN_PASSWORD" | $WRANGLER secret put ADMIN_PASSWORD >/dev/null
+            echo "ADMIN_PASSWORD: updated"
+          else
+            echo "::warning::WAITLIST_ADMIN_PASSWORD is missing or shorter than 12 characters - the admin list stays locked."
+          fi
