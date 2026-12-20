@@ -46,19 +46,20 @@ adb exec-out screencap -p > "$OUT/home.png"
 
 key() { adb shell input keyevent "KEYCODE_$1"; sleep "${2:-0.9}"; }
 
-# הקלטה: מסך הבית, תנועה בין אפליקציות, פתיחה, ניווט בתוך האפליקציה, חזרה לבית ופתיחה נוספת
+# הקלטה בקצב של טלפון אמיתי: מסך הבית, לוח השנה, מעבר בין ימים, חזרה, המדריך למשתמש, גלילה וחזרה לבית
+FLOW="${FLOW:-calendar_guide}"
 adb shell screenrecord --size 640x960 --bit-rate 16000000 --time-limit 40 /sdcard/flow.mp4 &
 REC=$!
-sleep 2.5
-key DPAD_DOWN; key DPAD_RIGHT; key DPAD_RIGHT
-key DPAD_CENTER 3.0
-key DPAD_DOWN; key DPAD_DOWN; key DPAD_LEFT 1.5
-key BACK 2.0
-key DPAD_DOWN; key DPAD_LEFT
-key DPAD_CENTER 3.0
-key DPAD_DOWN; key DPAD_DOWN 1.5
-key BACK 2.0
-key DPAD_UP; key DPAD_UP 2.0
+sleep 1.5
+key DPAD_DOWN 0.5; key DPAD_DOWN 0.7
+key DPAD_CENTER 1.8
+key DPAD_LEFT 0.45; key DPAD_LEFT 0.45; key DPAD_DOWN 0.45; key DPAD_LEFT 0.9
+key BACK 1.2
+key DPAD_LEFT 0.7
+key DPAD_CENTER 1.8
+key DPAD_DOWN 0.45; key DPAD_DOWN 0.45; key DPAD_DOWN 0.45; key DPAD_DOWN 0.9
+key BACK 1.2
+key DPAD_UP 0.5; key DPAD_LEFT 0.5; key DPAD_LEFT 1.5
 sleep 4
 adb shell pkill -INT screenrecord; wait $REC; sleep 2
 adb pull /sdcard/flow.mp4 "$OUT/flow.mp4"
