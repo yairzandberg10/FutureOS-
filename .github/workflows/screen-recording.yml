@@ -1,7 +1,8 @@
 name: Real screen recording (emulator 640x960)
 
 # הקלטת מסך אמיתית של FutureOS (מסך הבית ואפליקציות) עם האנימציות האמיתיות, לסרטוני השיווק.
-# משתמש ב-APK-ים מהגרסה "apks" (בלי בנייה). רץ רק ידנית (workflow_dispatch). התוצאה: artifact בשם screen-recording.
+# משתמש ב-APK-ים מהגרסה "apks" (בלי בנייה). רץ רק ידנית (workflow_dispatch). התוצאה: artifact בשם screen-recording,
+# וגם קבצים בגרסה (release) "recordings", כדי שאפשר יהיה להוריד אותם עם gh release download.
 
 on:
   workflow_dispatch: {}
@@ -14,6 +15,8 @@ jobs:
     name: Record FutureOS
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: write # יצירת הגרסה "recordings" והעלאת ההקלטה אליה בלבד
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -54,3 +57,14 @@ jobs:
           path: rec/
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Upload the recording to the release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls rec/* >/dev/null 2>&1 || exit 0
+          gh release view recordings >/dev/null 2>&1 || \
+            gh release create recordings --title "הקלטות מסך אמיתיות (640x960)" --notes "הקלטות מסך של FutureOS מאמולטור 640x960 בעברית, עם האנימציות. לסרטוני השיווק. לא לטלפונים." --prerelease
+          gh release upload recordings rec/* --clobber
