@@ -58,6 +58,11 @@ img{display:block;max-width:100%}
 #phone-slot{position:relative;height:min(70vh,640px);display:grid;place-items:center}
 .fan{position:relative;width:min(300px,32vw);aspect-ratio:480/620}
 .fan .scr{position:absolute;inset:0;will-change:transform}
+.fan{transition:opacity .6s}
+#phone-slot.has3d .fan{opacity:0;pointer-events:none}
+#phone3d{position:absolute;inset:-6% -14%;width:128%;height:112%;opacity:0;transition:opacity .8s;touch-action:pan-y;cursor:grab}
+#phone3d:active{cursor:grabbing}
+#phone-slot.has3d #phone3d{opacity:1}
 .hero .tag{position:absolute;bottom:22px;inset-inline:0;text-align:center;font-size:15px;color:var(--muted)}
 
 /* statement */
@@ -191,8 +196,9 @@ form .btn[disabled]{opacity:.6;cursor:wait}
           <p class="sub">טלפון מקשים עם FutureOS. <b>כל מה שצריך, כלום ממה שמושך.</b></p>
           <div class="ctas"><a class="btn red" href="#join">להצטרף לרשימת ההמתנה</a><a class="btn line" href="#tour">מה יש בו</a></div>
         </div>
-        <!-- מקום לרינדור הטלפון האמיתי (מודל Case V3). עד אז: שלושה מסכים אמיתיים של FutureOS שנפרשים בגלילה -->
-        <div id="phone-slot" aria-label="מסכים אמיתיים של FutureOS">
+        <!-- מודל תלת-ממדי של הטלפון (Case V3) עם מסך הבית האמיתי. נטען אחרי הדף; עד אז, או אם לא נטען, נשארים שלושה מסכים אמיתיים -->
+        <div id="phone-slot" aria-label="Future Phone. אפשר לגרור כדי לסובב">
+          <canvas id="phone3d" aria-hidden="true"></canvas>
           <div class="fan" id="fan">
             <div class="scr"><img src="assets/screens/music.webp" alt="מסך המוזיקה" width="480" height="620"></div>
             <div class="scr"><img src="assets/screens/recorder.webp" alt="מסך הרשמקול" width="480" height="620"></div>
@@ -284,6 +290,7 @@ form .btn[disabled]{opacity:.6;cursor:wait}
         <details><summary>אפשר להתקין וואטסאפ?</summary><p>לא. זה בכוונה. כל האפליקציות בטלפון נבנו למקשים, ואין חנות אפליקציות.</p></details>
         <details><summary>העוזר הקולי מקליט?</summary><p>הוא מקשיב רק אחרי לחיצה כפולה על OK. הדיבור הופך לטקסט בתוך הטלפון, ולא נשלח אלינו ולא לאף אחד אחר.</p></details>
         <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, הספרים, העוזר הקולי, המוזיקה, השעון והמצלמה. ניווט, הודעות בין משתמשי FutureOS והורדת שפות לתרגום צריכים אינטרנט, ובקו בלי גלישה הם לא יעבדו.</p></details>
+        <details><summary>זו הגרסה הסופית של FutureOS?</summary><p>עוד לא. הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. אחרי בדיקות עם הטלפונים הראשונים תגיע גרסה 1.</p></details>
         <details><summary>הטלפון לא קטן מדי?</summary><p>הוא קטן במכוון. למי שקורא או קוראת הרבה טקסט ארוך, כדאי לראות אותו קודם.</p></details>
       </div>
     </div>
@@ -309,7 +316,7 @@ form .btn[disabled]{opacity:.6;cursor:wait}
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
     </form>
   </section>
-  <footer class="foot gut"><span class="ltr">Future Phone · FutureOS</span><span>המסכים בדף הם צילומי מסך של FutureOS. <a href="privacy.html">פרטיות</a></span></footer>
+  <footer class="foot gut"><span class="ltr">Future Phone · FutureOS</span><span>המסכים בדף הם צילומי מסך של FutureOS בגרסת בטא. <a href="privacy.html">פרטיות</a></span></footer>
 </main>
 
 <script>
@@ -325,6 +332,13 @@ const st=$('#state'),words=[];
 {const out=[];[...st.childNodes].forEach(n=>{const red=n.nodeType===1;n.textContent.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w)){out.push(document.createTextNode(w));return}const s=document.createElement('span');s.textContent=w;if(red)s.className='red';out.push(s);words.push(s)})});st.textContent='';out.forEach(n=>st.appendChild(n))}
 
 const hero=$('#hero'),heroCopy=$('#heroCopy'),heroTag=$('#heroTag'),fan=[...$('#fan').children];
+
+// הטלפון בתלת-ממד: נטען רק אחרי שהדף מוכן, רק אם יש WebGL ולא במצב חיסכון בנתונים
+{const slot=$('#phone-slot'),cv=$('#phone3d');
+ const ok=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch(e){return false}})();
+ const save=navigator.connection&&navigator.connection.saveData;
+ const go=()=>import('./assets/3d/viewer.js').then(m=>m.mount(cv,{urls:['assets/3d/case-v3.glb','assets/3d/case-v3-plain.glb'],getProgress:()=>prog(hero),reduce,onReady:()=>slot.classList.add('has3d')})).catch(()=>{cv.remove()});
+ if(ok&&!save){const start=()=>('requestIdleCallback' in window?requestIdleCallback(go,{timeout:1500}):setTimeout(go,300));document.readyState==='complete'?start():addEventListener('load',start,{once:true})}else cv.remove()}
 const tour=$('#tour'),tis=$$('.ti'),ticks=$$('#rail i'),scrs=$$('#stage .scr');
 const notLis=$$('#notList li'),digits=$('#digits'),keys=$('#keys');
 const NUM='052-3334455';let idx=-1;
