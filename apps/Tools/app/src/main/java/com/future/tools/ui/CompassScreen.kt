@@ -46,7 +46,13 @@ private fun cardinalFor(degrees: Float): String {
 }
 
 /** [calibration] - כמה מכיול המגנטומטר הושלם (0-1). 1 = מכויל, או שהחיישן כבר מכויל בחומרה. */
-private data class CompassState(val azimuth: Float, val hasSensors: Boolean, val calibration: Float)
+private data class CompassState(
+    val azimuth: Float,
+    val hasSensors: Boolean,
+    val calibration: Float,
+    /** למה אין כיוון (חיישן שלא שולח נתונים), או null כשהכול עובד */
+    val problem: String? = null,
+)
 private data class AltitudeState(val meters: Float?, val hasSensor: Boolean)
 
 /** גובה משוער מעל פני הים לפי חיישן הלחץ הברומטרי, מוחלק בפילטר low-pass -
@@ -64,6 +70,20 @@ private fun rememberAltitudeState(): AltitudeState {
         val pressureSensor = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE)
         hasSensor = pressureSensor != null
         var smoothed: Float? = null
+
+        fun updateProblem() {
+            if (headingEvents > 0) { problem = null; return }
+            if (android.os.SystemClock.elapsedRealtime() - startedAt < 3_000L) return
+            problem = when {
+                accelEvents == 0 -> tr("חיישן התאוצה לא שולח נתונים")
+                magEvents == 0 -> tr("המגנטומטר לא שולח נתונים") + " (" + magnetometers.joinToString { it.name } + ")"
+                magSource == null -> tr("המגנטומטר מחזיר רק אפסים")
+                else -> tr("לא ניתן לחשב כיוון מהחיישנים")
+            }
+        }
+        // גם אם אף חיישן לא שולח כלום, אחרי 3 שניות מראים מה חסר
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        handler.postDelayed({ updateProblem() }, 3_200L)
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
@@ -97,6 +117,7 @@ private fun rememberCompassState(): CompassState {
     var azimuth by remember { mutableFloatStateOf(0f) }
     var hasSensors by remember { mutableStateOf(true) }
     var calibration by remember { mutableFloatStateOf(1f) }
+    var problem by remember { mutableStateOf<String?>(null) }
 
     val resumed by rememberIsResumed()
     DisposableEffect(resumed) {
@@ -106,13 +127,20 @@ private fun rememberCompassState(): CompassState {
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         // ב-F22 Pro יש רק מגנטומטר לא-מכויל (UNCALI_MAG), בלי bias מהדרייבר.
         // במקרה כזה מכיילים בעצמנו (HardIronCalibrator) ושומרים את הכיול.
-        val magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
-            ?: sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)
-        hasSensors = accelerometer != null && magnetometer != null
+        // נרשמים לכל המגנטומטרים שהמכשיר מציג (מכויל/לא מכויל, wake-up או לא),
+        // ומשתמשים בראשון ששולח נתונים אמיתיים. ה-default לבד החזיר שם חיישן ששתק.
+        val magnetometers = (sensorManager.getSensorList(Sensor.TYPE_MAGNETIC_FIELD) +
+            sensorManager.getSensorList(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)).distinct()
+        hasSensors = accelerometer != null && magnetometers.isNotEmpty()
         val calibrator = HardIronCalibrator()
-        val needsCalibration = magnetometer?.type == Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED
-        if (needsCalibration) calibrator.restore(prefs.getString(CALIBRATION_KEY, null))
+        calibrator.restore(prefs.getString(CALIBRATION_KEY, null))
+        var needsCalibration = magnetometers.none { it.type == Sensor.TYPE_MAGNETIC_FIELD }
         calibration = if (needsCalibration) calibrator.progress else 1f
+        var magSource: Sensor? = null
+        var accelEvents = 0
+        var magEvents = 0
+        var headingEvents = 0
+        val startedAt = android.os.SystemClock.elapsedRealtime()
         var savedCalibrated = calibrator.isCalibrated
 
         val gravity = FloatArray(3)
@@ -122,10 +150,36 @@ private fun rememberCompassState(): CompassState {
         var hasGeomagnetic = false
         var smoothed = Float.NaN
 
+        fun updateProblem() {
+            if (headingEvents > 0) { problem = null; return }
+            if (android.os.SystemClock.elapsedRealtime() - startedAt < 3_000L) return
+            problem = when {
+                accelEvents == 0 -> tr("חיישן התאוצה לא שולח נתונים")
+                magEvents == 0 -> tr("המגנטומטר לא שולח נתונים") + " (" + magnetometers.joinToString { it.name } + ")"
+                magSource == null -> tr("המגנטומטר מחזיר רק אפסים")
+                else -> tr("לא ניתן לחשב כיוון מהחיישנים")
+            }
+        }
+        // גם אם אף חיישן לא שולח כלום, אחרי 3 שניות מראים מה חסר
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        handler.postDelayed({ updateProblem() }, 3_200L)
+
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
+                if (event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD || event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED) {
+                    magEvents++
+                    if (magSource == null) {
+                        // חיישן שמחזיר רק אפסים לא נחשב "שולח נתונים"
+                        if (event.values.size < 3 || (event.values[0] == 0f && event.values[1] == 0f && event.values[2] == 0f)) return
+                        magSource = event.sensor
+                        needsCalibration = event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED
+                        calibration = if (needsCalibration) calibrator.progress else 1f
+                    }
+                    if (event.sensor != magSource) return
+                }
                 when (event.sensor.type) {
                     Sensor.TYPE_ACCELEROMETER -> {
+                        accelEvents++
                         // low-pass: רעד היד לא מזיז את המחט
                         for (i in 0..2) {
                             gravity[i] = if (hasGravity) gravity[i] + (event.values[i] - gravity[i]) * 0.2f else event.values[i]
@@ -153,18 +207,21 @@ private fun rememberCompassState(): CompassState {
                     val degrees = CompassMath.headingDegrees(rotation)
                     smoothed = if (smoothed.isNaN()) degrees else CompassMath.smoothAngle(smoothed, degrees, 0.15f)
                     azimuth = smoothed
+                    headingEvents++
                 }
+                updateProblem()
             }
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
         }
 
         if (hasSensors) {
             sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
-            sensorManager.registerListener(listener, magnetometer, SensorManager.SENSOR_DELAY_GAME)
+            magnetometers.forEach { sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
         }
 
         onDispose {
             sensorManager.unregisterListener(listener)
+            handler.removeCallbacksAndMessages(null)
             // שומרים גם את ההתקדמות של כיול שהושלם, כדי שבפעם הבאה הוא יהיה מדויק יותר
             if (needsCalibration && calibrator.isCalibrated) {
                 prefs.edit().putString(CALIBRATION_KEY, calibrator.save()).apply()
@@ -172,7 +229,7 @@ private fun rememberCompassState(): CompassState {
         }
     }
 
-    return CompassState(azimuth, hasSensors, calibration)
+    return CompassState(azimuth, hasSensors, calibration, problem)
 }
 
 private data class LocationFix(
@@ -300,7 +357,16 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                                 color = theme.subtleTextColor,
                                 fontSize = FutureTypography.caption
                             )
-                            if (compassState.calibration < 1f) {
+                            if (compassState.problem != null) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    compassState.problem,
+                                    color = theme.accentColor,
+                                    fontSize = FutureTypography.caption,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 24.dp)
+                                )
+                            } else if (compassState.calibration < 1f) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     tr("כיול {0}% · סובבו את הטלפון לאט בצורת 8, לכל הכיוונים", (compassState.calibration * 100).roundToInt()),
