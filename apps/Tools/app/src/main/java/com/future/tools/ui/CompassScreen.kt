@@ -71,20 +71,6 @@ private fun rememberAltitudeState(): AltitudeState {
         hasSensor = pressureSensor != null
         var smoothed: Float? = null
 
-        fun updateProblem() {
-            if (headingEvents > 0) { problem = null; return }
-            if (android.os.SystemClock.elapsedRealtime() - startedAt < 3_000L) return
-            problem = when {
-                accelEvents == 0 -> tr("חיישן התאוצה לא שולח נתונים")
-                magEvents == 0 -> tr("המגנטומטר לא שולח נתונים") + " (" + magnetometers.joinToString { it.name } + ")"
-                magSource == null -> tr("המגנטומטר מחזיר רק אפסים")
-                else -> tr("לא ניתן לחשב כיוון מהחיישנים")
-            }
-        }
-        // גם אם אף חיישן לא שולח כלום, אחרי 3 שניות מראים מה חסר
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        handler.postDelayed({ updateProblem() }, 3_200L)
-
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 val altitude = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, event.values[0])
