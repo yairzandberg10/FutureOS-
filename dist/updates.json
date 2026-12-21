@@ -210,11 +210,11 @@
     },
     {
       "pkg": "com.future.tools",
-      "version_code": 192,
+      "version_code": 196,
       "version_name": "beta",
-      "size": 68970531,
-      "sha256": "79545c61ea0affd0b0e9a9a0c747800384dfbab0eea638fba0e3753f8ab238dc",
-      "asset": "Tools-192.apk"
+      "size": 68970671,
+      "sha256": "863025ef53266d5887ec724379c5a50c12a397d89e3428c8cd8beaf8ad4ebbe5",
+      "asset": "Tools-196.apk"
     },
     {
       "pkg": "com.future.translate",
