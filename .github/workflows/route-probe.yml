@@ -1,0 +1,40 @@
+# בדיקה חד-פעמית של מסלול אריאל -> גני תקווה מול השרתים שהאפליקציה משתמשת בהם. יימחק אחרי הריצה.
+name: Route probe (temporary)
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/route-probe.yml]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe
+        shell: python3 {0}
+        run: |
+          import json, urllib.request, urllib.parse
+          UA = {"User-Agent": "FutureOS-route-probe/1.0"}
+          def get(url):
+              return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60))
+          pts = {}
+          for q in ["אריאל", "גני תקווה"]:
+              res = get("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
+                  {"q": q, "format": "jsonv2", "limit": 5, "accept-language": "he", "countrycodes": "il,ps"}))
+              print("GEOCODE", q)
+              for r in res:
+                  print("  ", r["lat"], r["lon"], r.get("category"), r.get("type"), r["display_name"][:90])
+              pts[q] = (float(res[0]["lat"]), float(res[0]["lon"]))
+          for t in ["2026-12-21T21:45:00+02:00", "2026-12-22T08:00:00+02:00", "2026-12-22T14:00:00+02:00"]:
+              url = "https://api.transitous.org/api/v5/plan?" + urllib.parse.urlencode({
+                  "fromPlace": "%f,%f" % pts["אריאל"], "toPlace": "%f,%f" % pts["גני תקווה"],
+                  "numItineraries": 8, "language": "he", "time": t})
+              d = get(url)
+              print("PLAN", t, "itineraries", len(d.get("itineraries", [])))
+              for it in d.get("itineraries", []):
+                  legs = []
+                  for l in it["legs"]:
+                      m = round(l.get("duration", 0) / 60)
+                      if l["mode"] == "WALK":
+                          legs.append("walk%d" % m)
+                      else:
+                          legs.append("%s %s[%s>%s %d]" % (l["mode"], l.get("routeShortName", ""), l["from"]["name"][:16], l["to"]["name"][:16], m))
+                  print("  ", it["startTime"][11:16], "->", it["endTime"][11:16], round(it["duration"] / 60), "min |", " , ".join(legs))
