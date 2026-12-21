@@ -23,18 +23,14 @@ jobs:
               for r in res:
                   print("  ", r["lat"], r["lon"], r.get("category"), r.get("type"), r["display_name"][:90])
               pts[q] = (float(res[0]["lat"]), float(res[0]["lon"]))
-          for t in ["2026-12-21T21:45:00+02:00", "2026-12-22T08:00:00+02:00", "2026-12-22T14:00:00+02:00"]:
-              url = "https://api.transitous.org/api/v5/plan?" + urllib.parse.urlencode({
-                  "fromPlace": "%f,%f" % pts["אריאל"], "toPlace": "%f,%f" % pts["גני תקווה"],
-                  "numItineraries": 8, "language": "he", "time": t})
-              d = get(url)
-              print("PLAN", t, "itineraries", len(d.get("itineraries", [])))
-              for it in d.get("itineraries", []):
-                  legs = []
-                  for l in it["legs"]:
-                      m = round(l.get("duration", 0) / 60)
-                      if l["mode"] == "WALK":
-                          legs.append("walk%d" % m)
-                      else:
-                          legs.append("%s %s[%s>%s %d]" % (l["mode"], l.get("routeShortName", ""), l["from"]["name"][:16], l["to"]["name"][:16], m))
-                  print("  ", it["startTime"][11:16], "->", it["endTime"][11:16], round(it["duration"] / 60), "min |", " , ".join(legs))
+          A = "%f,%f" % pts["אריאל"]; G = "%f,%f" % pts["גני תקווה"]
+          for t in ["2026-12-22T05:30:00+02:00", "2026-12-22T11:00:00+02:00", "2026-12-22T16:00:00+02:00"]:
+              d = get("https://api.transitous.org/api/v5/plan?" + urllib.parse.urlencode({
+                  "fromPlace": A, "toPlace": G, "time": t, "maxTransfers": 0, "searchWindow": 18000,
+                  "numItineraries": 10, "maxPreTransitTime": 1800, "maxPostTransitTime": 1800}))
+              print("DIRECT", t, len(d.get("itineraries", [])), [(it["startTime"][11:16], round(it["duration"]/60), [l.get("routeShortName") for l in it["legs"] if l["mode"] != "WALK"]) for it in d.get("itineraries", [])])
+          for name, at in [("GANEI", G), ("ARIEL", A)]:
+              d = get("https://api.transitous.org/api/v5/stoptimes?" + urllib.parse.urlencode({
+                  "center": at, "radius": 2500, "n": 400, "time": "2026-12-22T07:00:00+02:00"}))
+              lines = sorted({(s.get("routeShortName"), (s.get("headsign") or "")[:20]) for s in d.get("stopTimes", [])})
+              print("LINES", name, len(lines), lines)
