@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.future.sharednav.theme.FutureTheme
+import com.future.tools.logic.CompassMath
+import com.future.tools.logic.HardIronCalibrator
 import kotlin.math.roundToInt
 
 private fun cardinalFor(degrees: Float): String {
@@ -43,7 +45,8 @@ private fun cardinalFor(degrees: Float): String {
     return dirs[if (index < 0) index + 8 else index]
 }
 
-private data class CompassState(val azimuth: Float, val hasSensors: Boolean)
+/** [calibration] - כמה מכיול המגנטומטר הושלם (0-1). 1 = מכויל, או שהחיישן כבר מכויל בחומרה. */
+private data class CompassState(val azimuth: Float, val hasSensors: Boolean, val calibration: Float)
 private data class AltitudeState(val meters: Float?, val hasSensor: Boolean)
 
 /** גובה משוער מעל פני הים לפי חיישן הלחץ הברומטרי, מוחלק בפילטר low-pass -
@@ -81,47 +84,52 @@ private fun rememberAltitudeState(): AltitudeState {
     return AltitudeState(meters, hasSensor)
 }
 
-/** שדה כדור הארץ ≈ 25-65µT, כך שסיבוב מלא נותן טווח של כ-50µT ומעלה בציר אופקי. */
-private const val HARD_IRON_MIN_RANGE_UT = 40f
+private const val CALIBRATION_PREFS = "compass_calibration"
+private const val CALIBRATION_KEY = "hard_iron"
 
 /**
  * מחזיר את הכיוון הנוכחי (0-360, 0=צפון) על בסיס חיישני תאוצה ומגנטומטר, מוחלק
- * בפילטר low-pass, וכן האם החיישנים הנדרשים בכלל קיימים במכשיר.
+ * בפילטר low-pass, האם החיישנים קיימים במכשיר, והאם המגנטומטר מכויל.
  */
 @Composable
 private fun rememberCompassState(): CompassState {
     val context = LocalContext.current
     var azimuth by remember { mutableFloatStateOf(0f) }
     var hasSensors by remember { mutableStateOf(true) }
+    var calibration by remember { mutableFloatStateOf(1f) }
 
     val resumed by rememberIsResumed()
     DisposableEffect(resumed) {
         if (!resumed) return@DisposableEffect onDispose {}
         val sensorManager = context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
+        val prefs = context.getSharedPreferences(CALIBRATION_PREFS, android.content.Context.MODE_PRIVATE)
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        // F22 Pro חושף רק מגנטומטר לא-מכויל (UNCALI_MAG). במקרה כזה מחסרים את
-        // ה-bias שהחיישן מדווח, ומכיילים hard-iron בעצמנו: מרכז טווח ה-min/max
-        // שנצפה בכל ציר, ברגע שהטווח רחב מספיק (אחרי סיבוב המכשיר).
+        // ב-F22 Pro יש רק מגנטומטר לא-מכויל (UNCALI_MAG), בלי bias מהדרייבר.
+        // במקרה כזה מכיילים בעצמנו (HardIronCalibrator) ושומרים את הכיול.
         val magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
             ?: sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)
         hasSensors = accelerometer != null && magnetometer != null
+        val calibrator = HardIronCalibrator()
+        val needsCalibration = magnetometer?.type == Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED
+        if (needsCalibration) calibrator.restore(prefs.getString(CALIBRATION_KEY, null))
+        calibration = if (needsCalibration) calibrator.progress else 1f
+        var savedCalibrated = calibrator.isCalibrated
 
         val gravity = FloatArray(3)
         val geomagnetic = FloatArray(3)
-        val magMin = FloatArray(3) { Float.MAX_VALUE }
-        val magMax = FloatArray(3) { -Float.MAX_VALUE }
+        val raw = FloatArray(3)
         var hasGravity = false
         var hasGeomagnetic = false
-        var smoothed = 0f
-        val rotationMatrix = FloatArray(9)
-        val remappedMatrix = FloatArray(9)
-        val orientation = FloatArray(3)
+        var smoothed = Float.NaN
 
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
                 when (event.sensor.type) {
                     Sensor.TYPE_ACCELEROMETER -> {
-                        System.arraycopy(event.values, 0, gravity, 0, 3)
+                        // low-pass: רעד היד לא מזיז את המחט
+                        for (i in 0..2) {
+                            gravity[i] = if (hasGravity) gravity[i] + (event.values[i] - gravity[i]) * 0.2f else event.values[i]
+                        }
                         hasGravity = true
                     }
                     Sensor.TYPE_MAGNETIC_FIELD -> {
@@ -129,33 +137,22 @@ private fun rememberCompassState(): CompassState {
                         hasGeomagnetic = true
                     }
                     Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED -> {
-                        for (i in 0..2) {
-                            val v = event.values[i] - event.values[i + 3]
-                            if (v < magMin[i]) magMin[i] = v
-                            if (v > magMax[i]) magMax[i] = v
-                            geomagnetic[i] = if (magMax[i] - magMin[i] >= HARD_IRON_MIN_RANGE_UT) {
-                                v - (magMax[i] + magMin[i]) / 2f
-                            } else v
+                        for (i in 0..2) raw[i] = event.values[i] - event.values.getOrElse(i + 3) { 0f }
+                        calibrator.correct(raw, geomagnetic, android.os.SystemClock.elapsedRealtime())
+                        calibration = calibrator.progress
+                        if (calibrator.isCalibrated != savedCalibrated) {
+                            savedCalibrated = calibrator.isCalibrated
+                            prefs.edit().putString(CALIBRATION_KEY, if (savedCalibrated) calibrator.save() else null).apply()
                         }
                         hasGeomagnetic = true
                     }
                 }
                 if (hasGravity && hasGeomagnetic) {
-                    if (SensorManager.getRotationMatrix(rotationMatrix, null, gravity, geomagnetic)) {
-                        // המכשיר הזה מוחזק זקוף כמו שלט/פלאפון-כפתורים, לא שטוח על
-                        // השולחן כמו שה-API הגולמי מניח - בלי remapCoordinateSystem
-                        // כאן, getOrientation() מחזירה כיוון שגוי/קופצני כשהמכשיר
-                        // אנכי (בדיוק "המצפן לא עובד"/קופץ שדווח). AXIS_X/AXIS_Z הוא
-                        // הרימאפ הסטנדרטי למצפן שנאחז זקוף עם המסך פונה למשתמש.
-                        SensorManager.remapCoordinateSystem(rotationMatrix, SensorManager.AXIS_X, SensorManager.AXIS_Z, remappedMatrix)
-                        SensorManager.getOrientation(remappedMatrix, orientation)
-                        val degrees = (Math.toDegrees(orientation[0].toDouble()).toFloat() + 360f) % 360f
-                        var delta = degrees - smoothed
-                        if (delta > 180f) delta -= 360f
-                        if (delta < -180f) delta += 360f
-                        smoothed = (smoothed + delta * 0.15f + 360f) % 360f
-                        azimuth = smoothed
-                    }
+                    val rotation = CompassMath.rotationMatrix(gravity, geomagnetic) ?: return
+                    // כיוון לפי ראש הטלפון כשהוא שטוח ולפי הגב כשהוא זקוף (ראו CompassMath)
+                    val degrees = CompassMath.headingDegrees(rotation)
+                    smoothed = if (smoothed.isNaN()) degrees else CompassMath.smoothAngle(smoothed, degrees, 0.15f)
+                    azimuth = smoothed
                 }
             }
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
@@ -166,10 +163,16 @@ private fun rememberCompassState(): CompassState {
             sensorManager.registerListener(listener, magnetometer, SensorManager.SENSOR_DELAY_GAME)
         }
 
-        onDispose { sensorManager.unregisterListener(listener) }
+        onDispose {
+            sensorManager.unregisterListener(listener)
+            // שומרים גם את ההתקדמות של כיול שהושלם, כדי שבפעם הבאה הוא יהיה מדויק יותר
+            if (needsCalibration && calibrator.isCalibrated) {
+                prefs.edit().putString(CALIBRATION_KEY, calibrator.save()).apply()
+            }
+        }
     }
 
-    return CompassState(azimuth, hasSensors)
+    return CompassState(azimuth, hasSensors, calibration)
 }
 
 private data class LocationFix(
@@ -297,6 +300,16 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                                 color = theme.subtleTextColor,
                                 fontSize = FutureTypography.caption
                             )
+                            if (compassState.calibration < 1f) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    tr("כיול {0}% · סובבו את הטלפון לאט בצורת 8, לכל הכיוונים", (compassState.calibration * 100).roundToInt()),
+                                    color = theme.accentColor,
+                                    fontSize = FutureTypography.caption,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 24.dp)
+                                )
+                            }
                             Spacer(modifier = Modifier.height(14.dp))
                             if (fix != null) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

@@ -7,7 +7,7 @@
 - **שעון עצר** — מדידת זמן עם הקפות.
 - **טיימר** — ספירה לאחור עם התראת רטט.
 - **ממיר יחידות** — אורך, משקל, טמפרטורה.
-- **מצפן** — כיוון לפי חיישני תאוצה ומגנטומטר (`Sensor.TYPE_ACCELEROMETER` + `TYPE_MAGNETIC_FIELD`).
+- **מצפן** — כיוון לפי חיישני תאוצה ומגנטומטר (`TYPE_ACCELEROMETER` + `TYPE_MAGNETIC_FIELD`, או `TYPE_MAGNETIC_FIELD_UNCALIBRATED` עם כיול hard-iron בתוכנה, כמו ב-F22 Pro). עובד בכל זווית אחיזה, משטוח ועד זקוף. החישובים ב-`logic/CompassMath.kt` עם בדיקות ב-`CompassMathTest`.
 - **פלס** — איזון אופקי לפי חיישן תאוצה, עם בועה חזותית.
 
 כל כלי הוא מסך `@Composable` נפרד תחת `ui/`, מנותב דרך `ToolRoute` (sealed class) ורשום גם ב-`TOOL_ENTRIES`
