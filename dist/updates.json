@@ -146,11 +146,11 @@
     },
     {
       "pkg": "com.future.navigation",
-      "version_code": 193,
+      "version_code": 195,
       "version_name": "beta",
-      "size": 54618299,
-      "sha256": "28f3af16a3376db4ba7a7cabc43da623a7902b470fa49a82994975c720f4e320",
-      "asset": "Navigation-193.apk"
+      "size": 54618347,
+      "sha256": "b89caf44ce196eace3e4f1e8f81b28c88c6d074c6d9624d19c047542c15b9e85",
+      "asset": "Navigation-195.apk"
     },
     {
       "pkg": "com.future.notes",
