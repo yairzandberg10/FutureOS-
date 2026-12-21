@@ -303,7 +303,7 @@ private fun RouteAlternatives(routes: List<DrivingRoute>, selectedIndex: Int, on
                 Column(modifier = Modifier.fillMaxWidth().padding(FutureDimens.spacingSm)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = tr("%d דק׳").format((route.durationSeconds / 60).toInt()),
+                            text = com.future.navigation.data.common.DurationText.minutes((route.durationSeconds / 60).toInt()),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f)
@@ -343,7 +343,7 @@ private fun ItineraryCard(itinerary: TransitItinerary, onClick: () -> Unit, focu
         Column(modifier = Modifier.fillMaxWidth().padding(FutureDimens.spacingSm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = tr("%d דק׳").format((itinerary.totalDurationSeconds / 60)),
+                    text = com.future.navigation.data.common.DurationText.seconds(itinerary.totalDurationSeconds),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)

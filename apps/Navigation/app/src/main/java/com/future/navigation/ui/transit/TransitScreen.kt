@@ -139,9 +139,9 @@ fun TransitScreen(
             color = MaterialTheme.colorScheme.surface
         ) {
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat(stringResource(R.string.total_time), tr("%d דק׳").format(itinerary.totalDurationSeconds / 60))
+                Stat(stringResource(R.string.total_time), com.future.navigation.data.common.DurationText.seconds(itinerary.totalDurationSeconds))
                 Stat(stringResource(R.string.arrival_time), secondsToClock(itinerary.arrivalSeconds))
-                Stat(stringResource(R.string.walk_time), tr("%d דק׳").format(itinerary.legs.filter { it.type == LegType.WALK }.sumOf { it.walkDurationSeconds ?: 0 } / 60))
+                Stat(stringResource(R.string.walk_time), com.future.navigation.data.common.DurationText.seconds(itinerary.legs.filter { it.type == LegType.WALK }.sumOf { it.walkDurationSeconds ?: 0 }))
             }
         }
 

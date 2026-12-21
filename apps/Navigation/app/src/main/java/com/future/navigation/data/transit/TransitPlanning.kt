@@ -178,7 +178,7 @@ object TransitPlanning {
     fun shareText(itinerary: TransitItinerary): String = buildString {
         appendLine(
             "מסלול תחבורה ציבורית: יציאה ${clock(itinerary.departureSeconds)}, " +
-                "הגעה ${clock(itinerary.arrivalSeconds)} (${itinerary.totalDurationSeconds / 60} דק׳)"
+                "הגעה ${clock(itinerary.arrivalSeconds)} (${com.future.navigation.data.common.DurationText.seconds(itinerary.totalDurationSeconds)})"
         )
         itinerary.legs.forEachIndexed { index, leg ->
             when (leg.type) {
