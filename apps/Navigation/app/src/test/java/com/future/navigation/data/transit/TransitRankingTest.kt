@@ -71,4 +71,32 @@ class TransitRankingTest {
         val out = TransitRanking.rank(input, requestedSeconds = t(17, 20))
         assertEquals(listOf(3, 3), out.map { it.legs.size })
     }
+
+    @Test
+    fun `late night search shows next morning trips instead of six-bus night trips`() {
+        // MOTIS אמיתי, אריאל -> גני תקווה, חיפוש ב-21:45 (21.12.2026) ואז מ-06:00 למחרת
+        val night = listOf(
+            trip(t(22, 13), t(5, 48) + 24 * 3600, "461", "34", "422", "1", "41", "55"),
+            trip(t(23, 13), t(5, 51) + 24 * 3600, "461", "19", "480", "172", "41", "76"),
+        )
+        val rankedNight = TransitRanking.rank(night, requestedSeconds = t(21, 45))
+        assertEquals(true, TransitRanking.needsMorningOptions(rankedNight))
+
+        val morning = listOf(
+            trip(t(6, 0), t(7, 7), "286", "468", "256"),
+            trip(t(6, 25), t(7, 38), "586", "51", "75"),
+        )
+        val out = TransitRanking.rank(night + morning, requestedSeconds = t(21, 45))
+        assertEquals(listOf(t(6, 0), t(6, 25)), out.map { it.departureSeconds })
+        assertEquals(false, TransitRanking.needsMorningOptions(out))
+    }
+
+    @Test
+    fun `next morning is six o'clock today before dawn and tomorrow otherwise`() {
+        val zone = java.time.ZoneId.of("Asia/Jerusalem")
+        val evening = java.time.ZonedDateTime.of(2026, 12, 21, 21, 45, 0, 0, zone)
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 22, 6, 0, 0, 0, zone), TransitPlanning.nextMorning(evening))
+        val night = java.time.ZonedDateTime.of(2026, 12, 22, 3, 0, 0, 0, zone)
+        assertEquals(java.time.ZonedDateTime.of(2026, 12, 22, 6, 0, 0, 0, zone), TransitPlanning.nextMorning(night))
+    }
 }

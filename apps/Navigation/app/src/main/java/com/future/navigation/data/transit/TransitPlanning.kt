@@ -79,6 +79,15 @@ object TransitPlanning {
         )
     }
 
+    /** 06:00 הקרוב אחרי [requested] (באותו יום אם עוד לפני 06:00, אחרת מחר). */
+    fun nextMorning(requested: ZonedDateTime): ZonedDateTime {
+        val local = requested.withZoneSameInstant(ISRAEL_ZONE)
+        val sameDay = local.toLocalDate().atTime(MORNING_HOUR, 0).atZone(ISRAEL_ZONE)
+        return if (local.isBefore(sameDay)) sameDay else sameDay.plusDays(1)
+    }
+
+    private const val MORNING_HOUR = 6
+
     /** כותרת הבחירה לשורת הרמז במסך התוצאות. */
     fun whenLabel(choice: TripWhen): String {
         val base = when (choice.kind) {

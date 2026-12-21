@@ -55,6 +55,20 @@ object TransitRanking {
         return sorted.take(MAX_RESULTS).map { it.source }
     }
 
+    private const val LONG_TRIP_S = 2 * 3600
+    private const val MANY_RIDES = 4
+
+    /**
+     * המסלולים שנשארו נראים כמו "אחרי הקו האחרון": המהיר שבהם לוקח יותר משעתיים,
+     * או שכולם עם 4 אוטובוסים ומעלה. אז שווה לבדוק גם את מסלולי הבוקר.
+     */
+    fun needsMorningOptions(ranked: List<TransitItinerary>): Boolean {
+        if (ranked.isEmpty()) return false
+        val fastest = ranked.minOf { it.totalDurationSeconds.let { d -> if (d < 0) d + DAY else d } }
+        val fewestRides = ranked.minOf { r -> r.legs.count { it.type == LegType.RIDE } }
+        return fastest > LONG_TRIP_S || fewestRides >= MANY_RIDES
+    }
+
     private fun simplerAlmostAsFast(a: Item, b: Item): Boolean =
         a.rides < b.rides && kotlin.math.abs(a.dep - b.dep) <= SAME_DEPART_S && a.arr <= b.arr + TRANSFER_WORTH_S
 

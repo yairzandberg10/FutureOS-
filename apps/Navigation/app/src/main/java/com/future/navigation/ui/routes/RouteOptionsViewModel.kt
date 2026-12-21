@@ -232,8 +232,26 @@ class RouteOptionsViewModel(
                             ?.let { runCatching { java.time.ZonedDateTime.parse(it) }.getOrNull() }
                             ?.let { TransitPlanning.secondsOfDay(it) }
                             ?: TransitPlanning.secondsOfDay(java.time.ZonedDateTime.now(ISRAEL_ZONE))
-                        val ranked = online?.let {
+                        var ranked = online?.let {
                             com.future.navigation.data.transit.TransitRanking.rank(it, requestedSeconds, planTime.arriveBy)
+                        }
+                        // בלילה, אחרי הקווים האחרונים, MOTIS מחזיר מסלולי לילה עם 5-6 החלפות
+                        // (אריאל -> גני תקווה ב-21:45: 3.5-7.5 שעות). מוסיפים את מסלולי הבוקר,
+                        // והדירוג מסנן את מסלולי הלילה שארוכים בהרבה מהם.
+                        if (!planTime.arriveBy && online != null && ranked != null &&
+                            com.future.navigation.data.transit.TransitRanking.needsMorningOptions(ranked)) {
+                            val requested = planTime.iso?.let { runCatching { java.time.ZonedDateTime.parse(it) }.getOrNull() }
+                                ?: java.time.ZonedDateTime.now(ISRAEL_ZONE)
+                            val morning = transitServerPlanner.findJourneys(
+                                origin,
+                                destination.location,
+                                TransitPlanning.nextMorning(requested).format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+                                false,
+                                TransitPlanning.planParams(_transitPrefs.value),
+                            )
+                            if (!morning.isNullOrEmpty()) {
+                                ranked = com.future.navigation.data.transit.TransitRanking.rank(online + morning, requestedSeconds, false)
+                            }
                         }
                         val results = when {
                             !ranked.isNullOrEmpty() -> ranked
