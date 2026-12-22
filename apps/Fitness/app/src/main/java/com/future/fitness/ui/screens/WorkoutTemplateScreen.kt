@@ -90,6 +90,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import com.future.sharednav.focus.animateFocusColor
 
+/** באנדרואיד 12 מבקשים את שתי ההרשאות יחד: בקשה של המדויק לבד עלולה להידחות בלי חלון. */
+private val RUN_LOCATION_PERMISSIONS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+
 private enum class WorkoutPage { MAIN, DYNAMICS, POWER_CADENCE, ELEVATION, HR_ZONES, MUSIC }
 
 /**
@@ -121,13 +124,15 @@ fun WorkoutTemplateScreen(
     var hasLocationPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
     }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        // נדרש המיקום המדויק: מיקום משוער לא מספיק למדידת מרחק.
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
         hasLocationPermission = granted
         if (granted) tracker.start()
     }
     LaunchedEffect(Unit) {
         if (usesGps) {
-            if (hasLocationPermission) tracker.start() else permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (hasLocationPermission) tracker.start() else permissionLauncher.launch(RUN_LOCATION_PERMISSIONS)
         }
     }
     // בלי זה, יציאה במקש "חזור" (במקום סיום רשמי דרך onFinish) משאירה את
@@ -275,7 +280,7 @@ fun WorkoutTemplateScreen(
                     usesGps = usesGps,
                     tracker = tracker,
                     hasLocationPermission = hasLocationPermission,
-                    onRequestLocationPermission = { permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) },
+                    onRequestLocationPermission = { permissionLauncher.launch(RUN_LOCATION_PERMISSIONS) },
                     elapsedSec = elapsedSec,
                     weightKg = weightKg,
                     isHrConnected = isHrConnected,

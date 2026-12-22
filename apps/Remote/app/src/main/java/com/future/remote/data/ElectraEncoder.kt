@@ -31,14 +31,16 @@ object ElectraEncoder {
     enum class Mode(val code: Int) { AUTO(0b000), COOL(0b001), DRY(0b010), HEAT(0b100), FAN(0b110) }
     enum class FanSpeed(val code: Int) { AUTO(0b101), LOW(0b011), MED(0b010), HIGH(0b001) }
 
+    // תנודה אנכית: 000 פועלת, 111 כבויה. תנודה אופקית נשארת כבויה תמיד (אין לה כפתור).
+    private const val SWING_ON = 0b000
     private const val SWING_OFF = 0b111
 
-    fun encode(power: Boolean, mode: Mode, fan: FanSpeed, tempCelsius: Int): IntArray {
+    fun encode(power: Boolean, mode: Mode, fan: FanSpeed, tempCelsius: Int, swing: Boolean = false): IntArray {
         val temp = (tempCelsius.coerceIn(MIN_TEMP, MAX_TEMP) - TEMP_DELTA) and 0x1F
         val state = IntArray(STATE_LENGTH)
 
         state[0] = 0xC3
-        state[1] = (SWING_OFF and 0x7) or (temp shl 3)
+        state[1] = (if (swing) SWING_ON else SWING_OFF) or (temp shl 3)
         state[2] = (SWING_OFF and 0x7) shl 5
         state[4] = (fan.code and 0x7) shl 5
         state[6] = (mode.code and 0x7) shl 5

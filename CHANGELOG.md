@@ -4,14 +4,29 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Bug pass across the suite (2026-12-22)
+
+Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.
+
+- **Clock:** an alarm that is pushed aside by another alarm or a timer is now snoozed; before, it disappeared. World clock cities are saved by a language-independent key, so switching the language no longer empties the list or the widget.
+- **Phone:** when one of two calls ends, the remaining call gets its notification back. A call recording that fails to save is deleted and reported as failed instead of "saved".
+- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown.
+- **Fitness:** run tracking asks for precise and approximate location together. Android 12 may ignore a request for precise location alone.
+- **Remote:** the swing button now works for the Electra protocol; it was never sent. Midea and LG still ignore it.
+- **Files, Recorder:** renaming only the letter case of a name works. Recorder reports a recording that could not be saved.
+- **Calculator:** repeated squaring ends in an error instead of running out of memory (limit 10^9999).
+- **Tasks:** clearing an existing task and pressing BACK or Save asks whether to delete it; before, nothing happened.
+- **Notes:** the microphone is released when a voice note fails to start.
+- **Tools:** skipping a Pomodoro focus round no longer gives a long break. **Music:** the default equalizer preset name is translated.
+- **Control Center** (FutureUI, FutureSystemUI, SystemUI): media buttons follow a restarted player instead of its dead session.
+
 ### Bug fixes: crashes, calls, calendar, notes, home screen (2026-12-22)
 
 Found by reading the code. Built and tested in CI only, not yet checked on the phone.
 
 - **Calendar:** on a phone with no account there is no writable calendar, so no event could be saved. A local "FutureOS" calendar is now created on the first save.
 - **Flashlight / Recorder:** turning on the torch when the camera is busy, or recording with almost no free space, crashed the app (service stopped before `startForeground`).
-- **Phone:** when a waiting or held call ended while another call continued, the ongoing-call notification disappeared.
-- **Messages:** an incoming SMS that could not be stored (full disk) crashed the app without any notification; a failed delivery report was shown as delivered.
+- **Messages:** a failed delivery report was shown as delivered.
 - **Notes:** leaving a new note right after typing could save it twice.
 - **Home screen:** icons sit higher (top padding 30dp to 12dp), and on a short screen the row gap shrinks so the fourth row fits.
 - **Clock:** a pending snooze is kept across a reboot and rings after the phone starts again.

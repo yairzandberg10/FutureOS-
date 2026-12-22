@@ -28,6 +28,7 @@ import com.future.messages.mms.pdu_alt.SendReq
 import com.future.messages.receiver.MmsSentReceiver
 import com.future.messages.receiver.SmsDeliveredReceiver
 import com.future.messages.receiver.SmsSentReceiver
+import com.future.sharednav.i18n.tr
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -119,6 +120,7 @@ class SmsRepository(appContext: Context) {
                     byThread.add(threadId, address, null, cursor.getLong(dateCol), isRead, cursor.getLong(idCol))
                 }
             }
+            addLatestMms(byThread)
             // שלב 2: גוף ההודעה רק להודעה האחרונה של כל שיחה.
             byThread.fillBodies(loadBodies(byThread.lastMessageIds()))
         } catch (e: Exception) {
@@ -128,6 +130,47 @@ class SmsRepository(appContext: Context) {
 
         return byThread.conversations { resolveContact(it) }
     }
+
+    /**
+     * MMS נשמר בטבלה נפרדת: בלי זה שיחה שיש בה רק תמונה שנשלחה לא הופיעה ברשימה,
+     * ותמונה אחרונה בשיחה קיימת לא עדכנה את התצוגה המקדימה ואת הסדר. נקראים רק
+     * החלקים של ה-MMS האחרון בכל שיחה, וכישלון כאן לא מפיל את רשימת ה-SMS.
+     */
+    private fun addLatestMms(byThread: com.future.messages.logic.ConversationAggregator) {
+        try {
+            val seen = HashSet<Long>()
+            context.contentResolver.query(
+                Telephony.Mms.CONTENT_URI,
+                arrayOf(Telephony.Mms._ID, Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX),
+                // רק הודעות אמיתיות (נשלחה / התקבלה), לא התראות על MMS שלא הורד ואישורי מסירה
+                "${Telephony.Mms.MESSAGE_TYPE} IN (?, ?)",
+                arrayOf(PduHeaders.MESSAGE_TYPE_SEND_REQ.toString(), PduHeaders.MESSAGE_TYPE_RETRIEVE_CONF.toString()),
+                "${Telephony.Mms.DATE} DESC"
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val mmsId = cursor.getLong(0)
+                    val threadId = cursor.getLong(1)
+                    // התאריך ב-content://mms הוא בשניות
+                    val date = cursor.getLong(2) * 1000
+                    if (!seen.add(threadId) || !byThread.isNewer(threadId, date)) continue
+                    val address = if (byThread.needsAddress(threadId)) {
+                        mmsAddress(mmsId, incoming = cursor.getInt(3) == Telephony.Mms.MESSAGE_BOX_INBOX) ?: continue
+                    } else null
+                    byThread.addMms(threadId, address, readMmsParts(mmsId).first.ifBlank { tr("תמונה") }, date)
+                }
+            }
+        } catch (e: Exception) {
+            Log.e("SmsRepository", "Error loading MMS for the conversation list", e)
+        }
+    }
+
+    /** הצד השני של MMS: השולח בהודעה נכנסת, הנמען בהודעה יוצאת. */
+    private fun mmsAddress(mmsId: Long, incoming: Boolean): String? = context.contentResolver.query(
+        Uri.withAppendedPath(ContentUris.withAppendedId(Telephony.Mms.CONTENT_URI, mmsId), "addr"),
+        arrayOf(Telephony.Mms.Addr.ADDRESS),
+        "${Telephony.Mms.Addr.TYPE} = ?",
+        arrayOf((if (incoming) PduHeaders.FROM else PduHeaders.TO).toString()), null
+    )?.use { if (it.moveToFirst()) it.getString(0)?.takeIf(String::isNotBlank) else null }
 
     /** _id → BODY לרשימת הודעות SMS, בנתחים (מגבלת הפרמטרים של SQLite). */
     private fun loadBodies(ids: List<Long>): Map<Long, String?> {
@@ -520,7 +563,10 @@ class SmsRepository(appContext: Context) {
             // נרשם מיד כ-OUTBOX ("שולח...") - לא כ-SENT - כדי שהמשתמש יראה
             // משוב אמיתי; MmsSentReceiver מעדכן ל-SENT/FAILED לפי תוצאת השליחה
             // בפועל שמגיעה אסינכרונית מהמערכת.
-            val mmsId = insertPendingMms(threadId, address, text, imageBytes, imageMime) ?: return false
+            val mmsId = insertPendingMms(threadId, address, text, imageBytes, imageMime) ?: run {
+                file.delete()
+                return false
+            }
 
             val sentIntent = Intent(context, MmsSentReceiver::class.java).apply {
                 action = MmsSentReceiver.ACTION_MMS_SENT

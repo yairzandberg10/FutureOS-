@@ -234,7 +234,7 @@ object AudioFx {
         return Settings(
             enabled = p.getBoolean("$k.enabled", true),
             bandLevels = p.getString("$k.bands", "")!!.split(',').mapNotNull { it.toIntOrNull() },
-            presetName = p.getString("$k.preset", "רגיל")!!,
+            presetName = p.getString("$k.preset", null) ?: tr("רגיל"),
             bass = p.getInt("$k.bass", 0),
             virtualizer = p.getInt("$k.virtualizer", 0),
             loudness = p.getInt("$k.loudness", 0),

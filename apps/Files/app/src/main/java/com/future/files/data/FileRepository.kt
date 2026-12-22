@@ -163,7 +163,8 @@ class FileRepository {
         if (FileRules.isSameName(file.name, newName)) return true
         return try {
             val target = File(file.parentFile, newName)
-            if (target.exists()) false else file.renameTo(target)
+            // באחסון שלא מבחין בין אותיות גדולות לקטנות, "a.txt" -> "A.txt" הוא אותו קובץ ולא התנגשות.
+            if (target.exists() && !NioFiles.isSameFile(file.toPath(), target.toPath())) false else file.renameTo(target)
         } catch (e: Exception) {
             false
         }
