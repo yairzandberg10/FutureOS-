@@ -8,6 +8,8 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.
 
+- **Clock:** the full alarm screen opens while the phone is in use. Android showed only a pop-up notification, which the keys cannot reach (found on the phone).
+- **Clock:** the alarm time picker shows hours on the left and minutes on the right. In Hebrew 22:35 was shown as 35:22.
 - **Recent apps:** closing Clock or Tasks (or "close all") no longer cancels their alarms and reminders. Apps that restore work after a restart are closed with `am kill` instead of `am force-stop`; one that is still in the foreground stays open. "Clean memory" in Settings uses `am kill` too.
 - **Clock:** an alarm that is pushed aside by another alarm or a timer is now snoozed; before, it disappeared. World clock cities are saved by a language-independent key, so switching the language no longer empties the list or the widget.
 - **Phone:** when one of two calls ends, the remaining call gets its notification back. A call recording that fails to save is deleted and reported as failed instead of "saved".

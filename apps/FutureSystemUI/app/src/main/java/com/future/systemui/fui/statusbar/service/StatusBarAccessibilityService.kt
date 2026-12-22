@@ -372,7 +372,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     private fun exemptCallAppsFromBackgroundRestriction() {
         val packages = listOf("com.future.dialer", "com.future.messages", "com.future.clock", packageName)
         controlManager?.runRootCommandAsync(
-            packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" }
+            packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" } +
+                // אנדרואיד 12 חוסם פתיחת מסך מהרקע. ההיתר פותח את מסך השיחה הנכנסת ואת
+                // מסך הצלצול של השעון גם כשהמסך דלוק.
+                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow" +
+                "; cmd appops set com.future.clock SYSTEM_ALERT_WINDOW allow"
         )
     }
 

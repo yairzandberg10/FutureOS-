@@ -374,7 +374,9 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" } +
                 // אנדרואיד 12 חוסם פתיחת Activity מהרקע, גם מ-InCallService (במכשיר נמצאה דחייה
                 // של SYSTEM_ALERT_WINDOW לחייגן). עם ההיתר הזה מסך השיחה הנכנסת נפתח מכל מקום.
-                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow"
+                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow" +
+                // אותה חסימה הסתירה את מסך הצלצול של השעון כשהמסך דלוק.
+                "; cmd appops set com.future.clock SYSTEM_ALERT_WINDOW allow"
         )
     }
 
