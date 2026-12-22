@@ -8,9 +8,12 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.
 
+- **Recent apps:** closing Clock or Tasks (or "close all") no longer cancels their alarms and reminders. Apps that restore work after a restart are closed with `am kill` instead of `am force-stop`; one that is still in the foreground stays open. "Clean memory" in Settings uses `am kill` too.
 - **Clock:** an alarm that is pushed aside by another alarm or a timer is now snoozed; before, it disappeared. World clock cities are saved by a language-independent key, so switching the language no longer empties the list or the widget.
 - **Phone:** when one of two calls ends, the remaining call gets its notification back. A call recording that fails to save is deleted and reported as failed instead of "saved".
-- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown.
+- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown. An RCS timeout no longer turns RCS off for that contact for a day.
+- **Keyboard:** delete and BACK remove the selected text; after "select all" they did nothing or left the screen.
+- **Assistant:** a full battery is no longer reported as "not charging".
 - **Fitness:** run tracking asks for precise and approximate location together. Android 12 may ignore a request for precise location alone.
 - **Remote:** the swing button now works for the Electra protocol; it was never sent. Midea and LG still ignore it.
 - **Files, Recorder:** renaming only the letter case of a name works. Recorder reports a recording that could not be saved.

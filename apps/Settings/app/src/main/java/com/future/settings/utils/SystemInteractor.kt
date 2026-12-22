@@ -676,12 +676,13 @@ class SystemInteractor(private val context: Context) {
         "com.future.dialer", "com.future.messages"
     )
 
-    /** מנקה RAM ע"י עצירה בכפייה של אפליקציות FutureOS לא-קריטיות - מחזיר כמה
+    /** מנקה RAM ע"י סגירת התהליכים ברקע של אפליקציות FutureOS לא-קריטיות (am kill: לא
+     *  מבטל תזמונים ולא סוגר אפליקציה פעילה, בניגוד ל-force-stop) - מחזיר כמה
      *  אפליקציות טופלו (אם היו פועלות ברקע, זה עוצר אותן; אם לא, הפקודה חסרת השפעה). */
     fun cleanBackgroundApps(): Int {
         val targets = FUTURE_OS_PACKAGES.filter { it !in ramCleanupProtectedPackages && isAppInstalled(it) }
         if (targets.isEmpty()) return 0
-        runRootCommands(targets.filter(RootShell::isSafeToken).map { "am force-stop ${RootShell.quote(it)}" })
+        runRootCommands(targets.filter(RootShell::isSafeToken).map { "am kill ${RootShell.quote(it)}" })
         return targets.size
     }
 

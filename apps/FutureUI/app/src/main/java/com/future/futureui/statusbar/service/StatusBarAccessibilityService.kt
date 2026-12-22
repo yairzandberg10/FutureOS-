@@ -886,9 +886,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 hideRecentApps()
                             },
                             onClose = { app ->
-                                if (com.future.sharednav.root.RootShell.isSafeToken(app.packageName)) {
-                                    controlManager?.runRootCommandAsync("am force-stop ${com.future.sharednav.root.RootShell.quote(app.packageName)}")
-                                }
+                                com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, app.packageName)
+                                    ?.let { controlManager?.runRootCommandAsync(it) }
                                 recentAppsManager.remove(app.packageName)
                                 recentSnapshots.remove(app.packageName)
                                 recentAppsList.remove(app)
@@ -897,8 +896,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 val all = recentAppsList.toList()
                                 if (all.isNotEmpty()) {
                                     controlManager?.runRootCommandAsync(
-                                        all.map { it.packageName }.filter(com.future.sharednav.root.RootShell::isSafeToken)
-                                            .joinToString("; ") { "am force-stop ${com.future.sharednav.root.RootShell.quote(it)}" }
+                                        all.mapNotNull { com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, it.packageName) }
+                                            .joinToString("; ")
                                     )
                                 }
                                 recentAppsManager.clear()

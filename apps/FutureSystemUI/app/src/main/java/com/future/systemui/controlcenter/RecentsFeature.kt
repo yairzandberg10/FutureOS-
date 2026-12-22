@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
+import com.future.sharednav.root.AppCloser
 import com.future.sharednav.root.RootShell
 import com.future.systemui.CommandQueue
 import com.future.systemui.Feature
@@ -198,9 +199,11 @@ class RecentsFeature : Feature, CommandQueue.Callbacks {
 
     private fun stopApp(m: RecentAppsManager, pkg: String) {
         try {
-            if (!m.forceStop(pkg) && RootShell.isSafeToken(pkg)) {
-                Thread { RootShell.run("am force-stop ${RootShell.quote(pkg)}") }.start()
-            }
+            // force-stop היה מבטל את השעונים המעוררים והתזכורות של האפליקציה (ר' AppCloser).
+            val c = ctx ?: return
+            if (!AppCloser.hasScheduledWork(c, pkg) && m.forceStop(pkg)) return
+            val command = AppCloser.command(c, pkg) ?: return
+            Thread { RootShell.run(command) }.start()
         } catch (t: Throwable) {
             Log.w(TAG, "stopping $pkg failed", t)
         }
