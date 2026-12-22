@@ -18,11 +18,11 @@
     },
     {
       "pkg": "com.future.calendar",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3286614,
-      "sha256": "145f4b7f662e434911aa067763be57b0f9e0ffbf2e971aa9cf42d86cb2324f7e",
-      "asset": "Calendar-201.apk"
+      "sha256": "bb11ec18364d0dc3b6f089376a7067697d91c88def74981282652dda0d7d7256",
+      "asset": "Calendar-202.apk"
     },
     {
       "pkg": "com.future.camera",
@@ -34,27 +34,27 @@
     },
     {
       "pkg": "com.future.clock",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3355530,
-      "sha256": "58687c9c3c89ad206f4ea28bb15c0738438c295abe4b74ce1775abe671fdef7b",
-      "asset": "Clock-201.apk"
+      "sha256": "55666ffaa25304b0e175f9d44fb16346b660ae36b98a0852d60121f17d2bd48f",
+      "asset": "Clock-202.apk"
     },
     {
       "pkg": "com.future.contact",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3329850,
-      "sha256": "85142c36e1a01902c234b0855bdf1757afbae786e2e53fdb224c1b910ba46421",
-      "asset": "Contact-201.apk"
+      "sha256": "47cc89287ec6888256523e9f56c71f1dad16df78769bdbc27a4926da4d8b68cc",
+      "asset": "Contact-202.apk"
     },
     {
       "pkg": "com.future.dialer",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 4514623,
-      "sha256": "9eafdb02ddb4432b9f7bcec45c3ef64509b7cff1cc6c379e59001b5e00e34967",
-      "asset": "Dialer-201.apk"
+      "sha256": "91adc9fb480386b0d8e05bb7b93ad9dda6d141b0f3b97bafa7334aa47f126ecc",
+      "asset": "Dialer-202.apk"
     },
     {
       "pkg": "com.future.files",
@@ -74,19 +74,19 @@
     },
     {
       "pkg": "com.future.flashlight",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 2602646,
-      "sha256": "6f763979c6131455b5253e3abf5bfd0d565bd2f1fe0d173fbd531d28836053f7",
-      "asset": "Flashlight-201.apk"
+      "sha256": "486d2ffefe2455d384dcd68333d53bdb11dd8af28e6dc5a91bfbdc619ff80ae2",
+      "asset": "Flashlight-202.apk"
     },
     {
       "pkg": "com.future.futurelauncher",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3539618,
-      "sha256": "403b066bcfb2d97672215d790348ae66003e2c4d0f80881f5708bdf10c177010",
-      "asset": "FutureLauncher-201.apk"
+      "sha256": "77f7f434d5ff811b0f31e9f4f6b88f402f353a5a9accc6a34d60d9747a98de41",
+      "asset": "FutureLauncher-202.apk"
     },
     {
       "pkg": "com.future.systemui",
@@ -130,11 +130,11 @@
     },
     {
       "pkg": "com.future.messages",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 6483727,
-      "sha256": "311c66411acb76f47b511c8c622476e47325c7bca2b1b14ae6425b932ae72d21",
-      "asset": "Messages-201.apk"
+      "sha256": "0db8445949cc3a271aa48771971404e03ae8b9cba11056e0e1a10dbd67d19abf",
+      "asset": "Messages-202.apk"
     },
     {
       "pkg": "com.future.music",
@@ -154,19 +154,19 @@
     },
     {
       "pkg": "com.future.notes",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3483729,
-      "sha256": "e3d1574e2f54e4b238149c838847a6f493bd5679c7ee59981b80f7198ce98be3",
-      "asset": "Notes-201.apk"
+      "sha256": "ed7330c8d4ec7e2404594f86d180994d6b723259c3d84666246785c3e820178a",
+      "asset": "Notes-202.apk"
     },
     {
       "pkg": "com.future.recorder",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 3076419,
-      "sha256": "272762110d6f60ca0175a4dcb607f0c174e7caa839843557694439f3c1d7ae15",
-      "asset": "Recorder-201.apk"
+      "sha256": "1871603eb1e99d985174e6d1f91da8f8f8c8c2f7800a5a2e80f79ee93c070256",
+      "asset": "Recorder-202.apk"
     },
     {
       "pkg": "com.future.remote",
@@ -178,11 +178,11 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 201,
+      "version_code": 202,
       "version_name": "beta",
       "size": 4034105,
-      "sha256": "af1b0f893e196e8a59b6f37d8bb87db158d11d5932145dea25af89519b1b4c79",
-      "asset": "Settings-201.apk"
+      "sha256": "bec9e32b36aa8b5d7e2dca83ed0a61b39e50f36844a1f4ffd44ba349413eb28e",
+      "asset": "Settings-202.apk"
     },
     {
       "pkg": "com.future.sfarim",
