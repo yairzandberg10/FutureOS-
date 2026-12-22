@@ -55,6 +55,7 @@ Found by reading the code. Built and tested in CI only, not yet checked on the p
 - **Clock:** a pending snooze is kept across a reboot and rings after the phone starts again.
 - **Messages:** a reply typed in a notification that could not be sent is no longer dismissed silently; the notification shows it as not sent.
 - **Contacts:** opening the app or switching tabs could leave no row focused, so digits and left/right did nothing until an arrow was pressed.
+- **Settings:** a BACK press whose key-down arrived before anything was focused is no longer swallowed.
 
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 

@@ -36,7 +36,7 @@ object Keypad {
 
     fun waitFor(rule: ComposeTestRule, text: String) {
         runCatching { rule.waitUntil(TIMEOUT_MS) { exists(rule, text) } }
-            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. Log: ${System.getProperty("backdbg")}. ${windows()}", it) }
+            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. ${windows()}", it) }
     }
 
     private fun windows(): String =

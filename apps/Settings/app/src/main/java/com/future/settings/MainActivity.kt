@@ -34,17 +34,6 @@ class MainActivity : ComponentActivity() {
     // המכשיר האמיתי הוא מקלדת T9 בלבד בלי מסך מגע - מבטלים קלט מגע לגמרי כדי
     // שההתנהגות תישאר תואמת לחומרה האמיתית. לא פוגע בניווט/הפעלה במקשים -
     // dispatchKeyEvent הוא נתיב נפרד לגמרי מ-dispatchTouchEvent.
-    private fun backdbg(line: String) {
-        System.setProperty("backdbg", System.getProperty("backdbg", "") + line + "; ")
-    }
-
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
-            backdbg("activity action=${event.action} focus=${currentFocus?.javaClass?.simpleName} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
-        }
-        return super.dispatchKeyEvent(event)
-    }
-
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,16 +86,16 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .onKeyEvent { event ->
                             if (event.key != Key.Back) return@onKeyEvent false
-                            backdbg("compose ${event.type} seen=${backDownSeen.get()} canceled=${event.nativeKeyEvent.isCanceled} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
                             when (event.type) {
                                 KeyEventType.KeyDown -> {
                                     if (event.nativeKeyEvent.repeatCount == 0) backDownSeen.set(true)
                                     true
                                 }
                                 KeyEventType.KeyUp -> {
-                                    if (backDownSeen.getAndSet(false) && !event.nativeKeyEvent.isCanceled) {
-                                        onBackPressedDispatcher.onBackPressed()
-                                    }
+                                    // KeyDown שלא עבר כאן (לא היה עדיין פוקוס) טופל ב-Activity, ולכן גם
+                                    // ה-KeyUp שלו עובר הלאה - בליעה שלו הייתה מאבדת את ה-BACK.
+                                    if (!backDownSeen.getAndSet(false)) return@onKeyEvent false
+                                    if (!event.nativeKeyEvent.isCanceled) onBackPressedDispatcher.onBackPressed()
                                     true
                                 }
                                 else -> false
