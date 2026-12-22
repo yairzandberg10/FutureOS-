@@ -36,7 +36,13 @@ object Keypad {
 
     fun waitFor(rule: ComposeTestRule, text: String) {
         runCatching { rule.waitUntil(TIMEOUT_MS) { exists(rule, text) } }
-            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. ${windows()}", it) }
+            .onFailure {
+                val first = "Screen: ${screen(rule)}. Log: ${System.getProperty("backdbg")}."
+                press(rule, android.view.KeyEvent.KEYCODE_BACK)
+                Thread.sleep(3000)
+                rule.waitForIdle()
+                throw AssertionError("\"$text\" not on screen. $first ${windows()}. AFTER SECOND BACK: ${screen(rule)}. Log: ${System.getProperty("backdbg")}", it)
+            }
     }
 
     private fun windows(): String =

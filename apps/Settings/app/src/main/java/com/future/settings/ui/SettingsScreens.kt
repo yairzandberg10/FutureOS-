@@ -217,6 +217,11 @@ fun SettingsApp(
     openFeedbackHistory: Boolean = false,
 ) {
     val navController = rememberNavController()
+    androidx.compose.runtime.DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ -> com.future.settings.backdbg("dest=${destination.route}") }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
     val theme by viewModel.themeConfig
 
     // מעברים ברירת מחדל של Navigation Compose לוקחים כ-300ms; במסך שמנווטים בו
