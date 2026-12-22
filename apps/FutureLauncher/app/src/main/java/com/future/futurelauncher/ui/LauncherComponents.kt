@@ -165,7 +165,7 @@ fun FixedLauncherGrid(
         modifier = modifier
     ) { measurables, constraints ->
         val spacingX = horizontalArrangement.spacing.roundToPx()
-        val spacingY = verticalArrangement.spacing.roundToPx()
+        val requestedSpacingY = verticalArrangement.spacing.roundToPx()
         
         val paddingTop = contentPadding.calculateTopPadding().roundToPx()
         val paddingStart = contentPadding.calculateStartPadding(layoutDirection).roundToPx()
@@ -175,8 +175,14 @@ fun FixedLauncherGrid(
 
         // Dynamic cell height based on the items' natural size in the original layout
         // (+2dp מהמקור בשביל האייקונים שהוגדלו ב-4dp)
-        val isEditMode = spacingY < 10.dp.roundToPx() // Heuristic to detect edit mode parameters
+        val isEditMode = requestedSpacingY < 10.dp.roundToPx() // Heuristic to detect edit mode parameters
         val cellHeight = (if (isEditMode) 72.dp else 80.dp).roundToPx()
+        // מסך נמוך (320dpi): ארבע שורות ברווח המלא לא נכנסות, והשורה התחתונה נדחקה
+        // מתחת לאזור. מקטינים את הרווח בין השורות כדי שהכל ייכנס.
+        val spaceForGaps = constraints.maxHeight - paddingTop - contentPadding.calculateBottomPadding().roundToPx() - cellHeight * rows
+        val spacingY = if (constraints.hasBoundedHeight && rows > 1) {
+            minOf(requestedSpacingY, maxOf(0, spaceForGaps / (rows - 1)))
+        } else requestedSpacingY
 
         var measurableIndex = 0
         val placeables = items.mapIndexedNotNull { index, item ->

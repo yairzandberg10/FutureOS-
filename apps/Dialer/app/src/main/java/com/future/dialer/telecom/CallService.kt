@@ -67,6 +67,8 @@ class CallService : InCallService() {
             _activeCall.value = remaining
             _callState.value = remaining.details.state
             if (remaining.details.state == Call.STATE_HOLDING) remaining.unhold()
+            // שיחה ממתינה שנדחתה/נותקה ביטלה את ההתראה של השיחה שנשארה - מציגים אותה שוב
+            onCallStateKnown(remaining.details.state)
             return
         }
         if (_activeCall.value == call) {
@@ -74,6 +76,12 @@ class CallService : InCallService() {
             _callState.value = null
             lastCallEndedAt = System.currentTimeMillis()
             stopRecording()
+        }
+        val active = _activeCall.value
+        if (active != null) {
+            // נותקה שיחה אחרת (בהמתנה), והשיחה הפעילה נמשכת
+            onCallStateKnown(active.details.state)
+            return
         }
         notifyCallNoLongerRinging()
         cancelOngoingNotification()

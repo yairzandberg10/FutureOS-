@@ -70,7 +70,9 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 // לא נבדק במכשיר (אסור לשלוח SMS בבדיקה).
                 val blocked = runCatching { android.provider.BlockedNumberContract.isBlocked(context, address) }.getOrDefault(false)
                 if (blocked) return@Thread
-                context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)
+                // אחסון מלא זורק כאן: בלי התפיסה האפליקציה קרסה וההודעה אבדה בלי התראה
+                runCatching { context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values) }
+                    .onFailure { android.util.Log.e("SmsDeliverReceiver", "could not store incoming SMS", it) }
                 notifyIncoming(context, address, body)
                 // מונה ההודעות שלא נקראו בווידג'ט מתעדכן מיד
                 com.future.sharednav.widget.FutureContentWidget.refresh(context, com.future.messages.MessagesWidgetProvider::class.java)

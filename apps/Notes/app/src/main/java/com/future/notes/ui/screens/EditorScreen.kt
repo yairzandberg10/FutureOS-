@@ -64,6 +64,10 @@ import com.future.sharednav.theme.FutureTypography
 import com.future.sharednav.theme.subtleTextColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * עורך פתק. נשמר אוטומטית תוך כדי הקלדה (אין כפתור שמירה) וגם ביציאה.
@@ -107,13 +111,21 @@ fun EditorScreen(
     fun current() = Note(id, title, content, 0, isPinned, isChecklist, audioPath)
     fun isEmpty() = NoteLogic.isEmpty(title, content, audioPath)
 
+    // השמירה האוטומטית, היציאה ו-ON_STOP יכולות לרוץ יחד - בלי מנעול פתק חדש נשמר פעמיים
+    val saveMutex = remember { Mutex() }
+
     suspend fun saveNow() {
         if (!loaded) return
-        val note = current()
-        if (note == savedSnapshot) return
-        if (id == 0 && isEmpty()) return
-        id = persist(note)
-        savedSnapshot = note.copy(id = id)
+        // NonCancellable: ביטול באמצע ההוספה היה משאיר את id=0 אף שהשורה כבר נכתבה
+        withContext(NonCancellable) {
+            saveMutex.withLock {
+                val note = current()
+                if (note == savedSnapshot) return@withLock
+                if (id == 0 && isEmpty()) return@withLock
+                id = persist(note)
+                savedSnapshot = note.copy(id = id)
+            }
+        }
     }
 
     // שמירה אוטומטית - חצי שנייה אחרי שמפסיקים להקליד.

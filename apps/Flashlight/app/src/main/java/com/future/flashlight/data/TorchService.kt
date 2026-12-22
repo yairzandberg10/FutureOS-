@@ -43,13 +43,13 @@ class TorchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        // קודם ההדלקה: אם היא נכשלת לא מציגים התראה "הפנס דלוק", ומודיעים למשתמש
+        // מי שהופעל ב-startForegroundService חייב להגיע ל-startForeground גם כשההדלקה
+        // נכשלת, אחרת אנדרואיד מפיל את האפליקציה. ההתראה מוסרת מיד ב-onDestroy.
+        startForeground(NOTIFICATION_ID, notification())
         if (!controller.setTorch(true)) {
             android.widget.Toast.makeText(this, getString(R.string.torch_failed), android.widget.Toast.LENGTH_SHORT).show()
             stopSelf()
-            return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, notification())
         return START_NOT_STICKY
     }
 

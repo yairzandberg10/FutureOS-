@@ -102,10 +102,6 @@ class RecorderService : Service() {
         val orphans = Recordings.dir(this).listFiles { f -> f.name.endsWith(PART_SUFFIX) }.orEmpty()
         orphans.forEach { it.delete() }
         lowSpaceWarned = false
-        if (Recordings.dir(this).usableSpace < MIN_FREE_BYTES) {
-            failStart("אין מקום פנוי להקלטה")
-            return
-        }
         // ההקלטה נכתבת לקובץ .part (לא נראה ברשימה) ונשמרת בשמה הסופי רק אחרי עצירה.
         val file = try {
             val partFile = File(Recordings.newFile(this).path + PART_SUFFIX)
@@ -115,6 +111,11 @@ class RecorderService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "foreground start failed", e)
             failStart("לא ניתן להתחיל הקלטה - בדוק הרשאת מיקרופון")
+            return
+        }
+        // רק אחרי startForeground: עצירת שירות שהופעל ב-startForegroundService לפניו מפילה את האפליקציה
+        if (Recordings.dir(this).usableSpace < MIN_FREE_BYTES) {
+            failStart("אין מקום פנוי להקלטה")
             return
         }
         try {

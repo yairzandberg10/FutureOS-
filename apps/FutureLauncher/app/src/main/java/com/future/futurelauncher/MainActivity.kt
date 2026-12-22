@@ -993,10 +993,11 @@ fun LauncherScreen(viewModel: LauncherViewModel, onSelectWidget: () -> Unit) {
                         FixedLauncherGrid(
                             items = pageItems,
                             contentPadding = PaddingValues(
-                                top = if (viewModel.isEditMode) 7.dp else 30.dp,
+                                // 12dp ולא 30dp: עם 30dp האייקונים ישבו נמוך מדי מתחת לשורת המצב
+                                top = if (viewModel.isEditMode) 7.dp else 12.dp,
                                 start = if (viewModel.isEditMode) 4.dp else 16.dp,
                                 end = if (viewModel.isEditMode) 4.dp else 16.dp,
-                                bottom = if (viewModel.isEditMode) 4.dp else 30.dp
+                                bottom = if (viewModel.isEditMode) 4.dp else 8.dp
                             ),
                             horizontalArrangement = Arrangement.spacedBy((if (viewModel.isEditMode) 2.dp else 8.dp)),
                             verticalArrangement = Arrangement.spacedBy(if (viewModel.isEditMode) 7.dp else 20.dp),

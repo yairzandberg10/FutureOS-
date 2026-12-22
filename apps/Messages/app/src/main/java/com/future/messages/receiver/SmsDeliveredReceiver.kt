@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.telephony.SmsMessage
 import com.future.messages.data.SmsRepository
 import java.util.concurrent.ConcurrentHashMap
 
@@ -28,7 +29,13 @@ class SmsDeliveredReceiver : BroadcastReceiver() {
         val messageId = intent.getLongExtra(EXTRA_MESSAGE_ID, -1L)
         if (messageId == -1L) return
         val partCount = intent.getIntExtra(EXTRA_PART_COUNT, 1)
-        val delivered = resultCode == Activity.RESULT_OK
+        // resultCode הוא OK גם כשהדיווח אומר שהמסירה נכשלה - הסטטוס האמיתי ב-PDU
+        val status = intent.getByteArrayExtra("pdu")?.let { pdu ->
+            runCatching { SmsMessage.createFromPdu(pdu, intent.getStringExtra("format"))?.status }.getOrNull()
+        }
+        // 0x20-0x3F: המרכזייה עדיין מנסה, יגיע דיווח נוסף
+        if (status != null && status in 0x20..0x3F) return
+        val delivered = resultCode == Activity.RESULT_OK && (status == null || status < 0x40)
         if (!delivered) anyPartFailed[messageId] = true
         val stillWaiting = remainingParts.compute(messageId) { _, previous -> (previous ?: partCount) - 1 } ?: 0
         // חלק נמסר ועוד חלקים ממתינים: עדיין אין מה לעדכן

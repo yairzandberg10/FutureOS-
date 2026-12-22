@@ -4,6 +4,17 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Bug fixes: crashes, calls, calendar, notes, home screen (2026-12-22)
+
+Found by reading the code. Built and tested in CI only, not yet checked on the phone.
+
+- **Calendar:** on a phone with no account there is no writable calendar, so no event could be saved. A local "FutureOS" calendar is now created on the first save.
+- **Flashlight / Recorder:** turning on the torch when the camera is busy, or recording with almost no free space, crashed the app (service stopped before `startForeground`).
+- **Phone:** when a waiting or held call ended while another call continued, the ongoing-call notification disappeared.
+- **Messages:** an incoming SMS that could not be stored (full disk) crashed the app without any notification; a failed delivery report was shown as delivered.
+- **Notes:** leaving a new note right after typing could save it twice.
+- **Home screen:** icons sit higher (top padding 30dp to 12dp), and on a short screen the row gap shrinks so the fourth row fits.
+
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 
 From a device report. Built in CI only, not yet checked on the phone.

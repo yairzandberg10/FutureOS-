@@ -129,6 +129,32 @@ class CalendarRepository(private val context: Context) {
         val calendars = getCalendars()
         return calendars.firstOrNull { it.isWritable && it.isVisible }?.id
             ?: calendars.firstOrNull { it.isWritable }?.id
+            // טלפון סגור בלי חשבון: אנדרואיד לא יוצר יומן מקומי לבד, ואז אי אפשר היה לשמור אף אירוע
+            ?: createLocalCalendar()
+    }
+
+    /** יוצר יומן מקומי "FutureOS" (אותו יומן שהשחזור מגיבוי ב-Settings יוצר). */
+    private fun createLocalCalendar(): Long? = try {
+        val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
+            .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+            .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "FutureOS")
+            .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+            .build()
+        val values = ContentValues().apply {
+            put(CalendarContract.Calendars.ACCOUNT_NAME, "FutureOS")
+            put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+            put(CalendarContract.Calendars.NAME, "FutureOS")
+            put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "FutureOS")
+            put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF3D7BFF.toInt())
+            put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
+            put(CalendarContract.Calendars.OWNER_ACCOUNT, "FutureOS")
+            put(CalendarContract.Calendars.VISIBLE, 1)
+            put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+        }
+        context.contentResolver.insert(uri, values)?.lastPathSegment?.toLongOrNull()
+    } catch (e: Exception) {
+        android.util.Log.e("CalendarRepository", "Error creating local calendar", e)
+        null
     }
 
     /** שולף אירועים בטווח נתון תוך הרחבת אירועים חוזרים, דרך טבלת Instances -
