@@ -1013,8 +1013,8 @@ fun ColorPicker(currentColor: Color, theme: ThemeConfig, onColorChange: (Color) 
                             CircleShape,
                         )
                         .onFocusChanged { isFocused = it.isFocused }
-                        .focusable().bringIntoViewOnFocus()
-                        .clickable { onColorChange(color) }
+                        .bringIntoViewOnFocus()
+                        .clickable(interactionSource = null, indication = null) { onColorChange(color) }
                 )
             }
         }
@@ -1124,8 +1124,8 @@ private fun WallpaperPhotoTile(photo: com.future.settings.utils.WallpaperPhoto, 
                     onClick(); true
                 } else false
             }
-            .focusable().bringIntoViewOnFocus()
-            .clickable { onClick() }
+            .bringIntoViewOnFocus()
+            .clickable(interactionSource = null, indication = null) { onClick() }
     ) {
         Box(
             modifier = Modifier
@@ -1157,6 +1157,20 @@ private fun WallpaperPhotoTile(photo: com.future.settings.utils.WallpaperPhoto, 
     }
 }
 
+/** "2.6 GB מתוך 3.7 GB": כל גודל מבודד משמאל לימין, אחרת היחידה קופצת לצד השני של המספר. */
+private fun gbOf(used: Double, total: Double): String =
+    tr("%.1f GB מתוך %.1f GB בשימוש").replace("%.1f GB", "\u2066%.1f GB\u2069").format(used, total)
+
+/** פוקוס לכותרת מספרית (סוללה, אחסון): מסגרת ומילוי מעוגלים, במקום המלבן האפור של ברירת המחדל. */
+@Composable
+private fun Modifier.headerFocus(theme: ThemeConfig): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    return this
+        .clip(FutureShapes.xl)
+        .border(2.dp, if (focused) theme.futureTheme.readableAccentColor else Color.Transparent, FutureShapes.xl)
+        .onFocusChanged { focused = it.isFocused }
+}
+
 @Composable
 fun BatteryScreen(navController: NavController, theme: ThemeConfig, viewModel: SettingsViewModel) {
     var battTaps by remember { mutableStateOf(0) }
@@ -1174,7 +1188,8 @@ fun BatteryScreen(navController: NavController, theme: ThemeConfig, viewModel: S
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(32.dp)
+                            .padding(16.dp)
+                            .headerFocus(theme)
                             .clickable {
                                 battTaps++
                                 if (battTaps >= 5) {
@@ -1187,7 +1202,8 @@ fun BatteryScreen(navController: NavController, theme: ThemeConfig, viewModel: S
                                         else -> tr("המצב קצת דחוק... אולי כדאי לחפש שקע 🔌")
                                     }
                                 }
-                            },
+                            }
+                            .padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("${viewModel.batteryPercent.value}%", fontSize = FutureTypography.hero, fontWeight = FontWeight.Bold, color = theme.textColor)
@@ -1258,7 +1274,8 @@ fun StorageScreen(navController: NavController, theme: ThemeConfig, viewModel: S
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp)
+                            .padding(12.dp)
+                            .headerFocus(theme)
                             .clickable {
                                 storageTaps++
                                 if (storageTaps >= 5) {
@@ -1270,9 +1287,10 @@ fun StorageScreen(navController: NavController, theme: ThemeConfig, viewModel: S
                                     }
                                 }
                             }
+                            .padding(12.dp)
                     ) {
                         Text(
-                            text = tr("%.1f GB מתוך %.1f GB בשימוש").format(usedGb, totalGb),
+                            text = gbOf(usedGb, totalGb),
                             color = theme.textColor,
                             fontWeight = FontWeight.Bold
                         )
@@ -2473,7 +2491,7 @@ fun PerformanceScreen(navController: NavController, theme: ThemeConfig, viewMode
                 item {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
                         Text(
-                            text = tr("%.1f GB מתוך %.1f GB בשימוש").format(usedGb, totalGb),
+                            text = gbOf(usedGb, totalGb),
                             color = theme.textColor,
                             fontWeight = FontWeight.Bold
                         )
@@ -2526,6 +2544,7 @@ fun PerformanceScreen(navController: NavController, theme: ThemeConfig, viewMode
 @Composable
 fun ScreenTimeScreen(navController: NavController, theme: ThemeConfig, viewModel: SettingsViewModel) {
     LaunchedEffect(Unit) { viewModel.loadScreenTime() }
+    val appContext = LocalContext.current
     val summary = viewModel.screenTimeSummary.value
 
     val itemsTail: @Composable () -> Unit = {
@@ -2551,7 +2570,7 @@ fun ScreenTimeScreen(navController: NavController, theme: ThemeConfig, viewModel
                     Column(modifier = Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(FutureIcons.HourglassEmpty, contentDescription = null, modifier = Modifier.size(48.dp), tint = theme.primaryColor)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(formatDuration(summary.totalMillis), fontSize = FutureTypography.display, fontWeight = FontWeight.Bold, color = theme.textColor)
+                        Text(formatDuration(summary.totalMillis), textAlign = TextAlign.Center, fontSize = FutureTypography.display, fontWeight = FontWeight.Bold, color = theme.textColor)
                         Text(tr("שימוש היום"), fontSize = FutureTypography.summary, color = theme.textColor.copy(alpha = 0.6f))
                     }
                 }
@@ -2568,7 +2587,12 @@ fun ScreenTimeScreen(navController: NavController, theme: ThemeConfig, viewModel
                             summary.topApps.forEachIndexed { index, entry ->
                                 val app = FUTURE_OS_APPS.find { it.packageName == entry.packageName }
                                 SettingItem(
-                                    app?.displayName ?: entry.packageName,
+                                    // אפליקציה שלא שלנו (או שלא ברשימה): השם שלה מהמערכת, לא שם החבילה
+                                    app?.displayName ?: remember(entry.packageName) {
+                                        val pm = appContext.packageManager
+                                        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(entry.packageName, 0)).toString() }
+                                            .getOrDefault(entry.packageName)
+                                    },
                                     formatDuration(entry.millis),
                                     app?.icon ?: FutureIcons.Apps,
                                     theme,
@@ -3042,7 +3066,7 @@ fun VolumeSlider(label: String, value: Float, theme: ThemeConfig, summary: Strin
                     else -> false
                 }
             }
-            .focusable().bringIntoViewOnFocus()
+            .bringIntoViewOnFocus().focusable()
             .then(if (inCard) Modifier else Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
             .cardRowFocus({ bgColor.value }, { borderColor.value }, fallbackShape = FutureShapes.lg)
             .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -3138,8 +3162,8 @@ fun SimManagerScreen(navController: NavController, theme: ThemeConfig, viewModel
                                                 CircleShape,
                                             )
                                             .onFocusChanged { isFocused = it.isFocused }
-                                            .focusable().bringIntoViewOnFocus()
-                                            .clickable { viewModel.recolorSim(sim.subscriptionId, color.toArgb()) }
+                                            .bringIntoViewOnFocus()
+                                            .clickable(interactionSource = null, indication = null) { viewModel.recolorSim(sim.subscriptionId, color.toArgb()) }
                                     )
                                 }
                             }

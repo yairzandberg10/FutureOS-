@@ -399,8 +399,8 @@ private fun MessageBubble(message: Message, theme: FutureTheme, onClick: () -> U
                 .background(fill)
                 .border(FutureDimens.focusBorderItem, ring, shape)
                 // clickable הוא יעד הפוקוס היחיד (כמו ב-FutureButton) - בלי focusable נוסף.
-                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .bringIntoViewOnFocus()
+                .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
             Column {

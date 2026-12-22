@@ -540,7 +540,7 @@ private fun AdjustSlider(param: AdjustParam, value: Float, theme: FutureTheme, o
                     else -> false
                 }
             }
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
+            .bringIntoViewOnFocus().focusable(interactionSource = interactionSource)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -585,8 +585,8 @@ private fun EditorToolTab(
             .then(if (isFocused) Modifier.border(FutureDimens.focusBorderItem, theme.readableAccentColor, shape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             // GAL-08: clickable כבר מספק יעד פוקוס - בלי focusable נוסף.
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onFocus)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onFocus)
             .padding(vertical = FutureDimens.spacingSm)
     ) {
         Icon(tool.icon, contentDescription = tool.label, tint = tint, modifier = Modifier.size(FutureDimens.iconSettingRow))

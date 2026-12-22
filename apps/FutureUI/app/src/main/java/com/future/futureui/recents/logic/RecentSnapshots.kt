@@ -30,6 +30,8 @@ class RecentSnapshots(
     private val service: AccessibilityService,
     /** גובה שורת המצב בפיקסלים - נחתך מראש הצילום. */
     private val topCropPx: Int,
+    /** האם החלון של החבילה עדיין העליון - נבדק אחרי הצילום, לפני שהוא נשמר תחת שמה. */
+    private val isOnScreen: (String) -> Boolean = { true },
 ) {
     /** מצב Compose - הכרטיסים מתעדכנים לבד כשצילום חדש מגיע. */
     val images = mutableStateMapOf<String, ImageBitmap>()
@@ -99,13 +101,16 @@ class RecentSnapshots(
                         buffer.close()
                         hw?.let { shrink(it).also { _ -> it.recycle() } }
                     }.onFailure { Log.w("FutureUI", "snapshot convert failed", it) }.getOrNull()
-                    if (scaled != null) {
-                        runCatching {
-                            File(dir, "$pkg.webp").outputStream().use { scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, 80, it) }
-                        }
-                    }
                     main.post {
-                        if (scaled != null) images[pkg] = scaled.asImageBitmap()
+                        // מעבר בין אפליקציות בזמן הצילום: בלי הבדיקה, הכרטיס הראה מסך של אפליקציה אחרת
+                        if (scaled != null && isOnScreen(pkg)) {
+                            images[pkg] = scaled.asImageBitmap()
+                            io.execute {
+                                runCatching {
+                                    File(dir, "$pkg.webp").outputStream().use { scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, 80, it) }
+                                }
+                            }
+                        }
                         onDone?.invoke()
                     }
                 }

@@ -212,8 +212,9 @@ object RcsStack {
         } else {
             store.remove(smsId)
             // 4xx/6xx מהרשת = הנמען לא רשום ל-RCS. כשל מקומי (שלילי) או 5xx
-            // זמני - לא מסמנים את המספר, רק שולחים הפעם כ-SMS.
-            if (code in 400..499 || code in 600..699) store.putCapability(number, false)
+            // זמני - לא מסמנים את המספר, רק שולחים הפעם כ-SMS. 408 הוא גם הקוד שלנו לתשובה שלא
+            // הגיעה בזמן (ר' sendRequest), והוא חסם את הנמען מ-RCS ליממה.
+            if (code != 408 && code in 400..499 || code in 600..699) store.putCapability(number, false)
             false
         }
     }

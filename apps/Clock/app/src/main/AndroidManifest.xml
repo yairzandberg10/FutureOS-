@@ -16,6 +16,9 @@
          באנדרואיד 12 Receiver לא רשאי לפתוח את מסך הצלצול ישירות מהרקע. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!-- כשהמסך דלוק אנדרואיד מציג רק התראה קופצת, שאין אליה גישה במקשים. ההיתר הזה
+         (FutureUI מאשר את ה-appop ב-root) פותח את מסך הצלצול גם אז. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <uses-permission android:name="com.future.futureui.permission.SYSTEM_SETTINGS" />
     <uses-permission android:name="com.future.keyboard.permission.SETTINGS" />

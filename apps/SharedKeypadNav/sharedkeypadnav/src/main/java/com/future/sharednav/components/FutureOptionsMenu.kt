@@ -3,6 +3,7 @@ package com.future.sharednav.components
 import com.future.sharednav.focus.animatedFill
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -149,8 +150,8 @@ fun FutureMenuRow(
                     }
                 } else Modifier
             )
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = MenuRowHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MenuRowGap),
@@ -163,8 +164,9 @@ fun FutureMenuRow(
             color = contentColor,
             fontSize = type.dialog,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            // תווית ארוכה בשורה הממוקדת נגללת, כמו ב-FutureListItem
+            overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).then(if (isFocused) Modifier.basicMarquee() else Modifier),
         )
         trailing?.invoke(this)
     }

@@ -202,7 +202,7 @@ fun AlarmScreen(
                 // ערך בלחיצה - היא פותחת בורר מפורש עם כותרת "לכל המעוררים", והערך
                 // הנוכחי מסומן בו.
                 FutureMenuRow(
-                    "נודניק לכל המעוררים: " + snoozeLabel(snoozeLimit),
+                    "נודניק לכולם: " + snoozeLabel(snoozeLimit),
                     FutureIcons.Schedule, theme, {
                         menuOpen = false
                         snoozePickerOpen = true
@@ -485,28 +485,31 @@ fun TimePickerOverlay(alarm: Alarm, theme: FutureTheme, isNew: Boolean = false, 
         Text(if (isNew) "מעורר חדש" else tr("ערוך שעה"), color = theme.textColor, fontSize = FutureTypography.screenTitle, fontWeight = FutureTypography.weightBold)
         Spacer(modifier = Modifier.height(FutureDimens.spacingLg))
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FutureDimens.spacingSm)) {
-            TimeWheel(
-                value = hour,
-                range = 0..23,
-                label = tr("שעות"),
-                theme = theme,
-                focusRequester = hourFocus,
-                onChange = { hour = it },
-                onTypedComplete = { runCatching { minuteFocus.requestFocus() } },
-                onOk = { runCatching { minuteFocus.requestFocus() } },
-            )
-            TimeValue(":", theme)
-            TimeWheel(
-                value = minute,
-                range = 0..59,
-                label = tr("דקות"),
-                theme = theme,
-                focusRequester = minuteFocus,
-                onChange = { minute = it },
-                onTypedComplete = {},
-                onOk = { runCatching { firstDayFocus.requestFocus() } },
-            )
+        // שעה נקראת משמאל לימין גם בעברית. בלי זה 22:35 הוצג כ-35:22.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FutureDimens.spacingSm)) {
+                TimeWheel(
+                    value = hour,
+                    range = 0..23,
+                    label = tr("שעות"),
+                    theme = theme,
+                    focusRequester = hourFocus,
+                    onChange = { hour = it },
+                    onTypedComplete = { runCatching { minuteFocus.requestFocus() } },
+                    onOk = { runCatching { minuteFocus.requestFocus() } },
+                )
+                TimeValue(":", theme)
+                TimeWheel(
+                    value = minute,
+                    range = 0..59,
+                    label = tr("דקות"),
+                    theme = theme,
+                    focusRequester = minuteFocus,
+                    onChange = { minute = it },
+                    onTypedComplete = {},
+                    onOk = { runCatching { firstDayFocus.requestFocus() } },
+                )
+            }
         }
         Spacer(modifier = Modifier.height(FutureDimens.spacingSm))
         Text("↑↓ שינוי · ספרות הקלדה · OK לשדה הבא (בימים: OK מסמן יום)", color = theme.textAlpha(60), fontSize = FutureTypography.summary)
@@ -601,7 +604,7 @@ fun TimePickerOverlay(alarm: Alarm, theme: FutureTheme, isNew: Boolean = false, 
                         noVibrate = !vibrate,
                         snoozeMinutes = snoozeMinutes,
                         gradualVolume = gradualVolume,
-                    )
+                    ).editedFrom(alarm)
                 )
             }, modifier = Modifier.weight(1f))
         }

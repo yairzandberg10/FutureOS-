@@ -45,6 +45,11 @@ class FocusMemory {
     internal var lastKey: Long? = null
     private var liveItems = 0
     private var armedUntil = 0L
+
+    // הפריט שהיה ממוקד כשהמסך עזב, והדירוג של מי שכבר תפס את השחזור
+    // (מיקום בהיסטוריה; LastKeyRank - הפריט האחרון עצמו; -1 - אף אחד).
+    private var armedKey: Long? = null
+    private var claimedRank = -1
     private val ordinals = HashMap<Int, Int>()
     private val history = ArrayDeque<Long>()
 
@@ -61,6 +66,8 @@ class FocusMemory {
     internal fun onItemAttached() {
         if (liveItems == 0 && (lastKey != null || history.isNotEmpty())) {
             armedUntil = SystemClock.uptimeMillis() + RestoreWindowMs
+            armedKey = lastKey
+            claimedRank = -1
         }
         liveItems++
     }
@@ -71,6 +78,11 @@ class FocusMemory {
         if (liveItems <= 0) {
             liveItems = 0
             ordinals.clear()
+            // חזרנו למסך הזה מההיסטוריה - מה שאחריו שייך למסכים שכבר נסגרו
+            if (claimedRank in 0 until LastKeyRank) {
+                while (history.size > claimedRank) history.removeLast()
+            }
+            claimedRank = -1
             // המסך עזב - הפריט האחרון שלו נשמר, למקרה שנחזור אליו אחרי מסך אחר
             lastKey?.let { key ->
                 history.remove(key)
@@ -80,16 +92,18 @@ class FocusMemory {
         }
     }
 
-    /** true פעם אחת בלבד - לפריט שהיה ממוקד אחרון, בזמן חלון השחזור. */
+    /**
+     * true לפריט שהיה ממוקד אחרון, בזמן חלון השחזור. פריט מההיסטוריה תופס רק
+     * זמנית: שורה שנפתחה פעם ונמצאת גבוה יותר ברשימה נרשמת לפני השורה
+     * שממנה באמת יצאנו, ולכן השורה הנכונה חייבת להיות מסוגלת לגבור עליה.
+     */
     internal fun claimRestore(key: Long, requester: FocusRequester): Boolean {
-        if (SystemClock.uptimeMillis() > armedUntil) return false
-        if (key != lastKey) {
-            val index = history.lastIndexOf(key)
-            if (index < 0) return false
-            // חזרנו למסך מההיסטוריה - מה שאחריו שייך למסכים שכבר נסגרו
-            while (history.size > index) history.removeLast()
-        }
-        armedUntil = 0L
+        val now = SystemClock.uptimeMillis()
+        if (now > armedUntil) return false
+        val rank = if (key == armedKey) LastKeyRank else history.lastIndexOf(key)
+        if (rank <= claimedRank) return false
+        claimedRank = rank
+        armedUntil = if (rank == LastKeyRank) 0L else minOf(armedUntil, now + BetterMatchWindowMs)
         lastKey = key
         restoredKey = key
         restoredRequester = requester
@@ -123,6 +137,9 @@ class FocusMemory {
         const val RestoreWindowMs = 1500L
         const val GuardWindowMs = 450L
         const val MaxHistory = 16
+        const val LastKeyRank = Int.MAX_VALUE
+        // שאר השורות של אותו מסך נרשמות באותו פריים או בזה שאחריו
+        const val BetterMatchWindowMs = 150L
     }
 }
 

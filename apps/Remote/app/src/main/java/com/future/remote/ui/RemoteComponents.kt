@@ -139,8 +139,8 @@ fun RoundActionButton(
             .border(FutureDimens.focusBorderControl, ring, CircleShape)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .focusable(interactionSource = interactionSource)
-            .bringIntoViewOnFocus(),
+            .bringIntoViewOnFocus()
+            .focusable(interactionSource = interactionSource),
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = ink, fontSize = FutureTypography.summary, fontWeight = FutureTypography.weightBold)

@@ -1633,17 +1633,14 @@ class KeyboardService : InputMethodService() {
                 return true
             }
             if (keyCode == KeyEvent.KEYCODE_DEL) {
-                ic.deleteSurroundingText(1, 0)
+                deleteBackward(ic)
                 return true
             }
             // "חזור" (Back) פועל כמחיקה גם כאן - במכשירים בלי מקש DEL פיזי נפרד,
             // זו הדרך היחידה בפועל למחוק תו. אם אין כלום למחוק, המקש לא נבלע
             // כדי ש"חזור" עדיין יוכל לסגור את המקלדת כרגיל.
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                if (!ic.getTextBeforeCursor(1, 0).isNullOrEmpty()) {
-                    ic.deleteSurroundingText(1, 0)
-                    return true
-                }
+                if (deleteBackward(ic)) return true
                 // אין מה למחוק: BACK עובר ישר לאפליקציה (ר' backWhenEmpty).
                 return false
             }
@@ -1706,7 +1703,7 @@ class KeyboardService : InputMethodService() {
                 // אין מילה בהרכבה (composing) פעילה - המחיקה מתייחסת לטקסט שכבר הוצב
                 // בשדה. בלי הקריאה המפורשת הזו ל-deleteSurroundingText, מקש המחיקה
                 // עלול לא לעשות כלום ברגע שהסמן נמצא אחרי מילה שכבר אושרה.
-                ic.deleteSurroundingText(1, 0)
+                deleteBackward(ic)
                 return true
             }
             // "חזור" (Back) פועל כמחיקה בדיוק כמו KEYCODE_DEL - במכשירים בלי מקש
@@ -1722,10 +1719,7 @@ class KeyboardService : InputMethodService() {
                     refreshComposing(ic)
                     return true
                 }
-                if (!ic.getTextBeforeCursor(1, 0).isNullOrEmpty()) {
-                    ic.deleteSurroundingText(1, 0)
-                    return true
-                }
+                if (deleteBackward(ic)) return true
                 // backWhenEmpty: אין מה למחוק - BACK עובר ישר לאפליקציה, ולא נבלע
                 // רק כדי לסגור את פס המקלדת. קודם צריך היה BACK פעמיים כדי לצאת
                 // משדה ריק (תרגום, בורר שפות, "תיקייה חדשה"). האפליקציה שיוצאת
@@ -1756,6 +1750,16 @@ class KeyboardService : InputMethodService() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    /**
+     * מוחק את הטקסט המסומן, ואם אין סימון - תו אחד לפני הסמן. deleteSurroundingText לא נוגע
+     * בסימון: אחרי "בחר הכל" המחיקה לא עשתה כלום, ו-BACK יצא מהמסך. false = אין מה למחוק.
+     */
+    private fun deleteBackward(ic: InputConnection): Boolean {
+        if (!ic.getSelectedText(0).isNullOrEmpty()) return ic.commitText("", 1)
+        if (ic.getTextBeforeCursor(1, 0).isNullOrEmpty()) return false
+        return ic.deleteSurroundingText(1, 0)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {

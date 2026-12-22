@@ -85,7 +85,7 @@ object SystemActions {
         "svc" -> a.getOrNull(1) in setOf("wifi", "bluetooth", "data", "nfc")
         "pm" -> a.getOrNull(1) in setOf("suspend", "unsuspend", "grant", "revoke", "clear", "trim-caches")
         "appops" -> a.getOrNull(1) in setOf("set", "get")
-        "am" -> a.getOrNull(1) == "force-stop" || (a.getOrNull(1) == "broadcast" && a.getOrNull(3) in BROADCASTS)
+        "am" -> a.getOrNull(1) in setOf("force-stop", "kill") || (a.getOrNull(1) == "broadcast" && a.getOrNull(3) in BROADCASTS)
         "cmd" -> "${a.getOrNull(1)} ${a.getOrNull(2)}" in CMDS
         "input" -> a.getOrNull(1) == "keyevent"
         "wm" -> a.getOrNull(1) == "density"
@@ -282,7 +282,7 @@ object SystemActions {
         }
     }
 
-    // ---- am force-stop <pkg>, am broadcast -a <known action> [extras]
+    // ---- am force-stop <pkg>, am kill <pkg>, am broadcast -a <known action> [extras]
 
     @Suppress("DEPRECATION")
     private fun am(ctx: Context, a: List<String>): RootShell.Result? {
@@ -290,6 +290,11 @@ object SystemActions {
         if (a[1] == "force-stop") {
             val pkg = stripUser(a.drop(2))?.singleOrNull() ?: return null
             ActivityManager::class.java.getMethod("forceStopPackage", String::class.java).invoke(manager, pkg)
+            return ok()
+        }
+        if (a[1] == "kill") {
+            val pkg = stripUser(a.drop(2))?.singleOrNull() ?: return null
+            manager.killBackgroundProcesses(pkg)
             return ok()
         }
         if (a.getOrNull(2) != "-a") return null

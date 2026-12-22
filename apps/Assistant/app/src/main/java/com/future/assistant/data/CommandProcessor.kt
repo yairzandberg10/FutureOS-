@@ -367,7 +367,11 @@ object CommandProcessor {
         return listOf(voiceIntent(withExtra(combine(QUESTION_PREFIXES, cores), ExtraPhrasings.CHARGING)) { context ->
             val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
             val status = batteryManager?.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)
-            if (status == BatteryManager.BATTERY_STATUS_CHARGING) "כן, המכשיר נטען" else "לא, המכשיר לא נטען כרגע"
+            when (status) {
+                BatteryManager.BATTERY_STATUS_CHARGING -> "כן, המכשיר נטען"
+                BatteryManager.BATTERY_STATUS_FULL -> "הסוללה מלאה"
+                else -> "לא, המכשיר לא נטען כרגע"
+            }
         })
     }
 
@@ -660,7 +664,7 @@ object CommandProcessor {
             "מתי התור שלי", "את מי אני פוגש"
         )
         return listOf(VoiceIntent(withExtra(cores, emptyList())) { context ->
-            redirectToApp(context, "לוח שנה", "אני לא יודעת לענות על זה בעצמי, אבל")
+            redirectToApp(context, "לוח שנה", "אני לא יודע לענות על זה בעצמי, אבל")
         })
     }
 
@@ -673,7 +677,7 @@ object CommandProcessor {
             "תבטלי את ההתראה", "תמחקי התראה", "כוון את השעון"
         )
         return listOf(VoiceIntent(withExtra(cores, ExtraPhrasings.ALARM)) { context ->
-            redirectToApp(context, "שעון", "אני לא מגדירה התראות בעצמי, אבל")
+            redirectToApp(context, "שעון", "אני לא מגדיר התראות בעצמי, אבל")
         })
     }
 
@@ -685,7 +689,7 @@ object CommandProcessor {
             "תתחיל לנגן", "אני רוצה לשמוע ג'אז", "נגן רדיו", "תפתח מוזיקה"
         )
         return listOf(VoiceIntent(withExtra(cores, ExtraPhrasings.MUSIC)) { context ->
-            redirectToApp(context, "מוזיקה", "אני לא מנגנת מוזיקה בעצמי, אבל")
+            redirectToApp(context, "מוזיקה", "אני לא מנגן מוזיקה בעצמי, אבל")
         })
     }
 

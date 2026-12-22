@@ -87,8 +87,9 @@ fun FutureListItem(
                         color = theme.mutedTextColor,
                         fontSize = type.summary,
                         maxLines = summaryMaxLines,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = FutureDimens.spacingXxs),
+                        overflow = if (isFocused && summaryMaxLines == 1) TextOverflow.Clip else TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = FutureDimens.spacingXxs)
+                            .then(if (isFocused && summaryMaxLines == 1) Modifier.basicMarquee() else Modifier),
                     )
                 }
             }

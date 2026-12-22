@@ -140,8 +140,8 @@ private fun AlbumCard(
             .then(if (isFocused) Modifier.border(FutureDimens.focusBorderItem, theme.readableAccentColor, shape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             // GAL-08: clickable כבר מספק יעד פוקוס - בלי focusable נוסף.
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     ) {
         Box(
             modifier = Modifier

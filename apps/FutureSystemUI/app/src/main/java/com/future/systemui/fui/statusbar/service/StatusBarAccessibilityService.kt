@@ -372,7 +372,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     private fun exemptCallAppsFromBackgroundRestriction() {
         val packages = listOf("com.future.dialer", "com.future.messages", "com.future.clock", packageName)
         controlManager?.runRootCommandAsync(
-            packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" }
+            packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" } +
+                // אנדרואיד 12 חוסם פתיחת מסך מהרקע. ההיתר פותח את מסך השיחה הנכנסת ואת
+                // מסך הצלצול של השעון גם כשהמסך דלוק.
+                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow" +
+                "; cmd appops set com.future.clock SYSTEM_ALERT_WINDOW allow"
         )
     }
 
@@ -842,9 +846,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 hideRecentApps()
                             },
                             onClose = { app ->
-                                if (com.future.sharednav.root.RootShell.isSafeToken(app.packageName)) {
-                                    controlManager?.runRootCommandAsync("am force-stop ${com.future.sharednav.root.RootShell.quote(app.packageName)}")
-                                }
+                                com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, app.packageName)
+                                    ?.let { controlManager?.runRootCommandAsync(it) }
                                 recentAppsManager.remove(app.packageName)
                                 recentSnapshots.remove(app.packageName)
                                 recentAppsList.remove(app)
@@ -853,8 +856,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 val all = recentAppsList.toList()
                                 if (all.isNotEmpty()) {
                                     controlManager?.runRootCommandAsync(
-                                        all.map { it.packageName }.filter(com.future.sharednav.root.RootShell::isSafeToken)
-                                            .joinToString("; ") { "am force-stop ${com.future.sharednav.root.RootShell.quote(it)}" }
+                                        all.mapNotNull { com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, it.packageName) }
+                                            .joinToString("; ")
                                     )
                                 }
                                 recentAppsManager.clear()

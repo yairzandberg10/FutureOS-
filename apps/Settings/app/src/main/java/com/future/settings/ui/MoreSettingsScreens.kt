@@ -46,7 +46,12 @@ import kotlinx.coroutines.withContext
 fun WifiScreen(navController: NavController, theme: ThemeConfig, viewModel: SettingsViewModel) {
     val interactor = remember { viewModel.getSystemInteractor() }
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf(MoreSystemSettings.WifiStatus(false, null)) }
+    val wifiContext = androidx.compose.ui.platform.LocalContext.current
+    // המצב ההתחלתי נקרא מיד, בלי root: עד שפקודת ה-root חזרה המסך הראה "כבוי" גם כשה-Wi-Fi דלוק.
+    var status by remember {
+        val on = runCatching { android.provider.Settings.Global.getInt(wifiContext.contentResolver, android.provider.Settings.Global.WIFI_ON, 0) }.getOrDefault(0)
+        mutableStateOf(MoreSystemSettings.WifiStatus(on == 1 || on == 2, null))
+    }
     var networks by remember { mutableStateOf(emptyList<MoreSystemSettings.WifiNetwork>()) }
     var saved by remember { mutableStateOf(emptyList<MoreSystemSettings.SavedWifi>()) }
     var scanning by remember { mutableStateOf(false) }

@@ -120,7 +120,7 @@ fun NotificationCenterScreen(
 
     val isDarkBackground = wallpaper != null
     val textColor = if (isDarkBackground) Color.White else Color.Black
-    val subTextColor = if (isDarkBackground) Color.LightGray else Color.Gray
+    val subTextColor = if (isDarkBackground) Color.White.copy(alpha = 0.88f) else Color(0xFF48484A)
 
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isVisible = true }
@@ -207,11 +207,11 @@ fun NotificationCenterScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(top = com.future.futureui.statusbar.logic.StatusBarLayoutManager.HEIGHT_DP.dp)
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(vertical = 4.dp)
                 ) {
                     // כותרת כמו במרכז הבקרה: שעה ותאריך בצד אחד, כפתורי הפעולה בצד השני
                     Row(
-                        modifier = Modifier.fillMaxWidth().cascadeIn(0),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).cascadeIn(0),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
@@ -264,12 +264,14 @@ fun NotificationCenterScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
+                        // השוליים בתוך הרשימה ולא סביבה: הרשימה חותכת בגבולות שלה, וכרטיס
+                        // ממוקד גדל מעט - בלי מקום סביבו הטבעת נחתכה בצדדים ובכרטיס הראשון.
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
                     ) {
                         if (ncManager.notifications.isEmpty()) {
                             item(key = "empty") {
@@ -341,6 +343,7 @@ private const val OPEN_WAVE_WINDOW_MS = 400L
 /**
  * פריט התראה בודד ברשימה
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotificationItem(
     sbn: StatusBarNotification,
@@ -385,6 +388,8 @@ fun NotificationItem(
         }
     }
     LaunchedEffect(showOptions) { if (showOptions) selectedOptionIndex = 0 }
+    // האפשרויות מסודרות בכיוון השפה: בעברית הבאה בתור נמצאת משמאל.
+    val leftStep = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) 1 else -1
 
     // מקש Options הפיזי נחסם ברמת המערכת (StatusBarAccessibilityService) ולעולם לא
     // מגיע כ-Key.Menu לכאן - זו הדרך האמיתית שהוא פותח/סוגר את תפריט האפשרויות של
@@ -418,9 +423,11 @@ fun NotificationItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .animateContentSize(animationSpec = tween(FutureMotion.DurationStandard))
             .focusEffect(isFocused, shape, focusedScale = 1.02f)
             .clip(shape)
+            // אחרי focusEffect: animateContentSize חותך לגודל המקורי, ומבחוץ הוא חתך
+            // את הטבעת של הכרטיס המוגדל.
+            .animateContentSize(animationSpec = tween(FutureMotion.DurationStandard))
             // סימון אחד בלבד: הטבעת של focusEffect. קודם נוספה עליה עוד מסגרת אפורה
             // של 2dp, כך שכרטיס ממוקד קיבל שתי טבעות זו בתוך זו.
             .background(SystemGlass.panel)
@@ -433,13 +440,13 @@ fun NotificationItem(
                         // ניווט בין הפעולות הזמינות בתפריט
                         Key.DirectionLeft -> {
                             if (event.type == KeyEventType.KeyDown) {
-                                selectedOptionIndex = (selectedOptionIndex - 1 + options.size) % options.size
+                                selectedOptionIndex = (selectedOptionIndex + leftStep + options.size) % options.size
                             }
                             true
                         }
                         Key.DirectionRight -> {
                             if (event.type == KeyEventType.KeyDown) {
-                                selectedOptionIndex = (selectedOptionIndex + 1) % options.size
+                                selectedOptionIndex = (selectedOptionIndex - leftStep + options.size) % options.size
                             }
                             true
                         }
@@ -496,11 +503,12 @@ fun NotificationItem(
                     }
                 }
             }
+            // לפני clickable (יעד הפוקוס) - אחרת הוא לא רואה את הפוקוס ולא גולל לכרטיס
+            .bringIntoViewOnFocus()
             // לחיצה רגילה - הרחבה/צמצום של פרטי ההתראה
             .clickable(interactionSource = interactionSource, indication = null, onClick = {
                 if (showOptions) showOptions = false else isExpanded = !isExpanded
             })
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             // ריווח כמו בגלולות של מרכז הבקרה: העיגול 6dp מהקצה
             .padding(horizontal = 6.dp, vertical = 6.dp)
     ) {
@@ -511,10 +519,11 @@ fun NotificationItem(
             if (optionsVisible) {
                 // תפריט אפשרויות (Overlay) - פעולות אמיתיות מההתראה + השתקה/חזרה,
                 // ניתנות לניווט בין הכפתורים עם חצי כיוון ובחירה עם OK.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                // שורה שנשברת: עם שתי פעולות של האפליקציה הכפתורים לא נכנסים בשורה אחת.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     options.forEachIndexed { index, option ->
                         val isSelected = index == selectedOptionIndex
@@ -524,6 +533,8 @@ fun NotificationItem(
                             color = textColor,
                             fontSize = FutureTypography.summary,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = androidx.compose.ui.text.TextStyle(shadow = legibilityShadow),
                             modifier = Modifier
                                 .clip(CircleShape)

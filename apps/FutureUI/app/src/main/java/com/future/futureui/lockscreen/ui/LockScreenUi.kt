@@ -190,7 +190,7 @@ private fun MainScreen(state: LockUiState, accent: Color, clockColor: Color, now
         if (expanded) {
             CompactClock(now, is24, clockColor, 56)
             Spacer(Modifier.height(24.dp))
-            NotificationCards(state, accent)
+            NotificationCards(state, accent, Modifier.weight(1f))
         } else {
             LockClock(now, is24, state.clockStyle, clockColor)
             Spacer(Modifier.height(10.dp))
@@ -205,9 +205,11 @@ private fun MainScreen(state: LockUiState, accent: Color, clockColor: Color, now
                 )
             }
         }
-        Spacer(Modifier.weight(1f))
-        if (!expanded) NotificationIcons(state)
-        Spacer(Modifier.height(28.dp))
+        if (!expanded) {
+            Spacer(Modifier.weight(1f))
+            NotificationIcons(state)
+        }
+        Spacer(Modifier.height(if (expanded) 12.dp else 28.dp))
         Box(Modifier.fillMaxWidth()) {
             ShortcutCircle(state.leftShortcut, state.flashlightOn, Modifier.align(AbsoluteAlignment.CenterLeft))
             StatusLine(state, accent, Modifier.align(Alignment.Center))
@@ -428,15 +430,41 @@ private fun NotificationIcons(state: LockUiState) {
 }
 
 @Composable
-private fun NotificationCards(state: LockUiState, accent: Color) {
+private fun NotificationCards(state: LockUiState, accent: Color, modifier: Modifier) {
     val items = state.notifications
     // 0 הכל, 1 תוכן רק אחרי זיהוי, 2 אף פעם
     val showContent = state.notificationPrivacy == 0 || (state.notificationPrivacy == 1 && (state.authenticated || !state.hasPin))
     val focused = state.focusedNotification
-    val start = (focused - 1).coerceIn(0, (items.size - 3).coerceAtLeast(0))
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.drop(start).take(3).forEachIndexed { k, n ->
-            NotificationCard(n, showContent, focused = start + k == focused, accent = accent)
+    val start = (focused - 1).coerceAtLeast(0)
+    val shown = items.drop(start).take(3)
+    // רק כרטיסים שנכנסים בשלמותם: הממוקד קודם, אחריו הבא ואז הקודם. קודם הוצגו
+    // תמיד שלושה, והתחתון (לפעמים הממוקד עצמו) נחתך ודחף את השורה התחתונה מהמסך.
+    androidx.compose.ui.layout.Layout(
+        content = {
+            shown.forEachIndexed { k, n ->
+                key(n.key) { NotificationCard(n, showContent, focused = start + k == focused, accent = accent) }
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val gap = 12.dp.roundToPx()
+        val cards = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+        val f = (focused - start).coerceIn(0, (cards.size - 1).coerceAtLeast(0))
+        val visible = sortedSetOf<Int>()
+        var used = 0
+        for (i in listOf(f, f + 1, f - 1)) {
+            val card = cards.getOrNull(i) ?: continue
+            val needed = card.height + if (visible.isEmpty()) 0 else gap
+            if (visible.isNotEmpty() && used + needed > constraints.maxHeight) continue
+            visible += i
+            used += needed
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var y = 0
+            visible.forEach { i ->
+                cards[i].placeRelative(0, y)
+                y += cards[i].height + gap
+            }
         }
     }
 }

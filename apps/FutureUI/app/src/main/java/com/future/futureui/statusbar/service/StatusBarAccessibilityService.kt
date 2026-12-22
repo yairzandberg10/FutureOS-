@@ -80,7 +80,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         showRecentAppsWithFreshSnapshot()
     }
     private val recentSnapshots by lazy {
-        RecentSnapshots(this, StatusBarLayoutManager.heightPx(this))
+        RecentSnapshots(this, StatusBarLayoutManager.heightPx(this), ::isAppOnScreen)
     }
 
     // גוון שורת המצב: true = לבנה (תוכן שחור), false = שחורה (תוכן לבן). נדגם מהתוכן שמתחתיה.
@@ -198,7 +198,16 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         FutureUIState.foregroundPackage == pkg && !recentsVisible && powerMenuView == null && recentAppsManager.isTop(pkg) &&
             // צילום נשמר לדיסק ומוצג באחרונות: לא כשהמכשיר נעול, ולא כשהמקלדת
             // פתוחה - סיסמה או קוד שמוקלדים עכשיו היו נכנסים לתמונה.
-            !FutureUIState.isLocked && !FutureUIState.isSecured && !isKeyboardShowing()
+            !FutureUIState.isLocked && !FutureUIState.isSecured && !isKeyboardShowing() && isAppOnScreen(pkg)
+
+    /**
+     * חלון האפליקציה העליון שייך ל-[pkg]. foregroundPackage לבדו לא מספיק: אירוע מאוחר
+     * מאפליקציה שכבר ירדה לרקע משנה אותו, ואז צולם מסך אחר תחת השם שלה.
+     */
+    private fun isAppOnScreen(pkg: String): Boolean = runCatching {
+        windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+            .maxByOrNull { it.layer }?.root?.packageName?.toString() == pkg
+    }.getOrDefault(false)
 
     private fun isKeyboardShowing(): Boolean = runCatching {
         windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
@@ -374,7 +383,9 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             packages.joinToString("; ") { "cmd appops set $it RUN_ANY_IN_BACKGROUND allow; dumpsys deviceidle whitelist +$it" } +
                 // אנדרואיד 12 חוסם פתיחת Activity מהרקע, גם מ-InCallService (במכשיר נמצאה דחייה
                 // של SYSTEM_ALERT_WINDOW לחייגן). עם ההיתר הזה מסך השיחה הנכנסת נפתח מכל מקום.
-                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow"
+                "; cmd appops set com.future.dialer SYSTEM_ALERT_WINDOW allow" +
+                // אותה חסימה הסתירה את מסך הצלצול של השעון כשהמסך דלוק.
+                "; cmd appops set com.future.clock SYSTEM_ALERT_WINDOW allow"
         )
     }
 
@@ -886,9 +897,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 hideRecentApps()
                             },
                             onClose = { app ->
-                                if (com.future.sharednav.root.RootShell.isSafeToken(app.packageName)) {
-                                    controlManager?.runRootCommandAsync("am force-stop ${com.future.sharednav.root.RootShell.quote(app.packageName)}")
-                                }
+                                com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, app.packageName)
+                                    ?.let { controlManager?.runRootCommandAsync(it) }
                                 recentAppsManager.remove(app.packageName)
                                 recentSnapshots.remove(app.packageName)
                                 recentAppsList.remove(app)
@@ -897,8 +907,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
                                 val all = recentAppsList.toList()
                                 if (all.isNotEmpty()) {
                                     controlManager?.runRootCommandAsync(
-                                        all.map { it.packageName }.filter(com.future.sharednav.root.RootShell::isSafeToken)
-                                            .joinToString("; ") { "am force-stop ${com.future.sharednav.root.RootShell.quote(it)}" }
+                                        all.mapNotNull { com.future.sharednav.root.AppCloser.command(this@StatusBarAccessibilityService, it.packageName) }
+                                            .joinToString("; ")
                                     )
                                 }
                                 recentAppsManager.clear()

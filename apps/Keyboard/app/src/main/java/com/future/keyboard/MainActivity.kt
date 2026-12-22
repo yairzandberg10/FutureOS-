@@ -27,12 +27,14 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -125,8 +127,12 @@ fun KeyboardSetupScreen(onOpenInputMethodSettings: () -> Unit) {
         onDispose { resumeOwner.lifecycle.removeObserver(observer) }
     }
 
+    // בלי זה המסך נפתח בלי פוקוס והלחיצה הראשונה רק מדליקה אותו
+    val firstFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+
     CompositionLocalProvider(LocalLayoutDirection provides com.future.sharednav.i18n.Tr.layoutDirection) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        Surface(modifier = Modifier.fillMaxSize(), color = LocalFutureTheme.current.backgroundColor) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,7 +151,7 @@ fun KeyboardSetupScreen(onOpenInputMethodSettings: () -> Unit) {
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                FutureButton(stringResource(R.string.open_input_method_settings), LocalFutureTheme.current, onOpenInputMethodSettings)
+                FutureButton(stringResource(R.string.open_input_method_settings), LocalFutureTheme.current, onOpenInputMethodSettings, focusRequester = firstFocus)
                 if (micGranted) {
                     // KB-NEW-01: רק הודעה אחת - בלי "יש לאשר" מעל "אושרה"
                     Text(

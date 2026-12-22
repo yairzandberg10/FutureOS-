@@ -4,13 +4,36 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Focus rings and cards that were cut off (2026-12-22)
+
+System UI items are in FutureUI, SystemUI and FutureSystemUI. Not yet checked on the phone.
+
+- **Notification center:** the focus ring of a notification is complete. The card grows slightly on focus, and both its own size animation and the list cut the ring off. In the options of a notification, the arrows move in the direction they point in Hebrew, and buttons that do not fit wrap to a second row.
+- **Lock screen:** only notification cards that fit completely are shown, starting with the focused one. Three were always shown, so the lowest one was cut and pushed the bottom row off the screen.
+- **Control Center:** the focus ring of the music card is no longer cut off.
+- **Power menu:** all six rows fit on the screen.
+
+- **Recent apps:** the focused card has a ring in the accent color, and a card no longer shows a picture of another app.
+- **Going back:** the focus returns to the row that was left. A row opened earlier and placed higher in the list used to take it (seen in Tools, Remote and Fitness; the fix is in SharedKeypadNav, so it reaches every app).
+- **Long text:** in shared rows and menus, text that does not fit scrolls while the row is focused.
+- **Calendar, Settings, Files:** items that needed two presses to pass now take one. The second stop had no visible focus on color circles and wallpapers.
+- **Scrolling to the focus:** connected in the wrong order in menus and several screens, so a focused row could stay off screen.
+- **Settings:** the Wi-Fi page shows the real state at once, screen time shows app names, and the battery and storage headers have a rounded focus.
+- **Files:** the focus stays visible after the recent files load, and the storage line is no longer cut.
+
 ### Bug pass across the suite (2026-12-22)
 
 Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.
 
+- **Clock:** changing the time or days of an alarm that is off turns it on. It stayed off, so it did not ring.
+- **Clock:** the full alarm screen opens while the phone is in use. Android showed only a pop-up notification, which the keys cannot reach (found on the phone).
+- **Clock:** the alarm time picker shows hours on the left and minutes on the right. In Hebrew 22:35 was shown as 35:22.
+- **Recent apps:** closing Clock or Tasks (or "close all") no longer cancels their alarms and reminders. Apps that restore work after a restart are closed with `am kill` instead of `am force-stop`; one that is still in the foreground stays open. "Clean memory" in Settings uses `am kill` too.
 - **Clock:** an alarm that is pushed aside by another alarm or a timer is now snoozed; before, it disappeared. World clock cities are saved by a language-independent key, so switching the language no longer empties the list or the widget.
 - **Phone:** when one of two calls ends, the remaining call gets its notification back. A call recording that fails to save is deleted and reported as failed instead of "saved".
-- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown.
+- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown. An RCS timeout no longer turns RCS off for that contact for a day.
+- **Keyboard:** delete and BACK remove the selected text; after "select all" they did nothing or left the screen.
+- **Assistant:** a full battery is no longer reported as "not charging".
 - **Fitness:** run tracking asks for precise and approximate location together. Android 12 may ignore a request for precise location alone.
 - **Remote:** the swing button now works for the Electra protocol; it was never sent. Midea and LG still ignore it.
 - **Files, Recorder:** renaming only the letter case of a name works. Recorder reports a recording that could not be saved.

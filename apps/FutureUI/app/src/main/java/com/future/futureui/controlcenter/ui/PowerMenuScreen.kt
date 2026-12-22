@@ -234,7 +234,8 @@ private fun PowerMenuRow(
             .onFocusChanged { if (!it.isFocused) onFocusLost() }
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .focusable(interactionSource = interactionSource)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            // שש שורות, כותרת ורמז חייבים להיכנס ב-480dp
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(

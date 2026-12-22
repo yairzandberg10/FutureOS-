@@ -64,8 +64,8 @@ private fun LapRow(lapLabel: String, time: String, theme: FutureTheme) {
             .focusScale(isFocused, focusedScale = com.future.sharednav.theme.FutureDimens.focusScale)
             .clip(com.future.sharednav.theme.FutureShapes.row)
             .background(com.future.sharednav.focus.animateFocusColor(isFocused, theme.readableAccentColor.copy(alpha = 0.14f), Color.Transparent).value)
-            .focusable(interactionSource = interactionSource)
             .bringIntoViewOnFocus()
+            .focusable(interactionSource = interactionSource)
             .padding(vertical = FutureDimens.spacingSm),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
