@@ -373,8 +373,8 @@ private fun MediaThumbnail(item: MediaItem, onClick: () -> Unit, theme: FutureTh
             .background(theme.textColor.copy(alpha = 0.08f))
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             // GAL-08: clickable כבר מספק יעד פוקוס - בלי focusable נוסף (שיצר שני יעדים מקוננים).
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
     ) {
         bitmap?.let {
             Image(

@@ -392,8 +392,8 @@ private fun AppPickerCell(
             .focusMotion(interaction)
             .clip(shape)
             .background(animateFocusColor(focused, theme.focusFillMenuColor, Color.Transparent).value)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 2.dp),
     ) {
         val icon = rememberAppIcon(app.resolveInfo, pm)

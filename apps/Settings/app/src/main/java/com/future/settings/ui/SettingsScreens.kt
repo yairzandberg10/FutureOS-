@@ -1013,8 +1013,8 @@ fun ColorPicker(currentColor: Color, theme: ThemeConfig, onColorChange: (Color) 
                             CircleShape,
                         )
                         .onFocusChanged { isFocused = it.isFocused }
-                        .focusable().bringIntoViewOnFocus()
-                        .clickable { onColorChange(color) }
+                        .bringIntoViewOnFocus()
+                        .clickable(interactionSource = null, indication = null) { onColorChange(color) }
                 )
             }
         }
@@ -1124,8 +1124,8 @@ private fun WallpaperPhotoTile(photo: com.future.settings.utils.WallpaperPhoto, 
                     onClick(); true
                 } else false
             }
-            .focusable().bringIntoViewOnFocus()
-            .clickable { onClick() }
+            .bringIntoViewOnFocus()
+            .clickable(interactionSource = null, indication = null) { onClick() }
     ) {
         Box(
             modifier = Modifier
@@ -3066,7 +3066,7 @@ fun VolumeSlider(label: String, value: Float, theme: ThemeConfig, summary: Strin
                     else -> false
                 }
             }
-            .focusable().bringIntoViewOnFocus()
+            .bringIntoViewOnFocus().focusable()
             .then(if (inCard) Modifier else Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
             .cardRowFocus({ bgColor.value }, { borderColor.value }, fallbackShape = FutureShapes.lg)
             .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -3162,8 +3162,8 @@ fun SimManagerScreen(navController: NavController, theme: ThemeConfig, viewModel
                                                 CircleShape,
                                             )
                                             .onFocusChanged { isFocused = it.isFocused }
-                                            .focusable().bringIntoViewOnFocus()
-                                            .clickable { viewModel.recolorSim(sim.subscriptionId, color.toArgb()) }
+                                            .bringIntoViewOnFocus()
+                                            .clickable(interactionSource = null, indication = null) { viewModel.recolorSim(sim.subscriptionId, color.toArgb()) }
                                     )
                                 }
                             }

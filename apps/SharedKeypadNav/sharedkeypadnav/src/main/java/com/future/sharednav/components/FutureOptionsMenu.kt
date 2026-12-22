@@ -150,8 +150,8 @@ fun FutureMenuRow(
                     }
                 } else Modifier
             )
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = MenuRowHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MenuRowGap),

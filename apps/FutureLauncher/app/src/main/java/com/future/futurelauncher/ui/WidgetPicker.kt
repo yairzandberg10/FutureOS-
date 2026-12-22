@@ -311,8 +311,8 @@ private fun WidgetAppRow(
             .focusMotion(interaction)
             .clip(RoundedCornerShape(26.dp))
             .background(animateFocusColor(focused, theme.focusFillMenuColor, Color.Transparent).value)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .bringIntoViewOnFocus()
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -371,8 +371,8 @@ private fun WidgetPreviewTile(
             .width(maxOf(w + 8.dp, 92.dp))
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusMotion(interaction)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .bringIntoViewOnFocus(),
+            .bringIntoViewOnFocus()
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
         Box(
             contentAlignment = Alignment.Center,

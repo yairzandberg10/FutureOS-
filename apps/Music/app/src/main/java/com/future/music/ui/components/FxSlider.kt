@@ -79,8 +79,8 @@ fun FxSlider(
                     else -> false
                 }
             }
-            .focusable()
             .bringIntoViewOnFocus()
+            .focusable()
             .clip(shape)
             .background(bg)
             .then(if (isFocused) Modifier.border(FutureDimens.focusBorderControl, accent, shape) else Modifier)

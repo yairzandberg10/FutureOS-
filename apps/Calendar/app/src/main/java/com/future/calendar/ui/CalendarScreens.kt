@@ -495,8 +495,8 @@ private fun WeekDayRow(date: LocalDate, isToday: Boolean, events: List<CalendarE
             .background(bgColor)
             .then(if (isFocused) Modifier.border(width = FutureDimens.focusBorderItem, color = theme.readableAccentColor, shape = shape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .bringIntoViewOnFocus()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -873,8 +873,8 @@ private fun EventRow(event: CalendarEvent, date: LocalDate, theme: FutureTheme, 
             .background(bgColor)
             .then(if (isFocused) Modifier.border(width = FutureDimens.focusBorderItem, color = theme.readableAccentColor, shape = shape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .bringIntoViewOnFocus()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             .onKeyEvent { event2 ->
                 if (isFocused && event2.type == KeyEventType.KeyUp && (event2.key == Key.Menu || event2.key == Key.Settings)) {
                     onMenu(); true
@@ -1064,8 +1064,8 @@ private fun AllDayToggleRow(allDay: Boolean, theme: FutureTheme, onToggle: () ->
             .focusMotion(interactionSource)
             .clip(FutureShapes.md)
             .background(animateFocusColor(isFocused, theme.textColor.copy(alpha = 0.1f), Color.Transparent).value)
+            .bringIntoViewOnFocus()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1089,8 +1089,8 @@ private fun RepeatRow(repeat: EventRepeat, theme: FutureTheme, onCycle: () -> Un
             .focusMotion(interactionSource)
             .clip(FutureShapes.md)
             .background(animateFocusColor(isFocused, theme.textColor.copy(alpha = 0.1f), Color.Transparent).value)
+            .bringIntoViewOnFocus()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onCycle)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -1112,7 +1112,7 @@ private fun TimeStepperField(label: String, hour: Int, minute: Int, theme: Futur
             .clip(shape)
             .background(theme.idleFieldColor)
             .border(FutureDimens.focusBorderControl, ring, shape)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
+            .bringIntoViewOnFocus().focusable(interactionSource = interactionSource)
             .onKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                 when (event.key) {

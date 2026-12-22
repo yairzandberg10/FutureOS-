@@ -253,7 +253,7 @@ fun TextViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit, onMessa
                             .fillMaxWidth()
                             .verticalScroll(scrollState)
                             .focusRequester(focusRequester)
-                            .focusable().bringIntoViewOnFocus()
+                            .focusable()
                             .onKeyEvent { event ->
                                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                                 val step = 400f
@@ -418,8 +418,8 @@ private fun ViewerBackChip(theme: FutureTheme, onBack: () -> Unit) {
             .focusMotion(interactionSource, focusedScale = 1.1f)
             .clip(FutureShapes.pill)
             .background(bgColor)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onBack)
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus(),
+            .bringIntoViewOnFocus()
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onBack),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -671,7 +671,7 @@ fun PdfViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
                         .weight(1f)
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
-                        .focusable().bringIntoViewOnFocus()
+                        .focusable()
                         .onKeyEvent { event ->
                             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                             val step = 500f
