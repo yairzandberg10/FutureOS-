@@ -164,7 +164,7 @@ fun FilesHomeScreen(
                     onClick = onOpenStorage,
                     summary = storage?.let { (used, total) ->
                         val percent = if (total > 0) (used * 100 / total).toInt() else 0
-                        tr("{0} בשימוש מתוך {1}", ltr(repository.formatSize(used)), ltr(repository.formatSize(total))) +
+                        tr("{0} מתוך {1}", ltr(repository.formatSize(used)), ltr(repository.formatSize(total))) +
                             "  ·  " + ltr("$percent%")
                     },
                     icon = FutureIcons.Storage,

@@ -3,6 +3,7 @@ package com.future.sharednav.components
 import com.future.sharednav.icons.FutureIcons
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -116,7 +117,9 @@ fun FutureSettingItem(
                 fontSize = type.title,
                 fontWeight = FutureTypography.weightSemibold,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                // בשורה הממוקדת טקסט ארוך נגלל (כמו ב-FutureListItem) - אחרת אין דרך לקרוא את הסוף שלו
+                overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = if (isFocused) Modifier.basicMarquee() else Modifier,
             )
             if (summary != null) {
                 Text(
@@ -124,8 +127,8 @@ fun FutureSettingItem(
                     color = theme.mutedTextColor,
                     fontSize = type.summary,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
+                    overflow = if (isFocused) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp).then(if (isFocused) Modifier.basicMarquee() else Modifier),
                 )
             }
         }
