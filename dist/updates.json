@@ -34,11 +34,11 @@
     },
     {
       "pkg": "com.future.clock",
-      "version_code": 199,
+      "version_code": 200,
       "version_name": "beta",
       "size": 3355530,
-      "sha256": "7955766b5ea2e1f3614c32d475a2c2d93ccaf7749ef1895243a298e9e6abf382",
-      "asset": "Clock-199.apk"
+      "sha256": "6bd41b19707c0cba6cd3f95e516dc60033f8494b5d43d655bd754e222a29a690",
+      "asset": "Clock-200.apk"
     },
     {
       "pkg": "com.future.contact",
