@@ -36,7 +36,7 @@ object Keypad {
 
     fun waitFor(rule: ComposeTestRule, text: String) {
         runCatching { rule.waitUntil(TIMEOUT_MS) { exists(rule, text) } }
-            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}", it) }
+            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. Log: ${shell("logcat -d -s BACKDBG:W").replace('\n', ';')}", it) }
     }
 
     /** The texts and the focused node on screen, so a timeout in CI says where the app was. */
