@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -168,14 +170,27 @@ fun ContactsListScreen(
     }
     val searchButtonFocus = remember { FocusRequester() }
     val addButtonFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
     LaunchedEffect(hasPermission, tab, inTab.isEmpty()) {
         val target = inTab.firstOrNull { it.id == lastSelectedContactId } ?: inTab.firstOrNull()
-        runCatching {
-            when {
-                target != null -> focusFor(target.id).requestFocus()
-                tab == ContactsTab.CONTACTS && hasPermission -> addButtonFocus.requestFocus()
-                else -> searchButtonFocus.requestFocus()
+        if (target == null) {
+            runCatching {
+                if (tab == ContactsTab.CONTACTS && hasPermission) addButtonFocus.requestFocus()
+                else searchButtonFocus.requestFocus()
             }
+            return@LaunchedEffect
+        }
+        // שורות של LazyColumn נבנות רק בשלב ה-layout, אחרי ה-effect הזה: בקשת פוקוס
+        // מיידית נכשלה בשקט והלשונית נשארה בלי פוקוס, כלומר בלי ספרות ובלי ימינה/שמאלה.
+        focusedContact = null
+        repeat(FOCUS_ATTEMPTS) { attempt ->
+            withFrameNanos { }
+            if (focusedContact != null) return@LaunchedEffect
+            val index = shown.indexOfFirst { it.id == target.id }
+            if (attempt == 0 && index >= 0 && listState.layoutInfo.visibleItemsInfo.none { it.index == index }) {
+                listState.scrollToItem(index)
+            }
+            runCatching { focusFor(target.id).requestFocus() }
         }
     }
 
@@ -263,7 +278,7 @@ fun ContactsListScreen(
                     textColor = theme.textColor,
                 )
                 shown.isEmpty() -> EmptyState(icon = FutureIcons.SearchOff, title = tr("לא נמצאו תוצאות"), textColor = theme.textColor)
-                else -> LazyColumn(contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingXl)) {
+                else -> LazyColumn(state = listState, contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingXl)) {
                     itemsIndexed(shown, key = { _, c -> c.id }) { _, contact ->
                         FutureListItem(
                             title = contact.name,
@@ -335,6 +350,9 @@ fun ContactsListScreen(
         })
     }
 }
+
+/** כמה פריימים מחכים שהשורה הראשונה תיבנה ותקבל פוקוס. */
+private const val FOCUS_ATTEMPTS = 5
 
 /** המחיקה חלה על כל החשבונות של איש הקשר, כולל חשבון מסונכרן (Google) ובמכשירים האחרים שלו. */
 private const val SYNC_DELETE_NOTE = "\nהמחיקה חלה גם על חשבונות מסונכרנים."

@@ -54,6 +54,7 @@ Found by reading the code. Built and tested in CI only, not yet checked on the p
 - **Home screen:** icons sit higher (top padding 30dp to 12dp), and on a short screen the row gap shrinks so the fourth row fits.
 - **Clock:** a pending snooze is kept across a reboot and rings after the phone starts again.
 - **Messages:** a reply typed in a notification that could not be sent is no longer dismissed silently; the notification shows it as not sent.
+- **Contacts:** opening the app or switching tabs could leave no row focused, so digits and left/right did nothing until an arrow was pressed.
 
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 
