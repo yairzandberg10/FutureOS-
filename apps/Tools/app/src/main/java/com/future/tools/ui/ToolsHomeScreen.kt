@@ -99,25 +99,17 @@ fun ToolsHomeScreen(theme: FutureTheme, onOpen: (ToolRoute) -> Unit, lastOpenedR
     val context = LocalContext.current
     val rowFocusRequesters = remember { mutableMapOf<ToolRoute, FocusRequester>() }
     val listState = rememberLazyListState()
-    var focusedEntry by remember { mutableStateOf<ToolEntry?>(null) }
     LaunchedEffect(Unit) {
         val index = TOOL_ENTRIES.indexOfFirst { it.route == lastOpenedRoute }.coerceAtLeast(0)
         // שורה מחוץ למסך לא מורכבת: גוללים אליה, מחכים לפריים, ורק אז מבקשים פוקוס
         listState.scrollToItem(index)
         withFrameNanos { }
-        // הבקשה הראשונה יכולה להיבלע באנימציית החזרה, ואז הפוקוס נחת על שורה אחרת - מנסים עד שהשורה באמת ממוקדת
-        // ונשארת כך שלוש בדיקות ברצף
-        var stable = 0
-        repeat(20) {
-            if (stable == 0) runCatching { rowFocusRequesters.getOrPut(TOOL_ENTRIES[index].route) { FocusRequester() }.requestFocus() }
-            kotlinx.coroutines.delay(30)
-            stable = if (focusedEntry?.route == TOOL_ENTRIES[index].route) stable + 1 else 0
-            if (stable == 3) return@LaunchedEffect
-        }
+        runCatching { rowFocusRequesters.getOrPut(TOOL_ENTRIES[index].route) { FocusRequester() }.requestFocus() }
     }
 
     // ההצמדה למסך הבית עברה מכפתור בכל שורה למקש Options - שורה עם כפתור
     // נוסף דרשה שתי לחיצות חץ לכל כלי, והכפתור בלבל עם פתיחת הכלי עצמו.
+    var focusedEntry by remember { mutableStateOf<ToolEntry?>(null) }
     var menuFor by remember { mutableStateOf<ToolEntry?>(null) }
     onOptionsKeyPress { menuFor = if (menuFor == null) focusedEntry else null }
 
