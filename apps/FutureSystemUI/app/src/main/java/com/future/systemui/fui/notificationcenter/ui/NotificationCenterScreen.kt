@@ -114,7 +114,7 @@ fun NotificationCenterScreen(
 
     val isDarkBackground = wallpaper != null
     val textColor = if (isDarkBackground) Color.White else Color.Black
-    val subTextColor = if (isDarkBackground) Color.LightGray else Color.Gray
+    val subTextColor = if (isDarkBackground) Color.White.copy(alpha = 0.88f) else Color(0xFF48484A)
 
     var isVisible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { isVisible = true }

@@ -202,7 +202,7 @@ fun AlarmScreen(
                 // ערך בלחיצה - היא פותחת בורר מפורש עם כותרת "לכל המעוררים", והערך
                 // הנוכחי מסומן בו.
                 FutureMenuRow(
-                    "נודניק לכל המעוררים: " + snoozeLabel(snoozeLimit),
+                    "נודניק לכולם: " + snoozeLabel(snoozeLimit),
                     FutureIcons.Schedule, theme, {
                         menuOpen = false
                         snoozePickerOpen = true

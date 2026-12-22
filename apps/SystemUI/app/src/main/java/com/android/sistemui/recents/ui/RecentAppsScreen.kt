@@ -80,6 +80,8 @@ fun RecentAppsScreen(
     memorySummary: String? = null,
     accentColor: Color = MaterialTheme.colorScheme.primary
 ) {
+    // הטבעת בצבע ההדגשה: טבעת לבנה נעלמה מעל צילום של אפליקציה בהירה
+    val focusRing = com.future.sharednav.theme.FutureContrast.readableAccent(accentColor, Color(0xFF0E0E10), Color.White)
     // -1 = כפתור "סגור הכל".
     var focusedIndex by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()
@@ -222,6 +224,7 @@ fun RecentAppsScreen(
                                 app = app,
                                 snapshot = snapshots[app.packageName],
                                 isFocused = index == focusedIndex,
+                                focusRing = focusRing,
                                 modifier = Modifier
                                     .animateItem(placementSpec = com.future.sharednav.theme.FutureMotion.Springs.dialogOffset)
                                     .riseIn(index),
@@ -248,7 +251,7 @@ fun RecentAppsScreen(
                                 shadowElevation = 12.dp.toPx(); shape = CircleShape; clip = true
                             }
                             .background(animateFocusColor(clearFocused, Color(0xFF4A4A50), Color(0xE62C2C30)).value)
-                            .border(animateFocusDp(clearFocused, 2.dp, 1.dp).value, animateFocusColor(clearFocused, Color.LightGray, Color.White.copy(alpha = 0.18f)).value, CircleShape),
+                            .border(animateFocusDp(clearFocused, 2.dp, 1.dp).value, animateFocusColor(clearFocused, focusRing, Color.White.copy(alpha = 0.18f)).value, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Rounded.Close, contentDescription = tr("סגור הכל"), tint = Color.White, modifier = Modifier.size(28.dp))
@@ -269,7 +272,7 @@ fun RecentAppsScreen(
 }
 
 @Composable
-private fun RecentAppCard(app: RecentAppInfo, snapshot: ImageBitmap?, isFocused: Boolean, modifier: Modifier = Modifier) {
+private fun RecentAppCard(app: RecentAppInfo, snapshot: ImageBitmap?, isFocused: Boolean, focusRing: Color, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(FutureShapes.radiusXl)
     val scale by animateFloatAsState(
         if (isFocused) 1.03f else 1f,
@@ -323,7 +326,7 @@ private fun RecentAppCard(app: RecentAppInfo, snapshot: ImageBitmap?, isFocused:
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .border(animateFocusDp(isFocused, 2.5.dp, 0.5.dp).value, animateFocusColor(isFocused, Color.White, Color.White.copy(alpha = 0.12f)).value, shape)
+                    .border(animateFocusDp(isFocused, 3.dp, 0.5.dp).value, animateFocusColor(isFocused, focusRing, Color.White.copy(alpha = 0.12f)).value, shape)
             )
         }
     }

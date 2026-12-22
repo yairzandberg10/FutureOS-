@@ -151,7 +151,7 @@ fun ControlCenterScreen(
     val scrollState = rememberScrollState()
     val isDarkBackground = wallpaper != null
     val clockColor = if (isDarkBackground) Color.White else Color.Black
-    val dateColor = if (isDarkBackground) Color.LightGray else Color.Gray
+    val dateColor = if (isDarkBackground) Color.White.copy(alpha = 0.88f) else Color(0xFF48484A)
 
     CompositionLocalProvider(
         LocalLayoutDirection provides com.future.sharednav.i18n.Tr.layoutDirection,
@@ -539,7 +539,7 @@ fun ControlCenterScreen(
                                                     newList[index] = all[nextIdx].id
                                                     bottomToggleIds = newList
                                                 },
-                                                labelColor = clockColor
+                                                labelColor = Color(0xFF111114)
                                             )
                                         }
                                     }

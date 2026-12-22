@@ -18,7 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.future.files.data.FileCategory
 import com.future.files.data.FileRepository
@@ -60,14 +63,29 @@ fun FilesHomeScreen(
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
     val firstKey = recents?.firstOrNull()?.entry?.file?.absolutePath ?: "cat:${HomeCategory.entries.first().name}"
-    // מישהו במסך כבר ממוקד - לא לוקחים ממנו את הפוקוס כשהסריקה מסתיימת.
-    var homeHasFocus by remember { mutableStateOf(false) }
+    val bringers = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    // המשתמש כבר לחץ על מקש - לא לוקחים ממנו את הפוקוס כשהסריקה מסתיימת.
+    var userMoved by remember { mutableStateOf(false) }
+    // לכל פריט: מי ממוקד עכשיו, ודרך לגלול אליו גם בלי שינוי פוקוס.
+    fun tracked(key: String) = Modifier
+        .bringIntoViewRequester(bringers.getOrPut(key) { BringIntoViewRequester() })
+        .onFocusChanged { if (it.hasFocus) focusedKey = key }
     LaunchedEffect(recents == null) {
-        if (homeHasFocus) return@LaunchedEffect
+        if (userMoved) {
+            // רשימת "אחרונים" שנטענה דוחפת את הפריט הממוקד אל מתחת למסך. אם הוא
+            // האחרון, גם ↓ נוסף לא היה מחזיר אותו - לכן גוללים אליו כאן.
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            focusedKey?.let { bringers[it]?.bringIntoView() }
+            return@LaunchedEffect
+        }
         val wanted = lastFocusKey?.takeIf { it in requesters } ?: firstKey
+        // הבקשה הראשונה יכולה להיבלע באנימציית הכניסה - מנסים עד שהפריט באמת ממוקד.
         repeat(10) {
-            if (runCatching { requester(wanted).requestFocus() }.isSuccess) return@LaunchedEffect
+            if (userMoved) return@LaunchedEffect
+            runCatching { requester(wanted).requestFocus() }
             kotlinx.coroutines.delay(30)
+            if (focusedKey == wanted) return@LaunchedEffect
         }
     }
 
@@ -80,7 +98,7 @@ fun FilesHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .onFocusChanged { homeHasFocus = it.hasFocus }
+                .onPreviewKeyEvent { userMoved = true; false }
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = FutureDimens.spacingLg),
         ) {
@@ -108,6 +126,7 @@ fun FilesHomeScreen(
                             summary = summary,
                             icon = categoryIcon(categorize(file)),
                             showChevron = false,
+                            modifier = tracked(file.absolutePath),
                             focusRequester = requester(file.absolutePath),
                         )
                     }
@@ -128,7 +147,7 @@ fun FilesHomeScreen(
                                 label = cat.label,
                                 theme = theme,
                                 onClick = { onOpenCategory(cat) },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).then(tracked("cat:${cat.name}")),
                                 focusRequester = requester("cat:${cat.name}"),
                             )
                         }
@@ -149,6 +168,7 @@ fun FilesHomeScreen(
                             "  ·  " + ltr("$percent%")
                     },
                     icon = FutureIcons.Storage,
+                    modifier = tracked("storage"),
                     focusRequester = requester("storage"),
                 )
             }
