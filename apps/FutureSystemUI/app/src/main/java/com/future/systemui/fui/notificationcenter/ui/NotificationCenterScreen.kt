@@ -193,11 +193,11 @@ fun NotificationCenterScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(top = com.future.systemui.fui.statusbar.logic.StatusBarLayoutManager.HEIGHT_DP.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(vertical = 8.dp)
                 ) {
                     // כותרת עליונה: שעון ותאריך
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top
                     ) {
@@ -222,13 +222,14 @@ fun NotificationCenterScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // רשימת התראות נגללת
                     LazyColumn(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
+                        // השוליים בתוך הרשימה: היא חותכת בגבולות שלה, וכרטיס ממוקד גדל מעט
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
                     ) {
                         if (ncManager.notifications.isEmpty()) {
                             // תצוגה כשאין התראות
@@ -303,6 +304,7 @@ fun NotificationCenterScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .navigationBarsPadding()
+                            .padding(horizontal = 16.dp)
                             .padding(bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -339,6 +341,7 @@ fun NotificationCenterScreen(
 /**
  * פריט התראה בודד ברשימה
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NotificationItem(
     sbn: StatusBarNotification,
@@ -383,6 +386,8 @@ fun NotificationItem(
         }
     }
     LaunchedEffect(showOptions) { if (showOptions) selectedOptionIndex = 0 }
+    // האפשרויות מסודרות בכיוון השפה: בעברית הבאה בתור נמצאת משמאל.
+    val leftStep = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) 1 else -1
 
     // מקש Options הפיזי נחסם ברמת המערכת (StatusBarAccessibilityService) ולעולם לא
     // מגיע כ-Key.Menu לכאן - זו הדרך האמיתית שהוא פותח/סוגר את תפריט האפשרויות של
@@ -425,9 +430,11 @@ fun NotificationItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .animateContentSize(animationSpec = tween(FutureMotion.DurationStandard))
             .focusEffect(isFocused, shape, focusedScale = 1.02f)
             .clip(shape)
+            // אחרי focusEffect: animateContentSize חותך לגודל המקורי, ומבחוץ הוא חתך
+            // את הטבעת של הכרטיס המוגדל.
+            .animateContentSize(animationSpec = tween(FutureMotion.DurationStandard))
             // סימון אחד בלבד: הטבעת של focusEffect. קודם נוספה עליה עוד מסגרת אפורה
             // של 2dp, כך שכרטיס ממוקד קיבל שתי טבעות זו בתוך זו.
             .background(cardBackground)
@@ -439,13 +446,13 @@ fun NotificationItem(
                         // ניווט בין הפעולות הזמינות בתפריט
                         Key.DirectionLeft -> {
                             if (event.type == KeyEventType.KeyDown) {
-                                selectedOptionIndex = (selectedOptionIndex - 1 + options.size) % options.size
+                                selectedOptionIndex = (selectedOptionIndex + leftStep + options.size) % options.size
                             }
                             true
                         }
                         Key.DirectionRight -> {
                             if (event.type == KeyEventType.KeyDown) {
-                                selectedOptionIndex = (selectedOptionIndex + 1) % options.size
+                                selectedOptionIndex = (selectedOptionIndex - leftStep + options.size) % options.size
                             }
                             true
                         }
@@ -502,11 +509,12 @@ fun NotificationItem(
                     }
                 }
             }
+            // לפני clickable (יעד הפוקוס) - אחרת הוא לא רואה את הפוקוס ולא גולל לכרטיס
+            .bringIntoViewOnFocus()
             // לחיצה רגילה - הרחבה/צמצום של פרטי ההתראה
             .clickable(interactionSource = interactionSource, indication = null, onClick = {
                 if (showOptions) showOptions = false else isExpanded = !isExpanded
             })
-            .focusable(interactionSource = interactionSource).bringIntoViewOnFocus()
             // כרטיס מעט "שמן" יותר (8dp -> 13dp, אייקון 32 -> 38, תקציר בשתי שורות).
             .padding(horizontal = 14.dp, vertical = 13.dp)
     ) {
@@ -517,10 +525,11 @@ fun NotificationItem(
             if (optionsVisible) {
                 // תפריט אפשרויות (Overlay) - פעולות אמיתיות מההתראה + השתקה/חזרה,
                 // ניתנות לניווט בין הכפתורים עם חצי כיוון ובחירה עם OK.
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
+                // שורה שנשברת: עם שתי פעולות של האפליקציה הכפתורים לא נכנסים בשורה אחת.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     options.forEachIndexed { index, option ->
                         val isSelected = index == selectedOptionIndex
@@ -530,6 +539,8 @@ fun NotificationItem(
                             color = textColor,
                             fontSize = FutureTypography.summary,
                             fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = androidx.compose.ui.text.TextStyle(shadow = legibilityShadow),
                             modifier = Modifier
                                 .clip(CircleShape)

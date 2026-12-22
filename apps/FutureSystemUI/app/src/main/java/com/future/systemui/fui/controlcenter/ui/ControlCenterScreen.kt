@@ -506,7 +506,8 @@ fun ControlCenterScreen(
                                     }
                                 }
                                 "media" -> {
-                                    Box(modifier = Modifier.animateContentSize()) {
+                                    // בלי animateContentSize: הוא חותך את הטבעת של הכרטיס הממוקד
+                                    Box {
                                         MusicPlayerCard(manager = manager, labelColor = clockColor)
                                     }
                                 }

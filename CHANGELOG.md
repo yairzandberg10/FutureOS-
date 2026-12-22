@@ -4,6 +4,15 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Focus rings and cards that were cut off (2026-12-22)
+
+In FutureUI, SystemUI and FutureSystemUI. Not yet checked on the phone.
+
+- **Notification center:** the focus ring of a notification is complete. The card grows slightly on focus, and both its own size animation and the list cut the ring off. In the options of a notification, the arrows move in the direction they point in Hebrew, and buttons that do not fit wrap to a second row.
+- **Lock screen:** only notification cards that fit completely are shown, starting with the focused one. Three were always shown, so the lowest one was cut and pushed the bottom row off the screen.
+- **Control Center:** the focus ring of the music card is no longer cut off.
+- **Power menu:** all six rows fit on the screen.
+
 ### Bug pass across the suite (2026-12-22)
 
 Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.

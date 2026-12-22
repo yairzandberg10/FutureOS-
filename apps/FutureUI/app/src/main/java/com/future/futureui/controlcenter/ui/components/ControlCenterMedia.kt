@@ -46,8 +46,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(shape)
                 .focusEffect(isFocused, shape)
+                .clip(shape)
                 .background(SystemGlass.panel)
                 .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(interactionSource = interactionSource, indication = null) { manager.openNotificationAccessSettings() }
@@ -68,8 +68,8 @@ fun MusicPlayerCard(manager: ControlManager, labelColor: Color = Color.Black) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(65.dp)
-                .clip(shape)
                 .focusEffect(isFocused, shape)
+                .clip(shape)
                 .background(SystemGlass.panel)
                 .border(SystemGlass.hairlineWidth, SystemGlass.hairline, shape)
                 .clickable(
