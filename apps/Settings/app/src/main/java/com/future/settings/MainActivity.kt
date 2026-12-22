@@ -34,14 +34,6 @@ class MainActivity : ComponentActivity() {
     // המכשיר האמיתי הוא מקלדת T9 בלבד בלי מסך מגע - מבטלים קלט מגע לגמרי כדי
     // שההתנהגות תישאר תואמת לחומרה האמיתית. לא פוגע בניווט/הפעלה במקשים -
     // dispatchKeyEvent הוא נתיב נפרד לגמרי מ-dispatchTouchEvent.
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        val handled = super.dispatchKeyEvent(event)
-        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
-            backdbg("activity action=${event.action} handled=$handled enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
-        }
-        return handled
-    }
-
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,7 +86,6 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .onKeyEvent { event ->
                             if (event.key != Key.Back) return@onKeyEvent false
-                            backdbg("compose ${event.type} seen=${backDownSeen.get()} canceled=${event.nativeKeyEvent.isCanceled} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
                             when (event.type) {
                                 KeyEventType.KeyDown -> {
                                     if (event.nativeKeyEvent.repeatCount == 0) backDownSeen.set(true)
@@ -159,8 +150,4 @@ class MainActivity : ComponentActivity() {
         private val PKG_RE = Regex("""^com\.future\.[a-z0-9_.]{1,64}$""")
         private val CRASH_ID_RE = Regex("""^[0-9a-f-]{36}$""")
     }
-}
-
-internal fun backdbg(line: String) {
-    System.setProperty("backdbg", System.getProperty("backdbg", "") + line + "; ")
 }
