@@ -14,6 +14,8 @@ Found by reading the code. Built and tested in CI only, not yet checked on the p
 - **Messages:** an incoming SMS that could not be stored (full disk) crashed the app without any notification; a failed delivery report was shown as delivered.
 - **Notes:** leaving a new note right after typing could save it twice.
 - **Home screen:** icons sit higher (top padding 30dp to 12dp), and on a short screen the row gap shrinks so the fourth row fits.
+- **Clock:** a pending snooze is kept across a reboot and rings after the phone starts again.
+- **Messages:** a reply typed in a notification that could not be sent is no longer dismissed silently; the notification shows it as not sent.
 
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 

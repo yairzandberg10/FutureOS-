@@ -107,6 +107,10 @@ object AlarmLogic {
     private const val ALARMS_KEY = "alarms_list"
     private const val SNOOZE_LIMIT_KEY = "snooze_limit"
     private const val SNOOZE_COUNT_PREFIX = "snooze_count_"
+    /** מועד הנודניק הפתוח - AlarmManager מוחק אותו באתחול, וכך אפשר לתזמן אותו מחדש. */
+    private const val SNOOZE_AT_PREFIX = "snooze_at_"
+    /** נודניק שהמועד שלו עבר בזמן שהמכשיר היה כבוי עוד יצלצל עד כמה זמן אחריו. */
+    private const val SNOOZE_LATE_LIMIT_MILLIS = 30 * 60 * 1000L
     /** העתק של הרשימה הפגומה - שמירה הבאה דורסת את ALARMS_KEY, ובלי זה הנתונים הולכים לאיבוד. */
     private const val ALARMS_CORRUPT_KEY = "alarms_list_corrupt"
     private val gson = Gson()
@@ -163,12 +167,12 @@ object AlarmLogic {
         val keptIds = alarms.mapTo(HashSet()) { it.id }
         previous.filter { it.id !in keptIds }.forEach { removed ->
             cancelAlarm(context, alarmManager, removed)
-            cancelRequestCode(context, alarmManager, snoozeRequestCode(removed.id))
+            cancelSnooze(context, alarmManager, removed.id)
         }
         val previousById = previous.associateBy { it.id }
         alarms.forEach { alarm ->
             // נודניק פתוח של מעורר שכובה או נערך לא צולצל על הנתונים הישנים.
-            if (previousById[alarm.id] != alarm) cancelRequestCode(context, alarmManager, snoozeRequestCode(alarm.id))
+            if (previousById[alarm.id] != alarm) cancelSnooze(context, alarmManager, alarm.id)
             if (alarm.isEnabled) scheduleAlarm(context, alarmManager, alarm) else cancelAlarm(context, alarmManager, alarm)
         }
         // הווידג'ט מציג את המעורר הבא - מבקשים ממנו להתעדכן עכשיו, לא רק כל 30 דקות.
@@ -194,6 +198,7 @@ object AlarmLogic {
         // ולכן הנודניק שלו לא צלצל אף פעם (CLK-D01). כיבוי או עריכה של המעורר
         // מבטלים את הנודניק ב-saveAlarms, כך שנודניק שהגיע לכאן עדיין רצוי.
         if (isSnooze) {
+            prefs(context).edit().remove(snoozeAtKey(alarmId)).apply()
             FutureContentWidget.refresh(context, ClockWidgetProvider::class.java)
             return firedAlarm
         }
@@ -227,6 +232,8 @@ object AlarmLogic {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         getAlarms(context).forEach { alarm ->
             if (alarm.isEnabled) scheduleAlarm(context, alarmManager, alarm)
+            // גם למעורר כבוי: מעורר חד-פעמי כבוי כבר בזמן שהנודניק שלו ממתין.
+            restoreSnooze(context, alarmManager, alarm.id)
         }
         // טיימר שרץ לא שורד אתחול/שינוי שעה ב-AlarmManager - מתזמנים אותו מחדש לשעת הסיום.
         runningTimer(context)?.let { (end, total) -> scheduleTimer(context, end, total) }
@@ -262,19 +269,41 @@ object AlarmLogic {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val countKey = snoozeCountKey(originalAlarmId)
         prefs(context).edit().putInt(countKey, prefs(context).getInt(countKey, 0) + 1).apply()
-        val snoozeId = snoozeRequestCode(originalAlarmId)
+        val minutes = snoozeMinutesFor(context, originalAlarmId)
+        val triggerAt = Calendar.getInstance().apply { add(Calendar.MINUTE, minutes) }.timeInMillis
+        prefs(context).edit().putLong(snoozeAtKey(originalAlarmId), triggerAt).apply()
+        setSnoozeAlarm(context, alarmManager, originalAlarmId, triggerAt)
+    }
+
+    private fun setSnoozeAlarm(context: Context, alarmManager: AlarmManager, alarmId: Int, triggerAt: Long) {
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = ACTION_ALARM_FIRED
-            putExtra(EXTRA_ALARM_ID, originalAlarmId)
+            putExtra(EXTRA_ALARM_ID, alarmId)
             putExtra(EXTRA_IS_SNOOZE, true)
         }
         val pendingIntent = PendingIntent.getBroadcast(
-            context, snoozeId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            context, snoozeRequestCode(alarmId), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val minutes = snoozeMinutesFor(context, originalAlarmId)
-        val triggerAt = Calendar.getInstance().apply { add(Calendar.MINUTE, minutes) }.timeInMillis
         setExactSafely(context, alarmManager, triggerAt, pendingIntent)
     }
+
+    private fun restoreSnooze(context: Context, alarmManager: AlarmManager, alarmId: Int) {
+        val triggerAt = prefs(context).getLong(snoozeAtKey(alarmId), 0L)
+        if (triggerAt == 0L) return
+        val now = System.currentTimeMillis()
+        if (now - triggerAt > SNOOZE_LATE_LIMIT_MILLIS) {
+            prefs(context).edit().remove(snoozeAtKey(alarmId)).apply()
+        } else {
+            setSnoozeAlarm(context, alarmManager, alarmId, maxOf(triggerAt, now + 1_000L))
+        }
+    }
+
+    private fun cancelSnooze(context: Context, alarmManager: AlarmManager, alarmId: Int) {
+        prefs(context).edit().remove(snoozeAtKey(alarmId)).apply()
+        cancelRequestCode(context, alarmManager, snoozeRequestCode(alarmId))
+    }
+
+    private fun snoozeAtKey(alarmId: Int) = "$SNOOZE_AT_PREFIX$alarmId"
 
     /**
      * מזהה request code נפרד לנודניק (לא מתנגש עם ה-PendingIntent של האזעקה
