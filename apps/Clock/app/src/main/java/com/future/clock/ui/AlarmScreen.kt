@@ -604,7 +604,7 @@ fun TimePickerOverlay(alarm: Alarm, theme: FutureTheme, isNew: Boolean = false, 
                         noVibrate = !vibrate,
                         snoozeMinutes = snoozeMinutes,
                         gradualVolume = gradualVolume,
-                    )
+                    ).editedFrom(alarm)
                 )
             }, modifier = Modifier.weight(1f))
         }

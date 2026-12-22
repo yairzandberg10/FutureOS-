@@ -106,4 +106,18 @@ class UniqueIdsTest {
         assertEquals(8, fixed[1].hour)
         assertEquals(30, fixed[1].minute)
     }
+
+    @Test
+    fun `changing the time or days of an alarm that is off turns it on`() {
+        val off = Alarm(1, 7, 0, emptySet(), isEnabled = false)
+        assertEquals(true, off.copy(hour = 8).editedFrom(off).isEnabled)
+        assertEquals(true, off.copy(minute = 5).editedFrom(off).isEnabled)
+        assertEquals(true, off.copy(days = setOf(2)).editedFrom(off).isEnabled)
+    }
+
+    @Test
+    fun `changing only the label keeps an alarm that is off, off`() {
+        val off = Alarm(1, 7, 0, emptySet(), isEnabled = false)
+        assertEquals(false, off.copy(label = "x").editedFrom(off).isEnabled)
+    }
 }

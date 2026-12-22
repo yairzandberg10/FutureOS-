@@ -100,6 +100,13 @@ data class Alarm(
 ) {
     val vibrate: Boolean get() = !noVibrate
     val effectiveSnoozeMinutes: Int get() = if (snoozeMinutes > 0) snoozeMinutes else SNOOZE_MINUTES
+
+    /**
+     * המעורר כפי שנשמר אחרי עריכה. מי שמכוון שעה או ימים למעורר כבוי מצפה שיצלצל, ולכן
+     * השינוי מפעיל אותו. שינוי של תווית או צליל בלבד לא מדליק מעורר כבוי.
+     */
+    fun editedFrom(before: Alarm): Alarm =
+        if (hour != before.hour || minute != before.minute || days != before.days) copy(isEnabled = true) else this
 }
 
 object AlarmLogic {
