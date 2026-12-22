@@ -34,9 +34,13 @@ class MainActivity : ComponentActivity() {
     // המכשיר האמיתי הוא מקלדת T9 בלבד בלי מסך מגע - מבטלים קלט מגע לגמרי כדי
     // שההתנהגות תישאר תואמת לחומרה האמיתית. לא פוגע בניווט/הפעלה במקשים -
     // dispatchKeyEvent הוא נתיב נפרד לגמרי מ-dispatchTouchEvent.
+    private fun backdbg(line: String) {
+        System.setProperty("backdbg", System.getProperty("backdbg", "") + line + "; ")
+    }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
-            android.util.Log.w("BACKDBG", "activity action=${event.action} focus=${currentFocus?.javaClass?.simpleName} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
+            backdbg("activity action=${event.action} focus=${currentFocus?.javaClass?.simpleName} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
         }
         return super.dispatchKeyEvent(event)
     }
@@ -93,7 +97,7 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .onKeyEvent { event ->
                             if (event.key != Key.Back) return@onKeyEvent false
-                            android.util.Log.w("BACKDBG", "compose ${event.type} seen=${backDownSeen.get()} canceled=${event.nativeKeyEvent.isCanceled} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
+                            backdbg("compose ${event.type} seen=${backDownSeen.get()} canceled=${event.nativeKeyEvent.isCanceled} enabled=${onBackPressedDispatcher.hasEnabledCallbacks()}")
                             when (event.type) {
                                 KeyEventType.KeyDown -> {
                                     if (event.nativeKeyEvent.repeatCount == 0) backDownSeen.set(true)

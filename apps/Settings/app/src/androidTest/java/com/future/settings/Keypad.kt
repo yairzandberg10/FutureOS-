@@ -36,8 +36,13 @@ object Keypad {
 
     fun waitFor(rule: ComposeTestRule, text: String) {
         runCatching { rule.waitUntil(TIMEOUT_MS) { exists(rule, text) } }
-            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. Log: ${shell("logcat -d -s BACKDBG:W").replace('\n', ';')}", it) }
+            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. Log: ${System.getProperty("backdbg")}. ${windows()}", it) }
     }
+
+    private fun windows(): String =
+        (shell("dumpsys input_method") + shell("dumpsys window")).lines()
+            .filter { "mInputShown" in it || "mCurrentFocus" in it || "mFocusedApp" in it }
+            .joinToString(" ; ") { it.trim() }
 
     /** The texts and the focused node on screen, so a timeout in CI says where the app was. */
     private fun screen(rule: ComposeTestRule): String =
