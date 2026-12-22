@@ -92,9 +92,10 @@ class MainActivity : ComponentActivity() {
                                     true
                                 }
                                 KeyEventType.KeyUp -> {
-                                    if (backDownSeen.getAndSet(false) && !event.nativeKeyEvent.isCanceled) {
-                                        onBackPressedDispatcher.onBackPressed()
-                                    }
+                                    // KeyDown שלא עבר כאן (לא היה עדיין פוקוס) טופל ב-Activity, ולכן גם
+                                    // ה-KeyUp שלו עובר הלאה - בליעה שלו הייתה מאבדת את ה-BACK.
+                                    if (!backDownSeen.getAndSet(false)) return@onKeyEvent false
+                                    if (!event.nativeKeyEvent.isCanceled) onBackPressedDispatcher.onBackPressed()
                                     true
                                 }
                                 else -> false

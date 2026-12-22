@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.future.messages.data.SmsRepository
+import com.future.sharednav.i18n.tr
 
 /**
  * פעולות מתוך התראת הודעה נכנסת: תשובה מהירה (RemoteInput) וסימון כנקרא -
@@ -22,8 +23,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
         Thread {
             try {
                 val repository = SmsRepository(context)
-                if (intent.action == ACTION_REPLY && !reply.isNullOrEmpty()) {
-                    repository.sendMessage(address, reply)
+                if (intent.action == ACTION_REPLY && !reply.isNullOrEmpty() && repository.sendMessage(address, reply) == null) {
+                    // בלי זה ההתראה נסגרת כאילו התשובה יצאה, והטקסט שהוקלד אובד
+                    SmsDeliverReceiver.notifyIncoming(context, address, tr("לא נשלח") + ": " + reply)
+                    return@Thread
                 }
                 if (threadId >= 0) repository.markThreadRead(threadId)
                 context.getSystemService(NotificationManager::class.java).cancel(notificationId)

@@ -79,6 +79,12 @@ class CallService : InCallService() {
             lastCallEndedAt = System.currentTimeMillis()
             stopRecording()
         }
+        val active = _activeCall.value
+        if (active != null) {
+            // נותקה שיחה אחרת (בהמתנה), והשיחה הפעילה נמשכת
+            onCallStateKnown(active.details.state)
+            return
+        }
         notifyCallNoLongerRinging()
         cancelOngoingNotification()
     }

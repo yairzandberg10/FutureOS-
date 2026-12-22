@@ -43,6 +43,20 @@ Found by reading the code and the CI lint reports. Built and unit-tested in CI o
 - **Tools:** skipping a Pomodoro focus round no longer gives a long break. **Music:** the default equalizer preset name is translated.
 - **Control Center** (FutureUI, FutureSystemUI, SystemUI): media buttons follow a restarted player instead of its dead session.
 
+### Bug fixes: crashes, calls, calendar, notes, home screen (2026-12-22)
+
+Found by reading the code. Built and tested in CI only, not yet checked on the phone.
+
+- **Calendar:** on a phone with no account there is no writable calendar, so no event could be saved. A local "FutureOS" calendar is now created on the first save.
+- **Flashlight / Recorder:** turning on the torch when the camera is busy, or recording with almost no free space, crashed the app (service stopped before `startForeground`).
+- **Messages:** a failed delivery report was shown as delivered.
+- **Notes:** leaving a new note right after typing could save it twice.
+- **Home screen:** icons sit higher (top padding 30dp to 12dp), and on a short screen the row gap shrinks so the fourth row fits.
+- **Clock:** a pending snooze is kept across a reboot and rings after the phone starts again.
+- **Messages:** a reply typed in a notification that could not be sent is no longer dismissed silently; the notification shows it as not sent.
+- **Contacts:** opening the app or switching tabs could leave no row focused, so digits and left/right did nothing until an arrow was pressed.
+- **Settings:** a BACK press whose key-down arrived before anything was focused is no longer swallowed.
+
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 
 From a device report. Built in CI only, not yet checked on the phone.

@@ -1,6 +1,9 @@
 package com.future.settings
 
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,7 +34,26 @@ object Keypad {
     fun exists(rule: ComposeTestRule, text: String): Boolean =
         rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    fun waitFor(rule: ComposeTestRule, text: String) = rule.waitUntil(TIMEOUT_MS) { exists(rule, text) }
+    fun waitFor(rule: ComposeTestRule, text: String) {
+        runCatching { rule.waitUntil(TIMEOUT_MS) { exists(rule, text) } }
+            .onFailure { throw AssertionError("\"$text\" not on screen. Screen: ${screen(rule)}. ${windows()}", it) }
+    }
+
+    private fun windows(): String =
+        (shell("dumpsys input_method") + shell("dumpsys window")).lines()
+            .filter { "mInputShown" in it || "mCurrentFocus" in it || "mFocusedApp" in it }
+            .joinToString(" ; ") { it.trim() }
+
+    /** The texts and the focused node on screen, so a timeout in CI says where the app was. */
+    private fun screen(rule: ComposeTestRule): String =
+        rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .mapNotNull { node ->
+                val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString()
+                val focused = node.config.getOrNull(SemanticsProperties.Focused) == true
+                if (text == null && !focused) null else (if (focused) "[focused] " else "") + text.orEmpty()
+            }
+            .joinToString(" | ")
 
     fun waitGone(rule: ComposeTestRule, text: String) = rule.waitUntil(TIMEOUT_MS) { !exists(rule, text) }
 
