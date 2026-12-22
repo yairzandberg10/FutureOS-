@@ -34,11 +34,11 @@
     },
     {
       "pkg": "com.future.clock",
-      "version_code": 198,
+      "version_code": 199,
       "version_name": "beta",
-      "size": 3355506,
-      "sha256": "8f648b9f5f407c5b9b3e2873be43050c5effec63e2f2f5428cf03e827a8ce79c",
-      "asset": "Clock-198.apk"
+      "size": 3355530,
+      "sha256": "7955766b5ea2e1f3614c32d475a2c2d93ccaf7749ef1895243a298e9e6abf382",
+      "asset": "Clock-199.apk"
     },
     {
       "pkg": "com.future.contact",
@@ -90,19 +90,19 @@
     },
     {
       "pkg": "com.future.systemui",
-      "version_code": 198,
+      "version_code": 199,
       "version_name": "beta",
-      "size": 3641306,
-      "sha256": "9812aa9d0e6d428cb655a5e634f0ee7b2406e408b67cf38e4d45fd5c79bd4702",
-      "asset": "FutureSystemUI-198.apk"
+      "size": 3641310,
+      "sha256": "4e7f76576e35ba765d29dfba7e686daca8725611ef4ff7c9b96e6bbe9801835e",
+      "asset": "FutureSystemUI-199.apk"
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 198,
+      "version_code": 199,
       "version_name": "beta",
       "size": 3510914,
-      "sha256": "447531b285a8903f7d25f89a322c2df16cef00abbd3f512bdd0abd252ea7758c",
-      "asset": "FutureUI-198.apk"
+      "sha256": "21b845e9037708ab06f49dfa62e46082ae2e24df26440ded4f8d3856c9ae70b9",
+      "asset": "FutureUI-199.apk"
     },
     {
       "pkg": "com.future.gallery",
