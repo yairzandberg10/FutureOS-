@@ -134,6 +134,25 @@ class ConversationAggregator {
         if (!isRead) acc.unread++
     }
 
+    /** true אם MMS מהתאריך הזה חדש ממה שיש בשיחה, או שאין בה SMS בכלל. */
+    fun isNewer(threadId: Long, date: Long): Boolean = byThread[threadId].let { it?.address == null || date > it.lastDate }
+
+    /** שיחה שיש בה רק MMS - צריך להביא לה גם כתובת. */
+    fun needsAddress(threadId: Long): Boolean = byThread[threadId]?.address == null
+
+    /**
+     * MMS שחדש מה-SMS האחרון הופך להודעה האחרונה. [address] נחוץ רק לשיחה בלי SMS.
+     * לא נספר כלא-נקרא: סימון שיחה כנקראה מעדכן רק SMS.
+     */
+    fun addMms(threadId: Long, address: String?, text: String, date: Long) {
+        if (!isNewer(threadId, date)) return
+        val acc = byThread.getOrPut(threadId) { Acc() }
+        acc.address = acc.address ?: address ?: return
+        acc.lastText = text
+        acc.lastDate = date
+        acc.lastId = NO_ID
+    }
+
     /** ה-_id של ההודעה האחרונה בכל שיחה (רק לשורות שנוספו עם id). */
     fun lastMessageIds(): List<Long> =
         byThread.values.mapNotNull { acc -> acc.lastId.takeIf { acc.address != null && it != NO_ID } }

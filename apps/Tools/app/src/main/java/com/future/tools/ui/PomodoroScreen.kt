@@ -73,7 +73,8 @@ fun PomodoroScreen(theme: FutureTheme, onBack: () -> Unit) {
         val next = when (phase) {
             PomodoroPhase.FOCUS -> {
                 if (completed) completedFocusCycles += 1
-                if (completedFocusCycles % 4 == 0) PomodoroPhase.LONG_BREAK else PomodoroPhase.SHORT_BREAK
+                // דילוג לא מזכה בהפסקה ארוכה (0 % 4 == 0 נתן אותה כבר בדילוג הראשון).
+                if (completed && completedFocusCycles % 4 == 0) PomodoroPhase.LONG_BREAK else PomodoroPhase.SHORT_BREAK
             }
             PomodoroPhase.SHORT_BREAK, PomodoroPhase.LONG_BREAK -> PomodoroPhase.FOCUS
         }
@@ -124,7 +125,7 @@ fun PomodoroScreen(theme: FutureTheme, onBack: () -> Unit) {
                             fontFamily = FutureTypography.monoFamily
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text("מחזורי מיקוד שהושלמו: $completedFocusCycles", color = theme.mutedTextColor, fontSize = FutureTypography.summary)
+                        Text(tr("מחזורי מיקוד שהושלמו: {0}", completedFocusCycles), color = theme.mutedTextColor, fontSize = FutureTypography.summary)
                     }
                 }
 

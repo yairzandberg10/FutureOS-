@@ -62,11 +62,15 @@ class CallService : InCallService() {
         call.unregisterCallback(callCallback)
         calls.remove(call)
         val remaining = calls.lastOrNull()
-        if (_activeCall.value == call && remaining != null) {
-            // נשארה שיחה אחרת (בהמתנה או פעילה) - היא הופכת לפעילה, ומשחררים אותה מהמתנה
-            _activeCall.value = remaining
-            _callState.value = remaining.details.state
-            if (remaining.details.state == Call.STATE_HOLDING) remaining.unhold()
+        if (remaining != null) {
+            if (_activeCall.value == call) {
+                // נשארה שיחה אחרת (בהמתנה או פעילה) - היא הופכת לפעילה, ומשחררים אותה מהמתנה
+                _activeCall.value = remaining
+                _callState.value = remaining.details.state
+                if (remaining.details.state == Call.STATE_HOLDING) remaining.unhold()
+            }
+            // הניתוק של השיחה שהסתיימה ביטל את ההתראות - מחזירים אותן לשיחה שנשארה.
+            _callState.value?.let(::onCallStateKnown)
             return
         }
         if (_activeCall.value == call) {
@@ -405,9 +409,12 @@ class CallService : InCallService() {
 
         fun stopRecording() {
             if (!_isRecording.value) return
+            var saved = false
             try {
                 recorder?.stop()
+                saved = true
             } catch (e: Exception) {
+                // stop() זורק כשלא נקלט שמע (הקלטה של רגע) - הקובץ לא ניתן להשמעה.
                 Log.w(TAG, "recording stop failed", e)
             } finally {
                 recorder?.release()
@@ -419,13 +426,15 @@ class CallService : InCallService() {
                 val resolver = recordingResolver
                 if (uri != null && resolver != null) {
                     runCatching {
-                        resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+                        if (saved) resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+                        else resolver.delete(uri, null, null)
                     }
                 }
                 // ההקלטה נשמרה בתיקייה שהמשתמש לא מכיר - אומרים לו איפה למצוא אותה (DL-27)
                 recordingContext?.let { appContext ->
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        android.widget.Toast.makeText(appContext, "ההקלטה נשמרה בתיקייה: הקלטות/$RECORDINGS_FOLDER", android.widget.Toast.LENGTH_LONG).show()
+                        val message = if (saved) "ההקלטה נשמרה בתיקייה: הקלטות/$RECORDINGS_FOLDER" else tr("ההקלטה נכשלה")
+                        android.widget.Toast.makeText(appContext, message, android.widget.Toast.LENGTH_LONG).show()
                     }
                 }
                 recordingContext = null

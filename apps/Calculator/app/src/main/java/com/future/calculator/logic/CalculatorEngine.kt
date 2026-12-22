@@ -35,6 +35,9 @@ object CalculatorEngine {
     /** תקרת ספרות קלט גולמי, כדי שהתוצאה תמיד תיכנס למסך הקבוע. */
     const val MAX_INPUT_DIGITS = 15
 
+    /** מעל 10^9999 התוצאה היא שגיאה, ומתחת ל-10^-9999 היא 0. */
+    private const val MAX_EXPONENT = 9999L
+
     /** דיוק אחיד לכל הפעולות - תוצאה לא מתפוצצת לעשרות ספרות. */
     val PRECISION = MathContext(12)
 
@@ -44,6 +47,11 @@ object CalculatorEngine {
      */
     fun format(value: BigDecimal): String {
         val stripped = value.stripTrailingZeros()
+        // המעריך של המספר בכתיב מדעי. בלי תקרה, x² שוב ושוב מגיע ל-10^100000000,
+        // ואז toPlainString או חיבור מדויק בונים מחרוזת ענקית ומפילים את האפליקציה.
+        val exponent = stripped.precision().toLong() - stripped.scale() - 1
+        if (exponent > MAX_EXPONENT) return ERROR
+        if (exponent < -MAX_EXPONENT) return "0"
         val plain = stripped.toPlainString()
         if (plain.length <= 16) return plain
         return stripped.round(PRECISION).stripTrailingZeros().toString()

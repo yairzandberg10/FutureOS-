@@ -212,7 +212,11 @@ class RecorderService : Service() {
         wakeLock = null
         _state.value = RecorderState(
             savedCount = s.savedCount + if (kept) 1 else 0,
-            error = if (keep && !saved) "ההקלטה לא נשמרה במלואה" else null,
+            error = when {
+                keep && !kept -> "ההקלטה לא נשמרה"
+                keep && !saved -> "ההקלטה לא נשמרה במלואה"
+                else -> null
+            },
         )
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

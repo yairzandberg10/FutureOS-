@@ -83,7 +83,9 @@ object Recordings {
     fun rename(file: File, newName: String): File? {
         val clean = RecorderLogic.sanitizeRecordingName(newName) ?: return null
         val target = File(file.parentFile, "$clean.$EXTENSION")
-        if (target.exists() && target != file) return null
+        // isSameFile: שינוי של אותיות גדולות/קטנות בלבד הוא אותו קובץ, לא שם תפוס.
+        val sameFile = target == file || runCatching { java.nio.file.Files.isSameFile(file.toPath(), target.toPath()) }.getOrDefault(false)
+        if (target.exists() && !sameFile) return null
         return if (file.renameTo(target)) target else null
     }
 

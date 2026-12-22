@@ -111,6 +111,22 @@ class MessageLogicTest {
         assertTrue(ConversationAggregator().conversations { Contact(it, it) }.isEmpty())
     }
 
+    @Test fun mmsUpdatesPreviewAndAddsMmsOnlyThreads() {
+        val agg = ConversationAggregator()
+        agg.add(1, "a", null, 100, true, id = 11)
+        agg.add(2, "b", null, 300, false, id = 22)
+        assertTrue(agg.needsAddress(3))
+        agg.addMms(1, null, "תמונה", 200)
+        agg.addMms(2, null, "ישן", 250)
+        agg.addMms(3, "c", "רק תמונה", 400)
+        assertEquals(listOf(22L), agg.lastMessageIds())
+        agg.fillBodies(mapOf(22L to "sms"))
+        val result = agg.conversations { Contact(it, it) }
+        assertEquals(listOf(3L, 2L, 1L), result.map { it.threadId })
+        assertEquals(listOf("רק תמונה", "sms", "תמונה"), result.map { it.lastMessageText })
+        assertEquals(listOf(0, 1, 0), result.map { it.unreadCount })
+    }
+
     /** סריקה בלי BODY + מילוי גוף לפי _id נותנת בדיוק את מה שסריקה עם BODY נותנת. */
     @Test fun aggregatorTwoPassMatchesSinglePass() {
         data class Row(val id: Long, val thread: Long, val address: String, val body: String?, val date: Long, val read: Boolean)

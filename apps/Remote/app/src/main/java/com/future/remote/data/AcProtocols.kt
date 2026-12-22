@@ -76,6 +76,7 @@ object AcProtocols {
                 AcFan.HIGH -> ElectraEncoder.FanSpeed.HIGH
             },
             tempCelsius = s.temp,
+            swing = s.swing,
         )
         AcProtocol.MIDEA -> midea(s)
         AcProtocol.TADIRAN -> tadiran(s)

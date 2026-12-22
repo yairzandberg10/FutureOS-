@@ -75,8 +75,11 @@ class AlarmRingService : Service() {
 
     private fun start(intent: Intent) {
         // אזעקה חדשה בזמן שאחרת מצלצלת מחליפה אותה - בלי שני צלצולים זה על זה.
+        // האזעקה שנדחקה עוברת לנודניק (כמו צלצול שלא נענה) - קודם היא נעלמה בלי שאיש כיבה אותה.
+        val newId = intent.getIntExtra(EXTRA_ALARM_ID, -1)
+        if (_ringing.value && alarmId != -1 && alarmId != newId) snoozeOrReset(alarmId, snooze = true)
         stopSound()
-        alarmId = intent.getIntExtra(EXTRA_ALARM_ID, -1)
+        alarmId = newId
         val ringIntent = Intent(this, AlarmRingActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtras(intent)
@@ -94,15 +97,17 @@ class AlarmRingService : Service() {
     }
 
     private fun finishRinging(snooze: Boolean) {
-        if (alarmId != -1) {
-            // מגבלת הנודניקים מההגדרות: אחרי שהגיעה למקסימום, נודניק מסיים את הצלצול כמו כיבוי.
-            if (snooze && AlarmLogic.canSnooze(this, alarmId)) AlarmLogic.scheduleSnooze(this, alarmId)
-            else AlarmLogic.resetSnoozeCount(this, alarmId)
-        }
+        if (alarmId != -1) snoozeOrReset(alarmId, snooze)
         _ringing.value = false
         stopSound()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun snoozeOrReset(id: Int, snooze: Boolean) {
+        // מגבלת הנודניקים מההגדרות: אחרי שהגיעה למקסימום, נודניק מסיים את הצלצול כמו כיבוי.
+        if (snooze && AlarmLogic.canSnooze(this, id)) AlarmLogic.scheduleSnooze(this, id)
+        else AlarmLogic.resetSnoozeCount(this, id)
     }
 
     private fun buildNotification(intent: Intent, ringIntent: Intent, alarm: Alarm?): Notification {

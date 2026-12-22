@@ -289,7 +289,9 @@ class ControlManager(private val context: Context) {
 
         hasActiveMedia = newController != null
 
-        if (newController?.packageName != activeController?.packageName) {
+        // לפי ה-session ולא לפי שם החבילה: נגן שהופעל מחדש פותח session חדש, והכפתורים
+        // המשיכו לשלוט ב-session הישן שכבר לא קיים.
+        if (newController?.sessionToken != activeController?.sessionToken) {
             activeController?.unregisterCallback(callback)
             activeController = newController
             activeController?.registerCallback(callback)

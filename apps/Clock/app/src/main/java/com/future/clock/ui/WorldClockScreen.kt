@@ -45,7 +45,8 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
-data class CityClock(val name: String, val timezone: String)
+/** [key] נשמר בהעדפות. הוא לא תלוי בשפת הממשק, בניגוד ל-[name] שמתורגם. */
+data class CityClock(val name: String, val timezone: String, val key: String = timezone)
 
 /** הערים שאפשר להוסיף. */
 val WORLD_CITIES = listOf(
@@ -78,14 +79,26 @@ val WORLD_CITIES = listOf(
     CityClock(tr("דנוור"), "America/Denver"),
     CityClock(tr("שיקגו"), "America/Chicago"),
     CityClock(tr("ניו יורק"), "America/New_York"),
-    CityClock(tr("מיאמי"), "America/New_York"),
+    CityClock(tr("מיאמי"), "America/New_York", key = "America/New_York#Miami"),
     CityClock(tr("טורונטו"), "America/Toronto"),
     CityClock(tr("מקסיקו סיטי"), "America/Mexico_City"),
     CityClock(tr("בואנוס איירס"), "America/Argentina/Buenos_Aires"),
     CityClock(tr("סאו פאולו"), "America/Sao_Paulo"),
 )
 
-private val DEFAULT_CITY_NAMES = listOf(tr("ירושלים"), tr("לונדון"), tr("ניו יורק"), tr("טוקיו"))
+private val DEFAULT_CITY_KEYS = listOf("Asia/Jerusalem", "Europe/London", "America/New_York", "Asia/Tokyo")
+
+/**
+ * הערים מתוך הערך השמור. פעם נשמר השם המתורגם, ולכן אחרי החלפת שפה אף עיר לא
+ * נמצאה והרשימה התרוקנה. שמות ישנים עדיין מזוהים בשפה הנוכחית, ואם אף אחד מהם
+ * לא זוהה חוזרים לברירת המחדל. רשימה שהמשתמש רוקן נשארת ריקה.
+ */
+internal fun resolveCities(stored: String?): List<CityClock> {
+    fun find(id: String) = WORLD_CITIES.firstOrNull { it.key == id } ?: WORLD_CITIES.firstOrNull { it.name == id }
+    val ids = stored?.split('|')?.filter { it.isNotBlank() } ?: DEFAULT_CITY_KEYS
+    val found = ids.mapNotNull(::find).distinct()
+    return if (found.isEmpty() && ids.isNotEmpty()) DEFAULT_CITY_KEYS.mapNotNull(::find) else found
+}
 
 /** הערים שבחר המשתמש, בסדר שלו. */
 private object WorldClockStore {
@@ -94,14 +107,18 @@ private object WorldClockStore {
 
     fun load(context: Context): List<CityClock> {
         val stored = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        val names = stored?.split('|')?.filter { it.isNotBlank() } ?: DEFAULT_CITY_NAMES
-        return names.mapNotNull { name -> WORLD_CITIES.firstOrNull { it.name == name } }
+        val cities = resolveCities(stored)
+        // רשימה ישנה (שמות) נשמרת מחדש כמפתחות, לפני שהשפה תוחלף.
+        if (stored != null && stored != encode(cities)) save(context, cities)
+        return cities
     }
 
     fun save(context: Context, cities: List<CityClock>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY, cities.joinToString("|") { it.name }).apply()
+            .putString(KEY, encode(cities)).apply()
     }
+
+    private fun encode(cities: List<CityClock>): String = cities.joinToString("|") { it.key }
 }
 
 /**

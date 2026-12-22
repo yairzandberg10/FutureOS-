@@ -4,6 +4,22 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Bug pass across the suite (2026-12-22)
+
+Found by reading the code and the CI lint reports. Built and unit-tested in CI only, not yet checked on the phone.
+
+- **Clock:** an alarm that is pushed aside by another alarm or a timer is now snoozed; before, it disappeared. World clock cities are saved by a language-independent key, so switching the language no longer empties the list or the widget.
+- **Phone:** when one of two calls ends, the remaining call gets its notification back. A call recording that fails to save is deleted and reported as failed instead of "saved".
+- **Messages:** picture messages (MMS) now update the conversation list, and a thread with only a sent picture appears in it. A failure to store an incoming SMS no longer crashes the app, and the notification is still shown.
+- **Fitness:** run tracking asks for precise and approximate location together. Android 12 may ignore a request for precise location alone.
+- **Remote:** the swing button now works for the Electra protocol; it was never sent. Midea and LG still ignore it.
+- **Files, Recorder:** renaming only the letter case of a name works. Recorder reports a recording that could not be saved.
+- **Calculator:** repeated squaring ends in an error instead of running out of memory (limit 10^9999).
+- **Tasks:** clearing an existing task and pressing BACK or Save asks whether to delete it; before, nothing happened.
+- **Notes:** the microphone is released when a voice note fails to start.
+- **Tools:** skipping a Pomodoro focus round no longer gives a long break. **Music:** the default equalizer preset name is translated.
+- **Control Center** (FutureUI, FutureSystemUI, SystemUI): media buttons follow a restarted player instead of its dead session.
+
 ### Home focus and moving, Control Center self-repair, tidier Security screen (2026-12-07)
 
 From a device report. Built in CI only, not yet checked on the phone.

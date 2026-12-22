@@ -68,6 +68,19 @@ class CalculatorEngineTest {
         assertTrue(s.display, s.display.length <= 20 && s.display.contains("E+306"))
     }
 
+    /** x² שוב ושוב: נגמר בשגיאה ולא בחריגת זיכרון. */
+    @Test fun repeatedSquaringEndsInError() {
+        var s = type("9")
+        repeat(40) { s = CalculatorEngine.integerPower(s, 2) }
+        assertTrue(s.isError)
+    }
+
+    @Test fun repeatedSquaringOfFractionEndsInZero() {
+        var s = type("0", ".", "1")
+        repeat(40) { s = CalculatorEngine.integerPower(s, 2) }
+        assertEquals("0", s.display)
+    }
+
     @Test fun equalsReturnsHistoryEntry() {
         val (state, entry) = CalculatorEngine.equals(type("6", "*", "7"))
         assertEquals("42", state.display)

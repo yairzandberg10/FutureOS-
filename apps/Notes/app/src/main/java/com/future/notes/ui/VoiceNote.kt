@@ -20,9 +20,11 @@ class VoiceNote(private val context: Context) {
         stopPlayback()
         val dir = File(context.filesDir, "audio").apply { mkdirs() }
         val file = File(dir, "note_${System.currentTimeMillis()}.m4a")
+        var created: MediaRecorder? = null
         return try {
             @Suppress("DEPRECATION")
             val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            created = r
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -36,6 +38,8 @@ class VoiceNote(private val context: Context) {
             true
         } catch (e: Exception) {
             Log.e(TAG, "record failed", e)
+            // בלי שחרור המיקרופון נשאר תפוס גם אחרי הכישלון.
+            created?.release()
             file.delete()
             false
         }

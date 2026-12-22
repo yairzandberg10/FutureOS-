@@ -17,6 +17,8 @@
 
     <!-- מעקב GPS חי במסך "ריצה" -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- באנדרואיד 12 המערכת עלולה להתעלם מבקשה של מיקום מדויק בלי המשוער -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <uses-permission android:name="com.future.futureui.permission.SYSTEM_SETTINGS" />
