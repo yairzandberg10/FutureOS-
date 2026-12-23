@@ -30,7 +30,7 @@ adb shell settings put system screen_off_timeout 1800000
 
 for f in "$APKS"/*.apk; do
   case "$(basename "$f")" in FutureLauncher*|FutureUI*) continue ;; esac
-  adb install -r -g "$f" >/dev/null 2>&1 && echo "installed $(basename "$f")" || echo "::warning::install failed $(basename "$f")"
+  r=$(adb install -r -g "$f" 2>&1) && echo "installed $(basename "$f")" || echo "::warning::install failed $(basename "$f"): $(echo "$r" | tail -1)"
 done
 adb install -r -g "$APKS/FutureUI-release.apk" && \
   adb shell settings put secure enabled_accessibility_services com.future.futureui/com.future.futureui.statusbar.service.StatusBarAccessibilityService && \
@@ -64,6 +64,7 @@ adb exec-out screencap -p > "$OUT/home.png"
 
 for flow in "$DIR"/flows/*.flow; do
   name="$(basename "$flow" .flow)"
+  if [ -n "${ONLY:-}" ] && ! echo "$name" | grep -Eq "$ONLY"; then continue; fi
   adb shell input keyevent KEYCODE_HOME; sleep 2.5
   echo "::group::flow $name"
   adb shell screenrecord --size 640x960 --bit-rate 16000000 --time-limit 170 "/sdcard/$name.mp4" &
