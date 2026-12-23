@@ -27,6 +27,9 @@ class ContactsScrollTest {
 
     private val names = (1..24).map { "Test %02d".format(it) }
 
+    /** Filled as the test walks, so it is reported even when the activity fails to close. */
+    private val trace = StringBuilder()
+
     @get:Rule(order = 0)
     val keypad = KeypadModeRule(
         permissions = listOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
@@ -44,7 +47,13 @@ class ContactsScrollTest {
                 if (repository.getAllContacts().none { it.name == names.first() }) {
                     names.forEachIndexed { i, name -> repository.addContact(name, "05012300%02d".format(i)) }
                 }
-                base.evaluate()
+                // Temporary: report the trace from CI, whatever happens
+                try {
+                    base.evaluate()
+                } catch (e: Throwable) {
+                    throw AssertionError("TRACE $trace :: ${e.stackTraceToString().take(1500)} :: ${e.suppressed.joinToString { it.toString() }}", e)
+                }
+                throw AssertionError("TRACE $trace :: passed")
             }
         }
     }
@@ -61,9 +70,11 @@ class ContactsScrollTest {
     }
 
     private fun walk(density: Int) {
+        trace.append("density $density launched")
         Keypad.waitFor(compose, names.first())
+        trace.append(" | list shown, focus ${focus()}")
         compose.waitUntil(Keypad.TIMEOUT_MS) { focus().first == names.first() }
-        val trace = StringBuilder("start ${focus()}")
+        trace.append(" | start ${focus()}")
         val seen = mutableListOf(focus().first)
         repeat(15) {
             Keypad.press(compose, KeyEvent.KEYCODE_DPAD_DOWN)
@@ -81,8 +92,6 @@ class ContactsScrollTest {
         }
         val expected = names.take(16) + names.take(15).reversed()
         assertEquals("density $density: $trace", expected, seen)
-        // Temporary: print the positions from CI even when the order is right
-        throw AssertionError("TRACE density $density: $trace")
     }
 
     @Test
