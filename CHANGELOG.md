@@ -10,6 +10,7 @@ Found in emulator recordings (Clock, Calendar, Notes). Reproduced and checked on
 
 - **Cause:** FutureUI colours the status bar from a screenshot taken when a window opens. Apps on a light window theme showed a white starting window, and the bar kept that colour until a key was pressed.
 - **Fix:** the bar samples again 1.2, 3 and 6 seconds after a window opens, and the apps start on a black window like Dialer and Settings already did.
+- **Grey strip:** apps that do not draw under the status bar (such as Notes) showed Android's default grey there, which the bar picked up. Their window now colours it black.
 
 ### Wi-Fi icon redrawn (2026-12-23)
 
