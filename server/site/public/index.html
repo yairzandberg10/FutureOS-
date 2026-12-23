@@ -182,7 +182,7 @@ function show(i,{scroll=true,remember=true}={}){
   const s=rows[i].dataset.s;
   shots.forEach(im=>im.classList.toggle('on',im.dataset.s===s));
   phone.setAttribute('aria-label','Future Phone, על המסך: '+rows[i].querySelector('b').textContent);
-  if(scroll){quietUntil=performance.now()+700;keepVisible(rows[i]);}
+  if(scroll){quietUntil=performance.now()+1400;keepVisible(rows[i]);}
 }
 function keepVisible(el){
   const r=el.getBoundingClientRect(),top=narrow()?device.getBoundingClientRect().bottom+8:80,bot=innerHeight-24;
