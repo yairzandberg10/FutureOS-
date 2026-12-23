@@ -42,8 +42,8 @@ img{display:block;max-width:100%;height:auto}
 .lede{font-size:clamp(18px,1.6vw,22px);color:var(--soft);max-width:30ch;margin:28px 0 32px}
 .lede b{color:var(--ink);font-weight:700}
 .stage{position:relative;height:min(84svh,840px)}
-.stage .still{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .8s}
-.stage .still img{height:92%;width:auto}
+.stage .still{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .8s}
+.stage .still img{height:94%;width:auto;max-width:100%;object-fit:contain}
 #phone3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;touch-action:pan-y;cursor:grab}
 .has3d #phone3d{opacity:1}
 .has3d .still{opacity:0}
