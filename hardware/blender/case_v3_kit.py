@@ -74,7 +74,7 @@ def build_assembly():
         C.bake(o)
         parts[o.name.split(".")[0]] = o
     for n, o in parts.items():
-        o.name = n
+        o.name = o.data.name = n
         C.clean_degenerate(o)
     return parts
 
