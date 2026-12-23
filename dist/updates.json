@@ -90,19 +90,19 @@
     },
     {
       "pkg": "com.future.systemui",
-      "version_code": 203,
+      "version_code": 204,
       "version_name": "beta",
       "size": 3657734,
-      "sha256": "e72754f41f689a451bdfa8192f280dd263809a2668a0356db64172e1b8b5d3fb",
-      "asset": "FutureSystemUI-203.apk"
+      "sha256": "29726fe034a5ee5e805149364b6ee374c31206ee469f9c828ed7b64c3fe31539",
+      "asset": "FutureSystemUI-204.apk"
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 203,
+      "version_code": 204,
       "version_name": "beta",
       "size": 3527338,
-      "sha256": "0b529210d8aa26876919270ac3c060ad85ed9dbbe1a093110649d5031132e09f",
-      "asset": "FutureUI-203.apk"
+      "sha256": "107617e223de91f5510310a2d0320076aabbab200abe538e56a8e11431d18c53",
+      "asset": "FutureUI-204.apk"
     },
     {
       "pkg": "com.future.gallery",
@@ -178,11 +178,11 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 203,
+      "version_code": 204,
       "version_name": "beta",
       "size": 4034145,
-      "sha256": "cca01209adcf3f3b5028199b6887daa6f781d44ffc789b4da42233e2a9c343cb",
-      "asset": "Settings-203.apk"
+      "sha256": "431a0384c9f181509c312f70c977042094a94e5e35af04aeb78411a7494e17a5",
+      "asset": "Settings-204.apk"
     },
     {
       "pkg": "com.future.sfarim",
