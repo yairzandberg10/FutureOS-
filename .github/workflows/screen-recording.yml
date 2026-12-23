@@ -11,6 +11,14 @@ on:
         description: "להקליט את כל הקטעים מ-.github/scripts/flows (במקום הקטע הקצר)"
         type: boolean
         default: false
+      only:
+        description: "רק קטעים ששמם מתאים לביטוי הזה (ריק: כולם)"
+        type: string
+        default: ""
+      target:
+        description: "סוג האמולטור (google_apis מריץ גם אפליקציות ARM)"
+        type: string
+        default: default
 
 permissions:
   contents: read
@@ -22,6 +30,8 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: write # יצירת הגרסה "recordings" והעלאת ההקלטה אליה בלבד
+    env:
+      ONLY: ${{ inputs.only }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -46,12 +56,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@62dbb605bba737720e10b196cb4220d374026a6d # v2.33.0
         with:
           api-level: 31
-          target: default
+          target: ${{ inputs.target || 'default' }}
           arch: x86_64
           profile: pixel_2
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -skin 640x960 -prop qemu.hw.mainkeys=1
           disable-animations: false
+          ram-size: 4096M
           disk-size: 6000M
           script: ${{ inputs.flows && '.github/scripts/record-flows.sh' || '.github/scripts/record-flow.sh' }} apks rec
 
