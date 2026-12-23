@@ -123,6 +123,7 @@ private fun rememberCompassState(): CompassState {
         var needsCalibration = magnetometers.none { it.type == Sensor.TYPE_MAGNETIC_FIELD }
         calibration = if (needsCalibration) calibrator.progress else 1f
         var magSource: Sensor? = null
+        var magRegistered = 0
         var accelEvents = 0
         var magEvents = 0
         var headingEvents = 0
@@ -139,8 +140,10 @@ private fun rememberCompassState(): CompassState {
         fun updateProblem() {
             if (headingEvents > 0) { problem = null; return }
             if (android.os.SystemClock.elapsedRealtime() - startedAt < 3_000L) return
+            if (problem == null) android.util.Log.w("FutureCompass", "no heading after 3s: accel=$accelEvents mag=$magEvents registered=$magRegistered/${magnetometers.size} source=${magSource?.name}")
             problem = when {
                 accelEvents == 0 -> tr("חיישן התאוצה לא שולח נתונים")
+                magEvents == 0 && magRegistered == 0 -> tr("המערכת דחתה את החיבור למגנטומטר") + " (" + magnetometers.joinToString { it.name } + ")"
                 magEvents == 0 -> tr("המגנטומטר לא שולח נתונים") + " (" + magnetometers.joinToString { it.name } + ")"
                 magSource == null -> tr("המגנטומטר מחזיר רק אפסים")
                 else -> tr("לא ניתן לחשב כיוון מהחיישנים")
@@ -202,7 +205,12 @@ private fun rememberCompassState(): CompassState {
 
         if (hasSensors) {
             sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_GAME)
-            magnetometers.forEach { sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
+            magnetometers.forEach {
+                val ok = sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME)
+                if (ok) magRegistered++
+                // נכנס ל-logcat, כדי שאפשר יהיה לאבחן מהמחשב (adb logcat -s FutureCompass)
+                android.util.Log.i("FutureCompass", "register ${it.name} type=${it.type} vendor=${it.vendor} wakeUp=${it.isWakeUpSensor} -> $ok")
+            }
         }
 
         onDispose {
