@@ -64,7 +64,9 @@ class ContactsScrollTest {
     /** The focused node: the first text of the row (or button) and where it is on screen. */
     private fun focus(): Pair<String, Int> {
         val node = compose.onAllNodes(isFocused()).fetchSemanticsNodes().firstOrNull() ?: return "-" to -1
-        val text = node.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text
+        // A row's first text is the avatar's initials; the contact name starts with "Test"
+        val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty()
+        val text = texts.firstOrNull { it.startsWith("Test") } ?: texts.firstOrNull()
             ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() ?: "?"
         return text to node.boundsInRoot.top.toInt()
     }
