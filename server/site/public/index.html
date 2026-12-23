@@ -337,7 +337,7 @@ const hero=$('#hero'),heroCopy=$('#heroCopy'),heroTag=$('#heroTag'),fan=[...$('#
 {const slot=$('#phone-slot'),cv=$('#phone3d');
  const ok=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch(e){return false}})();
  const save=navigator.connection&&navigator.connection.saveData;
- const go=()=>import('./assets/3d/viewer.js').then(m=>m.mount(cv,{urls:['assets/3d/case-v3.glb','assets/3d/case-v3.glb.json','assets/3d/case-v3-plain.glb','assets/3d/case-v3-plain.glb.json'],getProgress:()=>prog(hero),reduce,onReady:()=>slot.classList.add('has3d')})).catch(()=>{cv.remove()});
+ const go=()=>(window.FP3D?Promise.resolve(window.FP3D):import('./assets/3d/viewer.js')).then(m=>m.mount(cv,{urls:['assets/3d/case-v3.glb','assets/3d/case-v3.glb.json','assets/3d/case-v3-plain.glb','assets/3d/case-v3-plain.glb.json'],getProgress:()=>prog(hero),reduce,onReady:()=>slot.classList.add('has3d')})).catch(()=>{cv.remove()});
  if(ok&&!save){const start=()=>('requestIdleCallback' in window?requestIdleCallback(go,{timeout:1500}):setTimeout(go,300));document.readyState==='complete'?start():addEventListener('load',start,{once:true})}else cv.remove()}
 const tour=$('#tour'),tis=$$('.ti'),ticks=$$('#rail i'),scrs=$$('#stage .scr');
 const notLis=$$('#notList li'),digits=$('#digits'),keys=$('#keys');
