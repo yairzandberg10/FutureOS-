@@ -1009,7 +1009,7 @@ fun ColorPicker(currentColor: Color, theme: ThemeConfig, onColorChange: (Color) 
                         .background(color)
                         .border(
                             if (selected) 3.dp else 2.dp,
-                            animateFocusColor(isFocused && !selected, theme.primaryColor, if (selected) theme.textColor else Color.Transparent).value,
+                            animateFocusColor(isFocused && !selected, theme.primaryColor, if (selected) theme.textColor else theme.textColor.copy(alpha = 0.18f)).value,
                             CircleShape,
                         )
                         .onFocusChanged { isFocused = it.isFocused }

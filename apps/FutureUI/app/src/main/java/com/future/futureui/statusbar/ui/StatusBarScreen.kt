@@ -86,8 +86,8 @@ import java.util.*
  * היא מקבלת את הצבע שנדגם מתחתיה ([sampledColor] - לבן, שחור או צבע הכותרת),
  * והתוכן כהה או בהיר לפיו ([lightTone]). רקע אטום ולא שקוף, כי שורת המערכת של
  * אנדרואיד עדיין מצוירת מתחת לשלנו (policy_control לא עובד ב-Android 12). מעל
- * השכבות של FutureUI שמכסות את כל המסך (נעילה, מרכז בקרה, התראות, אחרונות,
- * תפריט כיבוי) הרקע שקוף, כי הן מציירות את הרקע בעצמן.
+ * השכבות של FutureUI שמכסות את כל המסך (נעילה, מרכז בקרה, התראות, אחרונות)
+ * הרקע שקוף, כי הן מציירות את הרקע בעצמן.
  *
  * כל המצבים מגיעים מאירועי מערכת (broadcast, ContentObserver, TelephonyCallback,
  * NetworkCallback); הסקר היחיד הוא בדיקת שיחה פעילה, שאין לה אירוע נגיש.
@@ -352,10 +352,12 @@ fun StatusBarScreen(
     val overOverlay = FutureUIState.isLocked ||
         FutureUIState.controlCenterOpen.value ||
         FutureUIState.notificationCenterOpen.value ||
-        FutureUIState.recentsOpen.value ||
-        FutureUIState.powerMenuOpen.value
+        FutureUIState.recentsOpen.value
+    // תפריט הכיבוי שקוף למחצה: שורה שקופה מעליו חשפה את שורת המערכת, והסמלים נדרסו זה על זה
+    val overPowerMenu = FutureUIState.powerMenuOpen.value
     val colors = remember(lightTone) { FutureTheme(isDarkMode = !lightTone) }
     val bgTarget = when {
+        overPowerMenu -> Color.Black
         // מסך הבית מסתיר את שורת המערכת של אנדרואיד בעצמו, אז שקיפות לא חושפת אותה
         overOverlay || onHome -> Color.Transparent
         else -> sampledColor ?: if (lightTone) colors.backgroundColor else Color.Black
@@ -363,7 +365,7 @@ fun StatusBarScreen(
     // המעבר מונפש כדי שהשורה תחליף צבע יחד עם האפליקציה ולא תהבהב
     val spec = tween<Color>(com.future.sharednav.theme.FutureMotion.DurationInstant)
     val background by animateColorAsState(bgTarget, spec, label = "barBg")
-    val ink by animateColorAsState(if (lightTone) Color(0xFF111113) else Color.White, spec, label = "barInk")
+    val ink by animateColorAsState(if (lightTone && !overPowerMenu) Color(0xFF111113) else Color.White, spec, label = "barInk")
 
     val airplane = manager.isAirplaneOn
     val density = LocalDensity.current

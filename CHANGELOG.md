@@ -6,7 +6,7 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ### Focus rings and cards that were cut off (2026-12-22)
 
-System UI items are in FutureUI, SystemUI and FutureSystemUI. Not yet checked on the phone.
+System UI items are in FutureUI, SystemUI and FutureSystemUI. Checked on the phone, except the lock screen cards (screenshots are blocked there), the Calendar and wallpaper stops, and the items marked below.
 
 - **Notification center:** the focus ring of a notification is complete. The card grows slightly on focus, and both its own size animation and the list cut the ring off. In the options of a notification, the arrows move in the direction they point in Hebrew, and buttons that do not fit wrap to a second row.
 - **Lock screen:** only notification cards that fit completely are shown, starting with the focused one. Three were always shown, so the lowest one was cut and pushed the bottom row off the screen.
@@ -20,6 +20,8 @@ System UI items are in FutureUI, SystemUI and FutureSystemUI. Not yet checked on
 - **Scrolling to the focus:** connected in the wrong order in menus and several screens, so a focused row could stay off screen.
 - **Settings:** the Wi-Fi page shows the real state at once, screen time shows app names, and the battery and storage headers have a rounded focus.
 - **Files:** the focus stays visible after the recent files load, and the storage line is no longer cut.
+- **Power menu:** the icons of the Android status bar no longer show through ours while the menu is open (not yet checked on the phone).
+- **Settings:** the Wi-Fi page says "checking" until the network is known, instead of "not connected", and the white color circle has an outline (not yet checked on the phone).
 
 ### Bug pass across the suite (2026-12-22)
 

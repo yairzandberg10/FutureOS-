@@ -321,19 +321,20 @@ fun StatusBarScreen(
     // כך שמעל אפליקציה צבעונית (או אפורה, או בצבע ההדגשה) השורה הייתה פס
     // בצבע אחר משל האפליקציה, ומעל מסך הנעילה הכהה - פס שחור במקום שקוף.
     val darkBar = barTone == StatusBarLayoutManager.TONE_DARK
-    val inkLight = lightTone && !darkBar
+    // תפריט הכיבוי שקוף למחצה: שורה שקופה מעליו חשפה את שורת המערכת, והסמלים נדרסו זה על זה
+    val overPowerMenu = FutureUIState.powerMenuOpen.value
+    val inkLight = lightTone && !darkBar && !overPowerMenu
     // N-01: מעל אפליקציה רגילה (גם מסך הבית) שורת המערכת של אנדרואיד עדיין מצוירת
     // מתחת לשלנו (policy_control לא עובד ב-Android 12), ורקע שקוף חושף אותה - שעה
     // ואייקונים כפולים. לכן שם "שקוף" הופך לרקע אטום בגוון הבהיר. נעילה, מרכז בקרה,
-    // מרכז התראות, אחרונות ותפריט כיבוי מכסים את כל המסך בעצמם, ושם השקיפות נשארת.
+    // מרכז התראות ואחרונות מכסים את כל המסך בעצמם, ושם השקיפות נשארת.
     val opaque = !FutureUIState.isLocked &&
         !FutureUIState.controlCenterOpen.value &&
         !FutureUIState.notificationCenterOpen.value &&
-        !FutureUIState.recentsOpen.value &&
-        !FutureUIState.powerMenuOpen.value
+        !FutureUIState.recentsOpen.value
     val colors = remember(inkLight) { FutureTheme(isDarkMode = !inkLight) }
     val bgTarget = when {
-        darkBar -> Color.Black
+        darkBar || overPowerMenu -> Color.Black
         opaque -> sampledColor ?: if (inkLight) colors.backgroundColor else Color.Black
         else -> Color.Transparent
     }

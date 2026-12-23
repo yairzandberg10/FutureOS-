@@ -52,6 +52,8 @@ fun WifiScreen(navController: NavController, theme: ThemeConfig, viewModel: Sett
         val on = runCatching { android.provider.Settings.Global.getInt(wifiContext.contentResolver, android.provider.Settings.Global.WIFI_ON, 0) }.getOrDefault(0)
         mutableStateOf(MoreSystemSettings.WifiStatus(on == 1 || on == 2, null))
     }
+    // עד התשובה הראשונה לא ידוע לאיזו רשת מחוברים - "לא מחובר" היה שגוי
+    var statusLoaded by remember { mutableStateOf(false) }
     var networks by remember { mutableStateOf(emptyList<MoreSystemSettings.WifiNetwork>()) }
     var saved by remember { mutableStateOf(emptyList<MoreSystemSettings.SavedWifi>()) }
     var scanning by remember { mutableStateOf(false) }
@@ -63,7 +65,7 @@ fun WifiScreen(navController: NavController, theme: ThemeConfig, viewModel: Sett
         val s = MoreSystemSettings.wifiStatus(interactor)
         val n = if (s.enabled) MoreSystemSettings.wifiScanResults(interactor) else emptyList()
         val sv = MoreSystemSettings.savedWifiNetworks(interactor)
-        withContext(Dispatchers.Main) { status = s; networks = n; saved = sv }
+        withContext(Dispatchers.Main) { status = s; networks = n; saved = sv; statusLoaded = true }
     }
 
     fun scan() {
@@ -151,7 +153,7 @@ fun WifiScreen(navController: NavController, theme: ThemeConfig, viewModel: Sett
                             SettingDivider(theme)
                             SettingItem(
                                 tr("מחובר כעת"),
-                                status.connectedSsid ?: tr("לא מחובר לרשת"),
+                                status.connectedSsid ?: if (statusLoaded) tr("לא מחובר לרשת") else tr("בודק..."),
                                 FutureIcons.Wifi,
                                 theme,
                                 showChevron = false,
@@ -191,7 +193,7 @@ fun WifiScreen(navController: NavController, theme: ThemeConfig, viewModel: Sett
                             }
                         }
                     }
-                    if (networks.isEmpty() && !scanning) {
+                    if (statusLoaded && networks.isEmpty() && !scanning) {
                         item {
                             Text(
                                 tr("לא נמצאו רשתות. נסה לחפש שוב."),
