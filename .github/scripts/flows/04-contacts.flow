@@ -1,0 +1,10 @@
+launch com.future.contact
+s 1
+k DPAD_DOWN 0.6
+k DPAD_DOWN 0.6
+k DPAD_CENTER 2
+k DPAD_DOWN 0.8
+k BACK 1
+k DPAD_DOWN 0.6
+k DPAD_DOWN 1
+k BACK 1

@@ -1,0 +1,8 @@
+launch com.future.messages
+s 1
+k DPAD_DOWN 0.7
+k DPAD_CENTER 2
+k DPAD_DOWN 1
+k BACK 1.2
+k DPAD_DOWN 0.7
+k BACK 1

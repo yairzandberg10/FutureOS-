@@ -1,0 +1,11 @@
+launch com.future.calculator
+s 1
+k 2 0.4
+k 4 0.4
+k 0 0.6
+k STAR 0.6
+k 1 0.4
+k 5 0.6
+k POUND 1.5
+k DPAD_CENTER 2
+k BACK 1

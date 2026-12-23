@@ -1,0 +1,14 @@
+launch com.future.settings
+s 1
+k DPAD_DOWN 0.5
+k DPAD_DOWN 0.5
+k DPAD_DOWN 0.5
+k DPAD_DOWN 0.5
+k DPAD_CENTER 1.8
+k DPAD_DOWN 0.6
+k DPAD_DOWN 0.8
+k BACK 1
+k DPAD_DOWN 0.5
+k DPAD_DOWN 0.5
+k DPAD_CENTER 1.8
+k BACK 1

@@ -5,7 +5,12 @@ name: Real screen recording (emulator 640x960)
 # וגם קבצים בגרסה (release) "recordings", כדי שאפשר יהיה להוריד אותם עם gh release download.
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: "להקליט את כל הקטעים מ-.github/scripts/flows (במקום הקטע הקצר)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -14,7 +19,7 @@ jobs:
   record:
     name: Record FutureOS
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     permissions:
       contents: write # יצירת הגרסה "recordings" והעלאת ההקלטה אליה בלבד
     steps:
@@ -32,7 +37,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p apks
-          for a in FutureLauncher FutureUI Dialer Messages Contact Calendar Clock Settings Notes Tasks Music Calculator Flashlight Camera Gallery Files Fitness Guide Recorder Tools Translate Navigation Remote Bluetooth; do
+          for a in FutureLauncher FutureUI Dialer Messages Contact Calendar Clock Settings Notes Tasks Music Calculator Flashlight Camera Gallery Files Fitness Guide Recorder Tools Translate Navigation Remote Bluetooth Sfarim Keyboard Wallpapers Assistant; do
             gh release download apks -p "$a-release.apk" -D apks || echo "::warning::missing $a"
           done
           ls -la apks
@@ -47,7 +52,8 @@ jobs:
           force-avd-creation: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -skin 640x960 -prop qemu.hw.mainkeys=1
           disable-animations: false
-          script: .github/scripts/record-flow.sh apks rec
+          disk-size: 6000M
+          script: ${{ inputs.flows && '.github/scripts/record-flows.sh' || '.github/scripts/record-flow.sh' }} apks rec
 
       - name: Upload the recording
         if: always()
