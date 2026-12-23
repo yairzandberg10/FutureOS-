@@ -1,0 +1,5 @@
+launch com.future.assistant
+s 4
+k DPAD_DOWN 0.8
+k DPAD_CENTER 2
+k BACK 1.2

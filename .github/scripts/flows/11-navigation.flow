@@ -1,0 +1,6 @@
+launch com.future.navigation
+s 4
+k DPAD_DOWN 0.8
+k DPAD_DOWN 0.8
+k DPAD_CENTER 3
+k BACK 1.2

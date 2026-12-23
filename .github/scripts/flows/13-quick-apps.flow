@@ -1,0 +1,38 @@
+launch com.future.recorder
+s 1.5
+k DPAD_DOWN 0.6
+home
+launch com.future.tools
+s 1
+k DPAD_DOWN 0.5
+k DPAD_DOWN 0.5
+k DPAD_CENTER 1.8
+k BACK 1
+home
+launch com.future.remote
+s 1.5
+k DPAD_DOWN 0.6
+home
+launch com.future.translate
+s 1.5
+home
+launch com.future.fitness
+s 1.5
+k DPAD_DOWN 0.6
+home
+launch com.future.tasks
+s 1.5
+k DPAD_DOWN 0.6
+home
+launch com.future.flashlight
+s 1.5
+k DPAD_CENTER 1.2
+home
+launch com.future.files
+s 1.5
+home
+launch com.future.wallpapers
+s 1.5
+k DPAD_LEFT 0.8
+k DPAD_LEFT 1.2
+home

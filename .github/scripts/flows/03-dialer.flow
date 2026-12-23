@@ -1,0 +1,28 @@
+launch com.future.dialer
+s 1
+k 0 0.35
+k 5 0.35
+k 2 0.35
+k 1 0.35
+k 2 0.35
+k 3 0.35
+k 4 0.35
+k 5 0.35
+k 6 0.35
+k 7 1.5
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 0.3
+k DEL 1
+k DPAD_DOWN 0.7
+k DPAD_LEFT 0.8
+k DPAD_LEFT 0.8
+k DPAD_DOWN 0.6
+k DPAD_DOWN 1
+k BACK 1
