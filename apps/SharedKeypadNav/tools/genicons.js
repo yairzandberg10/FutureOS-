@@ -13,7 +13,7 @@ const pascal = s => s.split('_').map(p => p[0].toUpperCase() + p.slice(1)).join(
 const mirrored = new Set(['arrow_back','arrow_forward','keyboard_arrow_left','keyboard_arrow_right','call_made','call_received','call_missed','send','chat','trending_up','help','volume_up','volume_off',
   'volume_down','directions_run','directions_walk','queue_music','playlist_add','menu_book','library_books','view_list','sort']);
 // Closed shapes the DS draws filled (fill={1}), matching the filled Material glyph they replace.
-const solid = new Set(['star','bookmark','favorite','fiber_manual_record']);
+const solid = new Set(['star','bookmark','favorite','fiber_manual_record','wifi','wifi_level1','wifi_level2','wifi_off']);
 // Material's outline twins of the filled ones: the same glyph with fill={0}.
 const outline = { star: 'StarBorder', bookmark: 'BookmarkBorder', favorite: 'FavoriteBorder' };
 const glyph = (id, spec, extra) =>
@@ -44,6 +44,12 @@ for (const [name, spec] of icons) {
     out += `    val ${outline[name]}: ImageVector by lazy { ${glyph(outline[name], spec, '')} }\n`;
   }
 }
+out += `\n    /** הגליף של דרגת הקליטה (0 עד 4 של המערכת): מה שדולק מעל [Wifi] מעומעם. */
+    fun wifiLevel(level: Int): ImageVector = when (level) {
+        0, 1 -> WifiLevel1
+        2 -> WifiLevel2
+        else -> Wifi
+    }\n`;
 out += `\n    /** הגרסאות שמתהפכות ב-RTL, במקום Icons.AutoMirrored.Rounded.* */\n    object AutoMirrored {\n`;
 for (const [name, spec] of icons) {
   if (!mirrored.has(name)) continue;

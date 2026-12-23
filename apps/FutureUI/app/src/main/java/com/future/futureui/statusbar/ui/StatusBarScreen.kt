@@ -135,6 +135,7 @@ fun StatusBarScreen(
     var networkType by remember { mutableStateOf(BarMemory.networkType) }
     var wifiConnected by remember { mutableStateOf(BarMemory.wifiConnected) }
     var wifiLevel by remember { mutableIntStateOf(BarMemory.wifiLevel) }
+    var wifiNoInternet by remember { mutableStateOf(BarMemory.wifiNoInternet) }
     var callActive by remember { mutableStateOf(BarMemory.callActive) }
     var callSeconds by remember { mutableIntStateOf(0) }
     val smallIconCache = remember { HashMap<String, ImageBitmap?>() }
@@ -269,14 +270,18 @@ fun StatusBarScreen(
         fun refresh() {
             val caps = runCatching { cm?.getNetworkCapabilities(cm.activeNetwork) }.getOrNull()
             // כל רשת Wi-Fi פעילה, לא רק ברירת המחדל (בזמן מעבר בין רשתות)
-            val anyWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
-                runCatching {
-                    @Suppress("DEPRECATION")
-                    cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
-                }.getOrNull() == true
+            val all = runCatching {
+                @Suppress("DEPRECATION")
+                cm?.allNetworks?.mapNotNull { cm.getNetworkCapabilities(it) }
+            }.getOrNull().orEmpty()
+            val wifiCaps = (all + listOfNotNull(caps)).filter { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }
+            val anyWifi = wifiCaps.isNotEmpty()
+            val noInternet = anyWifi && wifiCaps.none { it.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }
             Handler(Looper.getMainLooper()).post {
                 wifiConnected = anyWifi
                 BarMemory.wifiConnected = anyWifi
+                wifiNoInternet = noInternet
+                BarMemory.wifiNoInternet = noInternet
             }
         }
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -286,8 +291,23 @@ fun StatusBarScreen(
         }
         val ok = runCatching { cm?.registerDefaultNetworkCallback(callback); cm != null }
             .onFailure { Log.w(TAG, "network callback failed", it) }.getOrDefault(false)
+        // רשת Wi-Fi בלי אינטרנט היא לא ברירת המחדל כשיש סלולר, ולכן יש לה מעקב משלה
+        val wifiCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) = refresh()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refresh()
+        }
+        val wifiOk = runCatching {
+            cm?.registerNetworkCallback(
+                android.net.NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                wifiCallback,
+            )
+            cm != null
+        }.onFailure { Log.w(TAG, "wifi callback failed", it) }.getOrDefault(false)
         refresh()
-        onDispose { if (ok) runCatching { cm?.unregisterNetworkCallback(callback) } }
+        onDispose {
+            if (ok) runCatching { cm?.unregisterNetworkCallback(callback) }
+            if (wifiOk) runCatching { cm?.unregisterNetworkCallback(wifiCallback) }
+        }
     }
 
     // ---- חיווי מצלמה/מיקרופון ----
@@ -409,7 +429,7 @@ fun StatusBarScreen(
                 if (airplane) {
                     SysIcon(FutureIcons.AirplanemodeActive)
                 } else {
-                    if (wifiConnected) SysIcon(FutureIcons.Wifi, if (wifiLevel <= 1) LocalInk.current.copy(alpha = 0.7f) else LocalInk.current)
+                    if (wifiConnected) WifiGlyph(wifiLevel, wifiNoInternet)
                     if (simReady) {
                         // כמו באנדרואיד: סוג הרשת ליד הקליטה כשהנתונים הסלולריים בשימוש
                         if (!wifiConnected && inService && manager.isDataOn && networkType.isNotEmpty()) {
@@ -450,6 +470,7 @@ private object BarMemory {
     @Volatile var networkType = ""
     @Volatile var wifiConnected = false
     @Volatile var wifiLevel = 4
+    @Volatile var wifiNoInternet = false
     @Volatile var callActive = false
     @Volatile var callStart = 0L
 }
@@ -542,6 +563,16 @@ private fun LeveledIcon(icon: ImageVector, level: Int) {
                 }
             }
         }
+    }
+}
+
+/** Wi-Fi מחובר: הגליף המלא מעומעם, ועליו הקשתות לפי הקליטה, או "!" כשאין אינטרנט. */
+@Composable
+private fun WifiGlyph(level: Int, noInternet: Boolean) {
+    val ink = LocalInk.current
+    Box(Modifier.size(StatusIconSize)) {
+        Icon(FutureIcons.Wifi, null, tint = ink.copy(alpha = 0.3f), modifier = Modifier.matchParentSize())
+        Icon(if (noInternet) FutureIcons.WifiAlert else FutureIcons.wifiLevel(level), null, tint = ink, modifier = Modifier.matchParentSize())
     }
 }
 
