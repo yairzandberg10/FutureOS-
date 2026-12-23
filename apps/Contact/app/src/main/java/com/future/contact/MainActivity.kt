@@ -90,8 +90,9 @@ class MainActivity : ComponentActivity() {
             // המערכת מושבת במכשיר, אז הוא נפתח כאן כדיאלוג עם המספר מוכן.
             var insertNumber by rememberSaveable {
                 val insert = intent?.takeIf { it.action == Intent.ACTION_INSERT }
-                // הכוונה נצרכת פעם אחת: בלי זה סיבוב מסך או שחזור היו פותחים את הדיאלוג שוב
-                setIntent(Intent())
+                // הכוונה נצרכת פעם אחת: בלי זה סיבוב מסך או שחזור היו פותחים את הדיאלוג שוב.
+                // רק כוונת INSERT: החלפת כוונת הפתיחה הרגילה שוברת את הסגירה בבדיקות.
+                if (insert != null) setIntent(Intent(this@MainActivity, MainActivity::class.java))
                 mutableStateOf(insert?.let {
                     // INSERT חשוף לכל אפליקציה: רק תווי מספר טלפון, ובאורך סביר
                     com.future.contact.logic.ContactLogic.sanitizeInsertNumber(

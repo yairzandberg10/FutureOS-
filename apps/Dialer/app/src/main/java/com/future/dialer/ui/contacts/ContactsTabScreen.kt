@@ -29,6 +29,7 @@ import com.future.sharednav.components.EmptyState
 import com.future.sharednav.components.FutureAvatar
 import com.future.sharednav.components.FutureListItem
 import com.future.sharednav.components.ScreenTopBar
+import com.future.sharednav.focus.RowListScrollContext
 import com.future.sharednav.icons.FutureIcons
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.LocalFutureTheme
@@ -81,28 +82,30 @@ fun ContactsTabScreen(
             )
             return@Column
         }
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            state = listState,
-            contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingLg),
-        ) {
-            itemsIndexed(sorted, key = { _, c -> c.id }) { index, contact ->
-                FutureListItem(
-                    title = contact.name,
-                    summary = CallFormat.isolate(contact.phoneNumber),
-                    theme = theme,
-                    onClick = {
-                        lastOpenedId = contact.id
-                        onOpen(contact)
-                    },
-                    focusRequester = if (index == targetIndex) targetRow else null,
-                    leading = { FutureAvatar(theme = theme, name = contact.name, photoUri = contact.photoUri) },
-                    trailing = {
-                        if (contact.isFavorite) {
-                            Icon(FutureIcons.Star, contentDescription = tr("מועדף"), tint = theme.favoriteColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
-                        }
-                    },
-                )
+        RowListScrollContext {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingLg),
+            ) {
+                itemsIndexed(sorted, key = { _, c -> c.id }) { index, contact ->
+                    FutureListItem(
+                        title = contact.name,
+                        summary = CallFormat.isolate(contact.phoneNumber),
+                        theme = theme,
+                        onClick = {
+                            lastOpenedId = contact.id
+                            onOpen(contact)
+                        },
+                        focusRequester = if (index == targetIndex) targetRow else null,
+                        leading = { FutureAvatar(theme = theme, name = contact.name, photoUri = contact.photoUri) },
+                        trailing = {
+                            if (contact.isFavorite) {
+                                Icon(FutureIcons.Star, contentDescription = tr("מועדף"), tint = theme.favoriteColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
+                            }
+                        },
+                    )
+                }
             }
         }
     }

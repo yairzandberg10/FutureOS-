@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.future.contact.data.ContactsRepository
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -18,17 +19,15 @@ import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
 /**
- * A long contact list with keys only: every DOWN and UP moves the focus by exactly one row, and
- * UP gets all the way back to the first contact. The phone is 640x960; both densities that the
- * project uses are checked.
+ * A long contact list with keys only: every DOWN and UP moves the focus by exactly one row, UP gets
+ * all the way back to the first contact (also with fast presses), and the focus travels up to the
+ * top edge of the list instead of staying in place while the rows slide into it.
+ * The phone is 640x960; both densities that the project uses are checked.
  */
 @RunWith(AndroidJUnit4::class)
 class ContactsScrollTest {
 
     private val names = (1..24).map { "Test %02d".format(it) }
-
-    /** Filled as the test walks, so it is reported even when the activity fails to close. */
-    private val trace = StringBuilder()
 
     @get:Rule(order = 0)
     val keypad = KeypadModeRule(
@@ -47,13 +46,11 @@ class ContactsScrollTest {
                 if (repository.getAllContacts().none { it.name == names.first() }) {
                     names.forEachIndexed { i, name -> repository.addContact(name, "05012300%02d".format(i)) }
                 }
-                // Temporary: report the trace from CI, whatever happens
                 try {
                     base.evaluate()
-                } catch (e: Throwable) {
-                    throw AssertionError("TRACE $trace :: ${e.stackTraceToString().take(1500)} :: ${e.suppressed.joinToString { it.toString() }}", e)
+                } finally {
+                    Keypad.shell("wm density 240")
                 }
-                throw AssertionError("TRACE $trace :: passed")
             }
         }
     }
@@ -71,29 +68,36 @@ class ContactsScrollTest {
         return text to node.boundsInRoot.top.toInt()
     }
 
+    private fun step(keyCode: Int): Pair<String, Int> {
+        Keypad.press(compose, keyCode)
+        Thread.sleep(250)
+        compose.waitForIdle()
+        return focus()
+    }
+
     private fun walk(density: Int) {
-        trace.append("density $density launched")
         Keypad.waitFor(compose, names.first())
-        trace.append(" | list shown, focus ${focus()}")
-        compose.waitUntil(Keypad.TIMEOUT_MS) { focus().first == names.first() }
-        trace.append(" | start ${focus()}")
-        val seen = mutableListOf(focus().first)
-        repeat(15) {
-            Keypad.press(compose, KeyEvent.KEYCODE_DPAD_DOWN)
-            Thread.sleep(250)
-            compose.waitForIdle()
-            trace.append(" | D ${focus()}")
-            seen += focus().first
-        }
-        repeat(15) {
-            Keypad.press(compose, KeyEvent.KEYCODE_DPAD_UP)
-            Thread.sleep(250)
-            compose.waitForIdle()
-            trace.append(" | U ${focus()}")
-            seen += focus().first
-        }
-        val expected = names.take(16) + names.take(15).reversed()
-        assertEquals("density $density: $trace", expected, seen)
+        runCatching { compose.waitUntil(Keypad.TIMEOUT_MS) { focus().first == names.first() } }
+            .onFailure { throw AssertionError("density $density: the first contact has no focus, focus is ${focus()}", it) }
+        val start = focus()
+        val down = List(15) { step(KeyEvent.KEYCODE_DPAD_DOWN) }
+        val up = List(15) { step(KeyEvent.KEYCODE_DPAD_UP) }
+        val trace = "density $density: start $start down $down up $up"
+
+        assertEquals(trace, names.subList(1, 16), down.map { it.first })
+        assertEquals(trace, names.take(15).reversed(), up.map { it.first })
+
+        // In the middle of the list on the way up, the focus is less than one row under the top edge
+        val rowHeight = down[0].second - start.second
+        val middle = up.first { it.first == "Test 05" }.second
+        assertTrue("$trace: the focus stays ${middle - start.second}px under the top", middle - start.second < rowHeight)
+
+        // Fast presses, while the list is still scrolling, stay inside the list
+        repeat(15) { step(KeyEvent.KEYCODE_DPAD_DOWN) }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        repeat(8) { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_UP) }
+        compose.waitForIdle()
+        assertEquals("$trace: after 8 fast UP presses", "Test 08", focus().first)
     }
 
     @Test

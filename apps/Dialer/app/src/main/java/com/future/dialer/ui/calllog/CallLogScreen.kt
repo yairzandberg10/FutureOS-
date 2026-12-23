@@ -34,6 +34,7 @@ import com.future.sharednav.components.FutureDivider
 import com.future.sharednav.components.FutureSectionHeader
 import com.future.sharednav.components.FutureSettingItem
 import com.future.sharednav.components.ScreenTopBar
+import com.future.sharednav.focus.RowListScrollContext
 import com.future.sharednav.icons.FutureIcons
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.LocalFutureTheme
@@ -103,39 +104,41 @@ fun CallLogScreen(
         }
 
         // רשימה עצלה, יום לכל פריט: רק הימים שעל המסך נבנים.
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            state = listState,
-            contentPadding = PaddingValues(top = FutureDimens.spacingXs, bottom = FutureDimens.spacingLg),
-        ) {
-            items(groups, key = { it.title + it.rows.first().call.id }) { day ->
-                Column {
-                    FutureSectionHeader(day.title, theme = theme)
-                    FutureCard(theme = theme) {
-                        day.rows.forEachIndexed { index, row ->
-                            if (index > 0) FutureDivider(theme = theme)
-                            val call = row.call
-                            FutureSettingItem(
-                                title = row.title,
-                                summary = row.summary,
-                                icon = CallFormat.iconOf(call.type),
-                                iconTint = CallFormat.colorOf(call.type, theme),
-                                theme = theme,
-                                showChevron = false,
-                                focusRequester = if (call.id == targetId) targetRow else null,
-                                onClick = {
-                                    if (call.isPrivate || call.phoneNumber.isBlank()) {
-                                        // אין מספר לפתוח - הלחיצה לא נבלעת בשקט
-                                        android.widget.Toast.makeText(context, "המספר חסוי", android.widget.Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        lastOpenedCallId = call.id
-                                        onOpen(call.name.orEmpty(), call.phoneNumber)
-                                    }
-                                },
-                                trailing = {
-                                    Text(row.time, color = theme.subtleTextColor, fontSize = type.summary)
-                                },
-                            )
+        RowListScrollContext {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                state = listState,
+                contentPadding = PaddingValues(top = FutureDimens.spacingXs, bottom = FutureDimens.spacingLg),
+            ) {
+                items(groups, key = { it.title + it.rows.first().call.id }) { day ->
+                    Column {
+                        FutureSectionHeader(day.title, theme = theme)
+                        FutureCard(theme = theme) {
+                            day.rows.forEachIndexed { index, row ->
+                                if (index > 0) FutureDivider(theme = theme)
+                                val call = row.call
+                                FutureSettingItem(
+                                    title = row.title,
+                                    summary = row.summary,
+                                    icon = CallFormat.iconOf(call.type),
+                                    iconTint = CallFormat.colorOf(call.type, theme),
+                                    theme = theme,
+                                    showChevron = false,
+                                    focusRequester = if (call.id == targetId) targetRow else null,
+                                    onClick = {
+                                        if (call.isPrivate || call.phoneNumber.isBlank()) {
+                                            // אין מספר לפתוח - הלחיצה לא נבלעת בשקט
+                                            android.widget.Toast.makeText(context, "המספר חסוי", android.widget.Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            lastOpenedCallId = call.id
+                                            onOpen(call.name.orEmpty(), call.phoneNumber)
+                                        }
+                                    },
+                                    trailing = {
+                                        Text(row.time, color = theme.subtleTextColor, fontSize = type.summary)
+                                    },
+                                )
+                            }
                         }
                     }
                 }

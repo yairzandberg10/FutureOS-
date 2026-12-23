@@ -49,12 +49,39 @@ internal object FocusContextBringIntoViewSpec : BringIntoViewSpec {
     }
 
     /** ההתנהגות של ברירת המחדל של Compose: הגלילה הקטנה ביותר שמכניסה את הטווח. */
-    private fun distance(leading: Float, trailing: Float, containerSize: Float): Float = when {
+    fun distance(leading: Float, trailing: Float, containerSize: Float): Float = when {
         leading >= 0f && trailing <= containerSize -> 0f
         leading < 0f && trailing > containerSize -> 0f
         abs(leading) < abs(trailing - containerSize) -> leading
         else -> trailing - containerSize
     }
+}
+
+/**
+ * רשימת שורות ארוכה (אנשי קשר, שיחות): הפוקוס זז בין השורות, והרשימה גוללת רק ליד
+ * הקצוות. עם המרווח הגדול של [FocusContextBringIntoViewSpec] הפוקוס "נתקע" בגלילה
+ * למעלה ברבע מגובה הרשימה והשורות זזו לתוכו, ונראה כאילו אי אפשר להמשיך לעלות.
+ * כאן נשארת רק שמינית מכל צד: רואים קצת מהשורה הבאה, וכותרת יום ביומן השיחות.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal object RowListBringIntoViewSpec : BringIntoViewSpec {
+    const val EdgeFraction = 0.125f
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val margin = containerSize * EdgeFraction
+        return if (size + margin * 2 <= containerSize) {
+            FocusContextBringIntoViewSpec.distance(offset - margin, offset + size + margin, containerSize)
+        } else {
+            FocusContextBringIntoViewSpec.distance(offset, offset + size, containerSize)
+        }
+    }
+}
+
+/** עוטף רשימת שורות ארוכה (בלי תוכן גבוה לפני השורה הראשונה) ב-[RowListBringIntoViewSpec]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun RowListScrollContext(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides RowListBringIntoViewSpec, content = content)
 }
 
 private val LocalFocusScrollContextProvided = staticCompositionLocalOf { false }

@@ -70,6 +70,7 @@ import com.future.sharednav.components.FutureSettingItem
 import com.future.sharednav.components.FutureTextField
 import com.future.sharednav.components.ScreenTopBar
 import com.future.sharednav.components.TopBarIconButton
+import com.future.sharednav.focus.RowListScrollContext
 import com.future.sharednav.focus.escapeTextFieldFocusTrap
 import com.future.sharednav.icons.FutureIcons
 import com.future.sharednav.nav.digitForKey
@@ -278,28 +279,30 @@ fun ContactsListScreen(
                     textColor = theme.textColor,
                 )
                 shown.isEmpty() -> EmptyState(icon = FutureIcons.SearchOff, title = tr("לא נמצאו תוצאות"), textColor = theme.textColor)
-                else -> LazyColumn(state = listState, contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingXl)) {
-                    itemsIndexed(shown, key = { _, c -> c.id }) { _, contact ->
-                        FutureListItem(
-                            title = contact.name,
-                            summary = contact.phoneNumbers.firstOrNull()?.let(::displayNumber),
-                            theme = theme,
-                            onClick = { onContactClick(contact) },
-                            focusRequester = focusFor(contact.id),
-                            modifier = Modifier.onFocusChanged {
-                                if (it.isFocused) {
-                                    focusedContact = contact
-                                    lastFocusedIndex = shown.indexOfFirst { c -> c.id == contact.id }.coerceAtLeast(0)
-                                }
-                            },
-                            leading = { FutureAvatar(theme = theme, name = contact.name, photoUri = contact.photoUri) },
-                            trailing = {
-                                when {
-                                    contact.isBlocked -> Icon(FutureIcons.Block, contentDescription = tr("חסום"), tint = theme.dangerColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
-                                    contact.isFavorite && tab != ContactsTab.FAVORITES -> Icon(FutureIcons.Star, contentDescription = tr("מועדף"), tint = theme.favoriteColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
-                                }
-                            },
-                        )
+                else -> RowListScrollContext {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(start = FutureDimens.spacingMd, end = FutureDimens.spacingMd, top = FutureDimens.spacingXs, bottom = FutureDimens.spacingXl)) {
+                        itemsIndexed(shown, key = { _, c -> c.id }) { _, contact ->
+                            FutureListItem(
+                                title = contact.name,
+                                summary = contact.phoneNumbers.firstOrNull()?.let(::displayNumber),
+                                theme = theme,
+                                onClick = { onContactClick(contact) },
+                                focusRequester = focusFor(contact.id),
+                                modifier = Modifier.onFocusChanged {
+                                    if (it.isFocused) {
+                                        focusedContact = contact
+                                        lastFocusedIndex = shown.indexOfFirst { c -> c.id == contact.id }.coerceAtLeast(0)
+                                    }
+                                },
+                                leading = { FutureAvatar(theme = theme, name = contact.name, photoUri = contact.photoUri) },
+                                trailing = {
+                                    when {
+                                        contact.isBlocked -> Icon(FutureIcons.Block, contentDescription = tr("חסום"), tint = theme.dangerColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
+                                        contact.isFavorite && tab != ContactsTab.FAVORITES -> Icon(FutureIcons.Star, contentDescription = tr("מועדף"), tint = theme.favoriteColor, modifier = Modifier.size(FutureDimens.iconMenuRow))
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

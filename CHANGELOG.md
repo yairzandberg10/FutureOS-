@@ -4,6 +4,12 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Scrolling up in contacts and calls (2026-12-23)
+
+Reported from the phone. Checked on the emulator in CI, not yet on the phone.
+
+- **Contacts, Dialer (contacts and call log):** on the way up, the focus stayed a quarter of the way down the list and the rows slid into it, so it looked as if the list could not go higher. Now the focus moves between the rows, and the list scrolls only near the top and bottom edges.
+
 ### Focus rings and cards that were cut off (2026-12-22)
 
 System UI items are in FutureUI, SystemUI and FutureSystemUI. Not yet checked on the phone.
