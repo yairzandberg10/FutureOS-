@@ -2,235 +2,235 @@
   "apps": [
     {
       "pkg": "com.future.bluetooth",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3164558,
-      "sha256": "04997ea87fd09337dac5d5aa4d417f9b81b60cba51a0081bce1f33f0f37adb42",
-      "asset": "Bluetooth-206.apk"
+      "sha256": "ac1b87fe5ef83090708bc953f9b9b6eacf15f771e52c29f664e102bda95490b4",
+      "asset": "Bluetooth-207.apk"
     },
     {
       "pkg": "com.future.calculator",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 2907438,
-      "sha256": "94ae348796a581e28700011fde8fdadd47dc09487bcd0502cc15c14c3c5cea98",
-      "asset": "Calculator-206.apk"
+      "sha256": "a667183438cdf16bde59b3f1336b949251cecc94161b4522c0af524a64645d0a",
+      "asset": "Calculator-207.apk"
     },
     {
       "pkg": "com.future.calendar",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3286942,
-      "sha256": "b63d4f8c1cf89fc276a3a40015b97a61ff86541442bfd26817eaa1c708ea1ab1",
-      "asset": "Calendar-206.apk"
+      "sha256": "e0820881ebc6c4f68f73e12f1ec972617a2c20395cf2e713369e9138a28afa3a",
+      "asset": "Calendar-207.apk"
     },
     {
       "pkg": "com.future.camera",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 4131668,
-      "sha256": "a8d354f684f26984cf21712f41c103b39824efc46747139f577bac5a72f38caa",
-      "asset": "Camera-206.apk"
+      "sha256": "f91003be8b5eaa3938a09a416f7ce40833fc4b40b5b3af9002cc9257dab7735d",
+      "asset": "Camera-207.apk"
     },
     {
       "pkg": "com.future.clock",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3355858,
-      "sha256": "5b6a30d26c62e5ecace3d3c3f0f87e9737c95a943bbd33c648e3f97bed7f6d57",
-      "asset": "Clock-206.apk"
+      "sha256": "c073b50e17a72a0cc8e0ee6102f5273c0e73335ee6381b34a5a80e29195cc2f4",
+      "asset": "Clock-207.apk"
     },
     {
       "pkg": "com.future.contact",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
-      "size": 3330178,
-      "sha256": "3f70ba8829cb3c5ba4b393d1fe3e1a978512c55feab313857a06301792072434",
-      "asset": "Contact-206.apk"
+      "size": 3330182,
+      "sha256": "c1b0e8b2574f05ca1f77ad669c441409276e7afaf5769bcfecec628e555c3b43",
+      "asset": "Contact-207.apk"
     },
     {
       "pkg": "com.future.dialer",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 4514955,
-      "sha256": "ccf466e03b802fe65a40ab8b4cc0eaf0b418c0285407ae2bcbc176845f8fe037",
-      "asset": "Dialer-206.apk"
+      "sha256": "ce5c54e37d34af1d9acf6cfe7f8e9780f68e454ab391ac8a30b34e103a5bd8f8",
+      "asset": "Dialer-207.apk"
     },
     {
       "pkg": "com.future.files",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3367182,
-      "sha256": "3b5aa3064133d74102437d924602e80f1444bb1d4f3eeffe10066f0b7e04928c",
-      "asset": "Files-206.apk"
+      "sha256": "7479da391210ff5004d1a7fa52e5bbf501d89d7c016f36474771c8b93fb1974f",
+      "asset": "Files-207.apk"
     },
     {
       "pkg": "com.future.fitness",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3575043,
-      "sha256": "11412b7cadacdc1dcdbb1363b1ef4d05d95e4a68be28d309758724ed0b863f69",
-      "asset": "Fitness-206.apk"
+      "sha256": "1673e19eef36344ab13860fbfb67d872ae2dc34bef02d2ffa6383907ffaed4c4",
+      "asset": "Fitness-207.apk"
     },
     {
       "pkg": "com.future.flashlight",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 2602974,
-      "sha256": "48c2b3810534051f3751816c7fc451b4351c918a716aee129f888c318da0daac",
-      "asset": "Flashlight-206.apk"
+      "sha256": "8cbfb46e1bc136c99db7361fad1a94b5a78adb92b00c29379549b569c4794f69",
+      "asset": "Flashlight-207.apk"
     },
     {
       "pkg": "com.future.futurelauncher",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3539946,
-      "sha256": "ea8d61d7b681d7afe02bf58f71362d8de5df03082754e06c24a9bef2496f3fa3",
-      "asset": "FutureLauncher-206.apk"
+      "sha256": "c1ac9670552806e875540a5fb16a48478c2e91817dd3aa5258b6683a49a85709",
+      "asset": "FutureLauncher-207.apk"
     },
     {
       "pkg": "com.future.systemui",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3658022,
-      "sha256": "de3ae6bfd84a7911ebe4a930c2674cb2c5182fa3ac0b8ae41d974a2f5bc13e37",
-      "asset": "FutureSystemUI-206.apk"
+      "sha256": "e3c2eb989a9062d0e40df6abea297d0210d8dfcab8b092b83ae0f1bedb261792",
+      "asset": "FutureSystemUI-207.apk"
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
-      "size": 3527626,
-      "sha256": "529bd1fcad024a42908dab06e0c7cecfaf07f76efa28bac9b45ca9a227fe246f",
-      "asset": "FutureUI-206.apk"
+      "size": 3527630,
+      "sha256": "7e58d4d6d790010e729669969ca16984da0ea332ac5f97cc4360ed2ec994575d",
+      "asset": "FutureUI-207.apk"
     },
     {
       "pkg": "com.future.gallery",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3059486,
-      "sha256": "d7f0ae6f4cf5665a3e60da556c6a886c8b9c5b215bf24397048f932383ec2239",
-      "asset": "Gallery-206.apk"
+      "sha256": "d6bee1b15b75fe6a7a8835295f759a4a9abeaf4b1d9cc462d9b853c7c15e9b1e",
+      "asset": "Gallery-207.apk"
     },
     {
       "pkg": "com.future.guide",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 2875122,
-      "sha256": "eb33ae936ad4d62657f667ad2289b6464deb56b7b71aceb0b1892be5dc207aa6",
-      "asset": "Guide-206.apk"
+      "sha256": "70ef6b29f608333fcb3efbd1f9439f9eaba383893c82eb66c20591da9aec058a",
+      "asset": "Guide-207.apk"
     },
     {
       "pkg": "com.future.keyboard",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3679910,
-      "sha256": "8a20b25dd7403946c2fa0fc5fb846048a80dc1057ce4d00e2bcdfa2535892877",
-      "asset": "Keyboard-206.apk"
+      "sha256": "338df69e58a730d9d9742c999c891fdd03ebbd3de0f1d040732d4a9b613d1031",
+      "asset": "Keyboard-207.apk"
     },
     {
       "pkg": "com.future.messages",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 6484055,
-      "sha256": "0b597dfe8cf12f908a6f48359affef959e097eca68995c7a3ac26a1c282dfb1a",
-      "asset": "Messages-206.apk"
+      "sha256": "94e8e6bed24670918bda83bfa1087538c8f52429ecc4f827e71ef4288c18772c",
+      "asset": "Messages-207.apk"
     },
     {
       "pkg": "com.future.music",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 4820788,
-      "sha256": "75af95f4edb6557ae7c2d2b8a6570a6d4297a69120ed3ca47922311610411db8",
-      "asset": "Music-206.apk"
+      "sha256": "55df474245afcbb8f52c4b84883247042f7e005a5e8459858d3c20f8061c06ac",
+      "asset": "Music-207.apk"
     },
     {
       "pkg": "com.future.navigation",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 54635063,
-      "sha256": "bce2fb0bacc05774d84e7dff838111d05d845adc83b6e462d7bb01f73493fdbb",
-      "asset": "Navigation-206.apk"
+      "sha256": "5fb51e3d2a16a1a8c377fd60fd7f2885c6ac4faf2586afd59f3950ae48359e95",
+      "asset": "Navigation-207.apk"
     },
     {
       "pkg": "com.future.notes",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3484061,
-      "sha256": "76522332657d5ea10edb2e287aa1c5d246e68a8b8a4df62d46cd3088199c1758",
-      "asset": "Notes-206.apk"
+      "sha256": "2af7da96091bb86cfb6a542eebd524a1f07144d0c8b30328b1c207cf4482758a",
+      "asset": "Notes-207.apk"
     },
     {
       "pkg": "com.future.recorder",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3076747,
-      "sha256": "74944d210d470488a44c28b4c85b412b31c123d0a0a91feea3176e6490d63db1",
-      "asset": "Recorder-206.apk"
+      "sha256": "a2d0aad624284a1788c4da1811e21494d6940c3c6989a7a95c8c216d152b03ab",
+      "asset": "Recorder-207.apk"
     },
     {
       "pkg": "com.future.remote",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 2952778,
-      "sha256": "3ee1e3b4dedeb9b256baacd4b368f020d2ead1cc29b9d4e7d8f18f45195a8a5a",
-      "asset": "Remote-206.apk"
+      "sha256": "389d19dc37430986d9da69ac9cb44a10f13fd43adb827d41d8947226b9ce06f9",
+      "asset": "Remote-207.apk"
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 4034437,
-      "sha256": "4e0f64ad49c8a9d8d9b8107da5fef1628609aa723aca609a832abf21ef77c6ee",
-      "asset": "Settings-206.apk"
+      "sha256": "c5ac7488efac5588dd5097a0875b80d7058952d09ffd2b5430f84e720ad67ebd",
+      "asset": "Settings-207.apk"
     },
     {
       "pkg": "com.future.sfarim",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 6259516,
-      "sha256": "bdaa35378992cf8617289fc0814db585cee5abc986c1e612fc0b32f676d0db28",
-      "asset": "Sfarim-206.apk"
+      "sha256": "baca22929b736f949108b02d85d7978af04a56de3a2a9f3762aece9e5e104b33",
+      "asset": "Sfarim-207.apk"
     },
     {
       "pkg": "com.future.tasks",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3349343,
-      "sha256": "1bc18a106e3a3f3bbda46de7dbc7366cd2bf604f96d47aa55bb2840f0fec4669",
-      "asset": "Tasks-206.apk"
+      "sha256": "ad1a7e39f1e46349d3e30e3f7b3f933e3bda9b85abe4c9135ced97369f2afbf7",
+      "asset": "Tasks-207.apk"
     },
     {
       "pkg": "com.future.terminal",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 3140430,
-      "sha256": "4d2376f183b1689b53bb3765e18df3ae720559b4af552fa92e4677c4db615a77",
-      "asset": "Terminal-206.apk"
+      "sha256": "a48ab72fca565fa7375259461a10b4169443f8951374fd1969629c7d12ed5417",
+      "asset": "Terminal-207.apk"
     },
     {
       "pkg": "com.future.tools",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 68987411,
-      "sha256": "7ff7763e5ae5ffd00413fe2dd6a8a17d607c4d414a7113cd57c3c5acb5756d0c",
-      "asset": "Tools-206.apk"
+      "sha256": "f88526d9801256302b81d0f40cf7df902d41a73f118d0f426ad9ad8fb3b9a2e3",
+      "asset": "Tools-207.apk"
     },
     {
       "pkg": "com.future.translate",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 71580100,
-      "sha256": "da5abb54ab185f8f3b40055633697556f05028b48bbafeaa5006782d976dab22",
-      "asset": "Translate-206.apk"
+      "sha256": "600c8fec3b0a465eb83d60260495944cd140c0c931139c3db0cdf0251c2dd648",
+      "asset": "Translate-207.apk"
     },
     {
       "pkg": "com.future.wallpapers",
-      "version_code": 206,
+      "version_code": 207,
       "version_name": "beta",
       "size": 2741778,
-      "sha256": "3862009c401e5a0e3ea2e410053dbd9b20e8721cda96708fa3515d6335bdc284",
-      "asset": "Wallpapers-206.apk"
+      "sha256": "dffaf4326f11335fa5d0de1103c05b0b76d30295450309c581c633c41de49094",
+      "asset": "Wallpapers-207.apk"
     }
   ]
 }
