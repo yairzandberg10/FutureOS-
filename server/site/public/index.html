@@ -2,198 +2,237 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Future Phone</title>
-<meta name="claude:search" content="דף מוצר בעברית ל-Future Phone, טלפון מקשים כשר עם מערכת FutureOS. רקע אבן בהיר, הטלפון גדול במרכז ומסתובב בגלילה, תקריב של המקשים, וסיור שבו המסכים האמיתיים של המערכת מתחלפים בתוך הטלפון. כמו דף מוצר של חברת טלפונים.">
+<meta name="description" content="Future Phone: טלפון מקשים כשר עם FutureOS. בלי דפדפן ובלי חנות אפליקציות, הכול עובד מהמקשים.">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+<link rel="preload" as="image" href="assets/img/n-home.webp" fetchpriority="high">
 <style>
-:root{--stone:#E8E4DE;--ink:#141414;--soft:#5E5A55;--red:#FF3434;--night:#0B0B0B;--f:"Heebo","Noto Sans Hebrew",sans-serif;color-scheme:light}
-:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+/* The page uses FutureOS's own rules: black ground, rows with a 20px radius,
+   a 2px white focus ring with a 1.02 lift, nothing tighter than 12px. */
+:root{--bg:#000;--row:#2C2C2E;--fg:#fff;--fg2:rgba(255,255,255,.64);--fg3:rgba(255,255,255,.42);--line:rgba(255,255,255,.1);--f:"Heebo","Noto Sans Hebrew",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--stone)}
-body{margin:0;background:var(--stone);color:var(--ink);font:400 17px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-img{display:block;max-width:100%;height:auto}
-.wrap{width:min(1240px,100% - 40px);margin-inline:auto}
-.ltr{direction:ltr;unicode-bidi:isolate}
-.phone{}
+img{display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:12px}
 
-/* nav */
-.nav{position:fixed;inset-inline:0;top:0;z-index:20;transition:background .3s,color .3s}
-.nav.on{background:rgba(232,228,222,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
-.nav.dark{background:rgba(11,11,11,.8);color:#F2EFEA}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
-.mark{font:900 19px/1 var(--f);text-decoration:none;direction:ltr}
-.mark i{font-style:normal;color:var(--red)}
-.cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:var(--ink);color:#fff;font:700 16px/1 var(--f);text-decoration:none;transition:transform .2s,background .2s}
-.cta:hover{transform:translateY(-1px)}
-.cta.sm{min-height:40px;padding:0 18px;font-size:15px}
-.cta.red{background:var(--red)}
-.nav.dark .cta{background:#F2EFEA;color:var(--ink)}
-:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+/* top line */
+.top{position:fixed;inset-inline:0;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));pointer-events:none}
+.top>*{pointer-events:auto}
+.top::before{content:"";position:absolute;inset:0 0 -24px;background:linear-gradient(#000 55%,rgba(0,0,0,0));z-index:-1;pointer-events:none}
+.mark{font:700 18px/1 var(--f);text-decoration:none;direction:ltr;letter-spacing:.01em}
+.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:#fff;color:#000;font:500 16px/1 var(--f);text-decoration:none;transition:transform .18s}
+.pill:hover{transform:scale(1.02)}
+.pill.ring{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
 
-/* hero */
-.hero{position:relative;min-height:100svh;padding-top:60px;display:grid}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:24px}
-.h1{font:900 clamp(60px,10.5vw,168px)/.9 var(--f);margin:0}
-.h1 span{display:block}
-.lede{font-size:clamp(18px,1.6vw,22px);color:var(--soft);max-width:30ch;margin:28px 0 32px}
-.lede b{color:var(--ink);font-weight:700}
-.stage{position:relative;height:min(84svh,840px)}
-.stage .still{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .8s}
-.stage .still img{height:94%;width:auto;max-width:100%;object-fit:contain}
-#phone3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;touch-action:pan-y;cursor:grab}
-.has3d #phone3d{opacity:1}
-.has3d .still{opacity:0}
-.beta{position:absolute;bottom:20px;inset-inline-start:20px;margin:0;font-size:14px;color:var(--soft)}
+/* layout */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(40px,6vw,120px);width:min(1280px,100% - 48px);margin-inline:auto}
+.intro{grid-column:1;padding-top:clamp(120px,18svh,200px)}
+.menu{grid-column:1;padding-bottom:120px}
+.device{grid-column:2;grid-row:1/span 2;position:sticky;top:0;height:100svh;display:grid;place-items:center}
 
-/* keys */
-.keys{background:var(--night);color:#F2EFEA;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100svh}
-.keys figure{margin:0;overflow:hidden}
-.keys figure img{width:100%;height:100%;object-fit:cover}
-.keys .txt{display:grid;align-content:center;padding:clamp(40px,7vw,120px)}
-.h2{font:900 clamp(48px,7.4vw,112px)/.92 var(--f);margin:0}
-.h2 .r{color:var(--red)}
-.keys p{color:#A9A39B;font-size:clamp(17px,1.5vw,20px);max-width:32ch;margin:28px 0 0}
-.facts{display:flex;margin-top:48px;border-top:1px solid #2A2826}
-.facts div{flex:1;padding:18px 0 0}
-.facts div+div{border-inline-start:1px solid #2A2826;padding-inline-start:20px}
-.facts b{display:block;text-align:right;font:900 clamp(30px,3.4vw,44px)/1 var(--f)}
-.facts span{font-size:14px;color:#8D877F}
+h1{font:700 clamp(40px,4.6vw,66px)/1.06 var(--f);margin:0 0 22px;max-width:12ch}
+.intro p{margin:0;max-width:31em;font-size:20px;color:var(--fg2)}
+.intro p b{font-weight:500;color:var(--fg)}
 
-/* tour: the phone stays, the screens change inside it */
-.tour{position:relative;height:calc(var(--n) * 90svh + 10svh)}
-.tour .pin{position:sticky;top:0;height:100svh;display:grid;align-items:center}
-.tour .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:40px;height:100%}
-.tour .ph{position:relative;height:min(80svh,780px);aspect-ratio:531/1224;justify-self:center}
-.tour .ph img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .45s}
-.tour .ph img.on{opacity:1}
-.cap{display:grid}
-.cap article{grid-area:1/1;opacity:0;transform:translateY(16px);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}
-.cap article.on{opacity:1;transform:none;pointer-events:auto}
-.cap small{display:block;font:700 16px/1 var(--f);color:var(--red);margin-bottom:16px}
-.cap h3{font:900 clamp(40px,5.4vw,84px)/.95 var(--f);margin:0}
-.cap p{color:var(--soft);font-size:clamp(17px,1.4vw,20px);max-width:30ch;margin:22px 0 0}
-.rail{display:flex;gap:6px;margin-top:36px}
-.rail i{width:28px;height:3px;border-radius:2px;background:#CFC9C0;transition:background .3s}
-.rail i.on{background:var(--ink)}
+.menu h2{font:500 22px/1.3 var(--f);margin:clamp(44px,7svh,80px) 0 6px}
+.menu .how{margin:0 0 22px;max-width:30em;color:var(--fg2);font-size:17px}
 
-.next{padding:110px 20px;text-align:center;color:var(--soft)}
+/* rows: the FutureOS list */
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:560px}
+.row{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 28px;align-items:center;gap:16px;min-height:76px;padding:12px 16px 12px 18px;border-radius:20px;text-align:start;transition:transform .18s cubic-bezier(.2,.8,.3,1),background-color .18s}
+.row img{width:48px;height:48px;border-radius:13px}
+.row .ic4{width:48px;height:48px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.row .ic4 img{width:22.5px;height:22.5px;border-radius:6.5px}
+.row b{display:block;font:500 18px/1.3 var(--f)}
+.row span{display:block;font-size:15px;line-height:1.45;color:var(--fg2);margin-top:2px}
+.row i{font:400 18px/1 var(--f);font-style:normal;color:var(--fg3);text-align:center}
+.row[aria-current=true]{background:var(--row);box-shadow:inset 0 0 0 2px #fff;transform:scale(1.02)}
+.row[aria-current=true] i{color:var(--fg)}
 
-@media (max-width:860px){
-  .hero{min-height:auto}
-  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:0;padding-top:28px}
-  .h1{font-size:clamp(54px,16vw,92px)}
-  .lede{margin:18px 0 22px}
-  .stage{height:min(76svh,620px);margin-top:8px}
-  .beta{position:static;text-align:center;padding:0 0 28px}
-  .keys{grid-template-columns:minmax(0,1fr);min-height:0}
-  .keys figure{aspect-ratio:4/5}
-  .keys .txt{padding:48px 20px 64px}
-  .tour .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:76px 0 28px}
-  .tour .ph{height:100%;max-height:none}
-  .cap{text-align:center}
-  .cap h3{font-size:clamp(32px,9vw,46px)}
-  .cap p{margin:12px auto 0;font-size:16px}
-  .cap small{margin-bottom:10px;font-size:14px}
-  .rail{justify-content:center;margin-top:14px}
+.also{margin:26px 0 0;max-width:560px;color:var(--fg2);font-size:16px;line-height:1.9}
+.cap{display:inline-grid;place-items:center;min-width:38px;height:28px;padding:0 9px;margin:0 2px;border-radius:12px;background:#1E1E20;box-shadow:inset 0 -2px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;vertical-align:-6px}
+.cap svg{width:18px;height:18px}
+
+/* the phone */
+.phone{position:relative;height:min(90svh,960px);aspect-ratio:702/1711}
+.phone img.s{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .22s ease}
+.phone img.s.on{opacity:1}
+.phone img.press{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;filter:brightness(.62);transition:opacity .09s}
+.phone img.press.on{opacity:1}
+.k{position:absolute;border-radius:40%;z-index:3}
+.k:focus-visible{outline-offset:0}
+.k.ring{border-radius:50%}
+
+#join{width:min(1280px,100% - 48px);margin:0 auto;padding:120px 0 160px;border-top:1px solid var(--line)}
+#join h2{font:700 clamp(30px,3.2vw,44px)/1.15 var(--f);margin:0 0 12px}
+#join p{margin:0;max-width:30em;color:var(--fg2);font-size:19px}
+
+/* phones: the device pins under the top line and the list runs beneath it */
+@media (max-width:899px){
+  body{font-size:17px}
+  .stage{display:block;width:100%}
+  .intro{padding:104px 22px 0}
+  h1{font-size:clamp(38px,11vw,52px);margin-bottom:16px}
+  .intro p{font-size:18px}
+  .device{position:sticky;top:0;z-index:5;height:auto;padding:68px 0 18px;margin-top:22px;background:linear-gradient(#000 88%,rgba(0,0,0,0))}
+  .phone{height:min(50svh,460px);margin:0 auto}
+  .menu{padding:0 14px 40svh}
+  .menu h2{margin-top:8px;padding:0 8px}
+  .menu .how{padding:0 8px;font-size:16px}
+  .row{min-height:70px;gap:14px;padding:10px 14px 10px 16px}
+  .row img,.row .ic4{width:44px;height:44px}
+  .row .ic4 img{width:20.5px;height:20.5px}
+  .row span{font-size:14.5px}
+  .also{padding:0 8px}
+  #join{width:auto;margin:0 22px;padding:72px 0 120px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="nav" id="nav">
-  <div class="wrap">
-    <a class="mark" href="#top">Future <i>Phone</i></a>
-    <a class="cta sm" href="#join">רשימת המתנה</a>
-  </div>
+
+<header class="top">
+  <a class="mark" href="#">Future Phone</a>
+  <a class="pill" id="wl" href="#join">רשימת המתנה</a>
 </header>
 
-<main id="top">
-  <section class="hero" id="hero">
-    <div class="wrap">
-      <div>
-        <h1 class="h1"><span>כשר.</span><span>בלי לרדת</span><span>ברמה.</span></h1>
-        <p class="lede">טלפון מקשים עם FutureOS. <b>כל מה שצריך, כלום ממה שמושך.</b></p>
-        <a class="cta red" href="#join">להצטרף לרשימת ההמתנה</a>
-      </div>
-      <div class="stage" id="stage" aria-label="Future Phone עם מסך הבית של FutureOS. אפשר לגרור כדי לסובב">
-        <div class="still"><img class="phone" src="assets/img/p-home.webp" alt="Future Phone עם מסך הבית של FutureOS" width="531" height="1224" fetchpriority="high"></div>
-        <canvas id="phone3d" aria-hidden="true"></canvas>
-      </div>
-    </div>
-    <p class="beta">המסכים מגרסת הבטא של FutureOS</p>
+<main class="stage">
+  <section class="intro">
+    <h1>כשר. בלי לרדת ברמה.</h1>
+    <p>טלפון מקשים עם <b>FutureOS</b>, מערכת שנבנתה במיוחד בשבילו. אין בו דפדפן ואין חנות אפליקציות, והמסך לא מגיב למגע: הכול עובד מהמקשים.</p>
   </section>
 
-  <section class="keys" id="keys">
-    <figure><img src="assets/img/keys-1080.webp" srcset="assets/img/keys-720.webp 720w, assets/img/keys-1080.webp 1080w" sizes="(max-width:860px) 100vw, 50vw" alt="תקריב של המקשים והחצים של Future Phone" width="1080" height="1920" loading="lazy"></figure>
-    <div class="txt">
-      <h2 class="h2">לוחצים.<br><span class="r">לא גוללים.</span></h2>
-      <p>מקלדת T9 עברית אמיתית, חצים ו-OK. כל מסך ב-FutureOS נבנה למקשים, בלי מסך מגע.</p>
-      <div class="facts">
-        <div><b class="ltr">0</b><span>דפדפנים</span></div>
-        <div><b class="ltr">T9</b><span>עברית במקשים</span></div>
-        <div><b class="ltr">4G</b><span>רשת</span></div>
-      </div>
+  <div class="device" id="device">
+    <div class="phone" id="phone" role="img" aria-label="Future Phone, על המסך: מסך הבית">
+      <img class="s on" data-s="home" src="assets/img/n-home.webp" width="702" height="1711" alt="" fetchpriority="high">
+      <img class="s" data-s="calendar" src="assets/img/n-calendar.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="music" src="assets/img/n-music.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="calc" src="assets/img/n-calc.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="places" src="assets/img/n-places.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="recorder" src="assets/img/n-recorder.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="guide" src="assets/img/n-guide.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="s" data-s="apps" src="assets/img/n-apps.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
+      <img class="press" id="press" src="assets/img/n-home.webp" width="702" height="1711" alt="">
     </div>
-  </section>
+  </div>
 
-  <section class="tour" id="tour" style="--n:5" aria-label="סיור במסכים של FutureOS">
-    <div class="pin">
-      <div class="wrap">
-        <div class="ph" id="tph">
-          <img class="phone on" src="assets/img/p-calendar.webp" alt="לוח השנה העברי של FutureOS" width="531" height="1224" loading="lazy">
-          <img class="phone" src="assets/img/p-music.webp" alt="המוזיקה ב-FutureOS" width="531" height="1224" loading="lazy">
-          <img class="phone" src="assets/img/p-places.webp" alt="ניווט ותחבורה ב-FutureOS" width="531" height="1224" loading="lazy">
-          <img class="phone" src="assets/img/p-recorder.webp" alt="הרשמקול של FutureOS" width="531" height="1224" loading="lazy">
-          <img class="phone" src="assets/img/p-guide.webp" alt="המדריך למשתמש בתוך FutureOS" width="531" height="1224" loading="lazy">
-        </div>
-        <div>
-          <div class="cap" id="cap">
-            <article class="on"><small>לוח שנה עברי</small><h3>התאריך העברי, תמיד מול העיניים.</h3><p>עברי ולועזי בכל יום, דף יומי, פרשת השבוע וזמני היום לפי המיקום.</p></article>
-            <article><small>מוזיקה</small><h3>כל השירים. בלי פרסומות.</h3><p>כל מה ששמור בטלפון, לפי אמן, אלבום או רשימה.</p></article>
-            <article><small>ניווט ותחבורה</small><h3>הביתה, בלחיצה אחת.</h3><p>ניווט ותחבורה ציבורית, עם הבית והעבודה שמורים מראש.</p></article>
-            <article><small>רשמקול</small><h3>מקליט גם כשהמסך כבוי.</h3><p>שיעור, ישיבה או רעיון באמצע הדרך. עצירה, המשך ושמירה במקשים.</p></article>
-            <article><small>מדריך למשתמש</small><h3>לא צריך לשאול אף אחד.</h3><p>מדריך לכל אפליקציה, בתוך הטלפון, בעברית.</p></article>
-          </div>
-          <div class="rail" id="rail" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
-        </div>
-      </div>
-    </div>
+  <section class="menu" aria-labelledby="mh">
+    <h2 id="mh">הדף הזה עובד כמו הטלפון</h2>
+    <p class="how">ברשימות של FutureOS לכל שורה יש מספר, ולוחצים עליו. כאן זה אותו דבר: מספר במקלדת, מקש בטלפון או לחיצה על השורה.</p>
+    <ol class="rows" id="rows">
+      <li><button class="row" data-s="home" data-k="1" aria-current="true"><span class="ic4"><img src="assets/img/i-contacts.webp" alt=""><img src="assets/img/i-phone.webp" alt=""><img src="assets/img/i-messages.webp" alt=""><img src="assets/img/i-settings.webp" alt=""></span><div><b>מסך הבית</b><span>המסגרת הלבנה מראה איפה אתם. החצים מזיזים אותה, ו-OK פותח.</span></div><i>1</i></button></li>
+      <li><button class="row" data-s="calendar" data-k="2"><img src="assets/img/i-calendar.webp" alt=""><div><b>לוח שנה</b><span>התאריך העברי כתוב מתחת לכל יום בחודש.</span></div><i>2</i></button></li>
+      <li><button class="row" data-s="music" data-k="3"><img src="assets/img/i-music.webp" alt=""><div><b>מוזיקה</b><span>השירים ששמרתם בטלפון, לפי זמר, אלבום או רשימה שלכם.</span></div><i>3</i></button></li>
+      <li><button class="row" data-s="calc" data-k="4"><img src="assets/img/i-calc.webp" alt=""><div><b>מחשבון</b><span>מקלידים את המספרים ישר במקשים.</span></div><i>4</i></button></li>
+      <li><button class="row" data-s="places" data-k="5"><img src="assets/img/i-nav.webp" alt=""><div><b>ניווט ותחבורה</b><span>בית ועבודה שמורים מראש, ומכל אחד מהם יוצאים בלחיצה.</span></div><i>5</i></button></li>
+      <li><button class="row" data-s="recorder" data-k="6"><img src="assets/img/i-recorder.webp" alt=""><div><b>רשמקול</b><span>ממשיך להקליט גם אחרי שהמסך נכבה.</span></div><i>6</i></button></li>
+      <li><button class="row" data-s="guide" data-k="7"><img src="assets/img/i-guide.webp" alt=""><div><b>מדריך למשתמש</b><span>כל מה שהטלפון יודע לעשות, מוסבר בתוך הטלפון.</span></div><i>7</i></button></li>
+      <li><button class="row" data-s="apps" data-k="8"><span class="ic4"><img src="assets/img/i-recorder.webp" alt=""><img src="assets/img/i-files.webp" alt=""><img src="assets/img/i-notes.webp" alt=""><img src="assets/img/i-torch.webp" alt=""></span><div><b>עוד אפליקציות</b><span>בעמוד השני של מסך הבית: רשמקול, קבצים, פתקים, פנס, תרגום ושעון.</span></div><i>8</i></button></li>
+    </ol>
+    <p class="also">גם שאר המקשים עובדים. <span class="cap" aria-label="חצים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></span> מזיזים בין השורות, <span class="cap" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.4M11 5.6 4.6 12l6.4 6.4"/></svg></span> חוזר למסך הקודם, ו<span class="cap" aria-label="חיוג"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span> מביא אתכם לרשימת ההמתנה.</p>
   </section>
-
-  <p class="next">המשך הדף בבנייה: מה שאין בו, המפרט, שאלות ורשימת ההמתנה.</p>
 </main>
 
-<script>
-{
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const nav=$('#nav'),hero=$('#hero'),stage=$('#stage'),cv=$('#phone3d'),keys=$('#keys'),tour=$('#tour');
-const shots=$$('#tph img'),caps=$$('#cap article'),ticks=$$('#rail i');
-const prog=el=>{const r=el.getBoundingClientRect(),t=r.height-innerHeight;return t<=0?0:clamp(-r.top/t,0,1)};
-let idx=0;
-function frame(){
-  nav.classList.toggle('on',scrollY>20);
-  const k=keys.getBoundingClientRect();nav.classList.toggle('dark',k.top<60&&k.bottom>60);
-  const i=Math.min(shots.length-1,Math.floor(prog(tour)*shots.length));
-  if(i!==idx){idx=i;shots.forEach((s,n)=>s.classList.toggle('on',n===i));caps.forEach((s,n)=>s.classList.toggle('on',n===i));ticks.forEach((s,n)=>s.classList.toggle('on',n<=i))}
-}
-let tick=false;const req=()=>{if(!tick){tick=true;requestAnimationFrame(()=>{tick=false;frame()})}};
-addEventListener('scroll',req,{passive:true});addEventListener('resize',req);frame();
+<section id="join">
+  <h2>רשימת המתנה</h2>
+  <p>הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. הטופס להרשמה נכנס לכאן בשלב הבא.</p>
+</section>
 
-// the phone in 3D: loaded after the page, only with WebGL and not in data saver; until then the still render shows
-const heroP=()=>{const r=hero.getBoundingClientRect();return clamp(-r.top/Math.max(1,r.height),0,1)};
-const ok=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch(e){return false}})();
-const save=navigator.connection&&navigator.connection.saveData;
-const go=()=>(window.FP3D?Promise.resolve(window.FP3D):import('./assets/3d/viewer.js')).then(m=>m.mount(cv,{
-  urls:['assets/3d/case-v3.glb','assets/3d/case-v3.glb.json','assets/3d/case-v3-plain.glb','assets/3d/case-v3-plain.glb.json'],
-  getProgress:()=>heroP()*.32,reduce,onReady:()=>stage.classList.add('has3d')})).catch(()=>cv.remove());
-if(ok&&!save){const start=()=>('requestIdleCallback' in window?requestIdleCallback(go,{timeout:1200}):setTimeout(go,300));document.readyState==='complete'?start():addEventListener('load',start,{once:true})}else cv.remove();
+<script>
+(()=>{
+// key rectangles on the render, in % of the phone image (left, top, right, bottom)
+const K={"dpad_ring":[34.5,58.04,65.5,70.77],"key_23":[65.88,91.38,82.59,97.5],"key_2a":[7.12,91.38,34.12,97.5],"key_30":[36.61,91.38,63.39,97.5],"key_31":[7.56,71.77,34.27,77.59],"key_32":[36.75,71.77,63.25,77.59],"key_33":[65.73,71.77,92.44,77.59],"key_34":[7.41,78.28,34.22,84.18],"key_35":[36.71,78.28,63.29,84.18],"key_36":[65.78,78.28,92.59,84.18],"key_37":[7.26,84.8,34.17,90.82],"key_38":[36.65,84.8,63.35,90.82],"key_39":[65.83,84.8,92.74,90.82],"key_e700":[9.66,58.12,32.61,64.11],"key_e717":[9.53,64.72,32.54,70.68],"key_e72b":[67.39,58.12,90.34,64.11],"key_e778":[67.46,64.72,90.47,70.68],"ok_key":[41.05,60.7,58.95,68.11]};
+const NAMES={key_31:'1',key_32:'2',key_33:'3',key_34:'4',key_35:'5',key_36:'6',key_37:'7',key_38:'8',key_39:'9',key_30:'0',key_2a:'כוכבית',key_23:'סולמית',key_e700:'תפריט',key_e717:'חיוג',key_e72b:'חזרה',key_e778:'ניתוק',ok_key:'OK',dpad_ring:'חצים'};
+const phone=document.getElementById('phone'),press=document.getElementById('press'),device=document.getElementById('device');
+const rows=[...document.querySelectorAll('.row')],shots=[...phone.querySelectorAll('img.s')];
+const wl=document.getElementById('wl');
+let cur=0,hist=[],quietUntil=0,pt;
+
+// tap targets over the real keys
+for(const [id,r] of Object.entries(K)){
+  const b=document.createElement('button');b.className='k'+(id==='dpad_ring'?' ring':'');b.dataset.id=id;
+  b.style.cssText=`left:${r[0]}%;top:${r[1]}%;width:${r[2]-r[0]}%;height:${r[3]-r[1]}%`+(id==='ok_key'?';z-index:4':'');
+  b.setAttribute('aria-label','מקש '+NAMES[id]);
+  b.addEventListener('click',e=>{
+    if(id==='dpad_ring'){const bb=b.getBoundingClientRect();act(e.clientY<bb.top+bb.height/2?'up':'down');}
+    else act(id);
+  });
+  phone.appendChild(b);
 }
+
+function pressKey(id){
+  const r=K[id]; if(!r) return;
+  press.style.clipPath=`inset(${r[1]}% ${100-r[2]}% ${100-r[3]}% ${r[0]}% round 1.2vh)`;
+  press.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>press.classList.remove('on'),150);
+}
+function show(i,{scroll=true,remember=true}={}){
+  i=Math.max(0,Math.min(rows.length-1,i));
+  if(i===cur) return;
+  if(remember) hist.push(cur);
+  rows[cur].removeAttribute('aria-current');rows[i].setAttribute('aria-current','true');cur=i;
+  const s=rows[i].dataset.s;
+  shots.forEach(im=>im.classList.toggle('on',im.dataset.s===s));
+  phone.setAttribute('aria-label','Future Phone, על המסך: '+rows[i].querySelector('b').textContent);
+  if(scroll){quietUntil=performance.now()+700;keepVisible(rows[i]);}
+}
+function keepVisible(el){
+  const r=el.getBoundingClientRect(),top=narrow()?device.getBoundingClientRect().bottom+8:80,bot=innerHeight-24;
+  if(r.top<top) scrollBy({top:r.top-top,behavior:smooth()});
+  else if(r.bottom>bot) scrollBy({top:r.bottom-bot,behavior:smooth()});
+}
+const narrow=()=>matchMedia('(max-width:899px)').matches;
+const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+
+function act(k){
+  if(/^key_3[1-8]$/.test(k)){pressKey(k);show(+k[5]-1);return;}
+  switch(k){
+    case 'up':pressKey('dpad_ring');show(cur-1);break;
+    case 'down':pressKey('dpad_ring');show(cur+1);break;
+    case 'side':pressKey('dpad_ring');break;
+    case 'ok_key':pressKey('ok_key');break;
+    case 'key_e72b':pressKey('key_e72b');if(hist.length) show(hist.pop(),{remember:false});break;
+    case 'key_e778':pressKey('key_e778');show(0);break;
+    case 'key_e717':pressKey('key_e717');document.getElementById('join').scrollIntoView({behavior:smooth()});wl.classList.add('ring');setTimeout(()=>wl.classList.remove('ring'),1600);break;
+    default:pressKey(k);
+  }
+}
+
+rows.forEach((r,i)=>{
+  r.addEventListener('click',()=>{pressKey('key_3'+(i+1));show(i,{scroll:false});});
+  r.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') show(i,{scroll:false});});
+});
+
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'side',ArrowRight:'side',Enter:'ok_key',Backspace:'key_e72b',Escape:'key_e72b','9':'key_39','0':'key_30','*':'key_2a','#':'key_23'};
+  let k=/^[1-8]$/.test(e.key)?'key_3'+e.key:map[e.key];
+  if(!k) return;
+  if(k==='ok_key'&&document.activeElement&&document.activeElement!==document.body&&document.activeElement.tagName==='A') return;
+  e.preventDefault();act(k);
+});
+
+// on a phone, scrolling the list moves the frame, like scrolling a FutureOS list
+let ticking=false;
+addEventListener('scroll',()=>{
+  if(ticking) return; ticking=true;
+  requestAnimationFrame(()=>{ticking=false;
+    if(!narrow()||performance.now()<quietUntil) return;
+    const line=device.getBoundingClientRect().bottom+innerHeight*.08;
+    let best=cur,bd=1e9;
+    rows.forEach((r,i)=>{const b=r.getBoundingClientRect(),d=Math.abs(b.top+b.height/2-line);if(d<bd){bd=d;best=i;}});
+    if(rows[0].getBoundingClientRect().top>line) best=0;
+    show(best,{scroll:false,remember:false});
+  });
+},{passive:true});
+})();
 </script>
 </body>
 </html>
