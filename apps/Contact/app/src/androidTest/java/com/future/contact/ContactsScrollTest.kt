@@ -4,7 +4,6 @@ import android.Manifest
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,7 +11,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.future.contact.data.ContactsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
@@ -80,16 +78,11 @@ class ContactsScrollTest {
     private fun walk(density: Int) {
         Keypad.waitFor(compose, names.first())
         compose.waitForIdle()
-        // At 320 dpi the screen can open on the "new contact" button above the list: one DOWN from there
-        val start = if (focus().first == names.first()) focus() else step(KeyEvent.KEYCODE_DPAD_DOWN)
-        if (start.first != names.first()) {
-            // Temporary: say where the keys went
-            val more = List(3) { step(KeyEvent.KEYCODE_DPAD_DOWN) }
-            val windows = Keypad.shell("dumpsys window").lines().filter { "mCurrentFocus" in it || "mFocusedApp" in it }
-            val screen = compose.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
-                .mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.let { "${it.joinToString()}@${n.boundsInRoot.top.toInt()}-${n.boundsInRoot.bottom.toInt()}" } }
-            fail("DIAG $density: start $start more $more windows $windows screen $screen")
-        }
+        // At 320 dpi the screen does not always open on the first contact: walk down to it from the header
+        var start = focus()
+        var presses = 0
+        while (start.first != names.first() && presses++ < 3) start = step(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("density $density: the first contact", names.first(), start.first)
         val down = List(15) { step(KeyEvent.KEYCODE_DPAD_DOWN) }
         val up = List(15) { step(KeyEvent.KEYCODE_DPAD_UP) }
         val trace = "density $density: start $start down $down up $up"
