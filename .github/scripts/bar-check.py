@@ -22,7 +22,7 @@ adb('shell', 'settings', 'put', 'secure', 'enabled_accessibility_services', serv
 adb('shell', 'settings', 'put', 'secure', 'accessibility_enabled', '1')
 time.sleep(10)
 strips = []
-apps = ['clock', 'calendar', 'notes', 'calculator']
+apps = ['gallery', 'guide', 'music', 'recorder', 'remote', 'sfarim', 'tasks', 'terminal', 'tools', 'translate', 'notes', 'navigation', 'settings', 'messages', 'wallpapers', 'contact', 'files']
 for app in apps:
     adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
     time.sleep(3)
