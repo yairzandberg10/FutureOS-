@@ -22,7 +22,7 @@
 כלל: לוגיקה שנמצאת בתוך מסך Compose מוציאים לקובץ `logic/` בלי Compose, ובודקים אותה שם (כמו `apps/Tools/.../logic/ToolsMath.kt`).
 
 ## 3. בדיקות ניווט במקשים (Compose UI על אמולטור, מ-17.12)
-**מה רץ:** ‏`.github/workflows/ui-tests.yml`, נפרד מ-`build.yml`. הוא רץ ידנית (`workflow_dispatch`) ועל כל PR ל-`main` שנוגע ב-`apps/Settings`, ‏`apps/Dialer`, ‏`apps/Messages`, ‏`apps/Calculator` או `apps/SharedKeypadNav`. כל אפליקציה רצה ב-job משלה (matrix), על אמולטור API 31 עם KVM. המסך מוגדר ל-640×960 (‏`wm size 640x960`, ‏`wm density 240`), והפקודה היא `./gradlew :app:connectedDebugAndroidTest`. הדוחות עולים כ-artifact גם כשבדיקה נכשלת.
+**מה רץ:** ‏`.github/workflows/ui-tests.yml`, נפרד מ-`build.yml`. הוא רץ ידנית (`workflow_dispatch`) ועל כל PR ל-`main` שנוגע ב-`apps/Settings`, ‏`apps/Dialer`, ‏`apps/Messages`, ‏`apps/Calculator`, ‏`apps/Contact` או `apps/SharedKeypadNav`. כל אפליקציה רצה ב-job משלה (matrix), על אמולטור API 31 עם KVM. המסך מוגדר ל-640×960 (‏`wm size 640x960`, ‏`wm density 240`), והפקודה היא `./gradlew :app:connectedDebugAndroidTest`. הדוחות עולים כ-artifact גם כשבדיקה נכשלת.
 
 **איך הבדיקות לוחצות:** רק מקשים, בלי מגע. ‏`Instrumentation.sendKeyDownUpSync` שולח את המקש דרך ה-Activity, כך ש-`onKeyDown` ו-`BackHandler` מקבלים אותו בדיוק כמו בטלפון. לפני ההפעלה מכבים את מצב המגע (`setInTouchMode(false)`), אחרת כפתור לא יכול לקבל פוקוס. העזרים נמצאים ב-`src/androidTest/.../Keypad.kt` של כל אפליקציה. הטקסטים הצפויים עוברים דרך `tr()`, כדי שהבדיקה תעבור גם באמולטור באנגלית.
 
