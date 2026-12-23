@@ -430,7 +430,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             // לוקח עוד כ-30ms). הדגימה השנייה מתקנת אם הראשונה תפסה פריים של המעבר.
             scheduleToneSample(TONE_FIRST_SAMPLE_MS)
             mainHandler.removeCallbacks(toneFollowUpRunnable)
-            mainHandler.postDelayed(toneFollowUpRunnable, TONE_FOLLOW_UP_MS)
+            TONE_FOLLOW_UPS_MS.forEach { mainHandler.postDelayed(toneFollowUpRunnable, it) }
         }
     }
     override fun onInterrupt() {}
@@ -1032,9 +1032,11 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         private const val MIN_SHOT_INTERVAL_MS = 340L
         /** הדגימה הראשונה אחרי מעבר חלון. */
         private const val TONE_FIRST_SAMPLE_MS = 40L
-        /** הדגימה השנייה, אחרי שאנימציית המעבר (200ms + קפיץ) נגמרה. חייבת להיות
-         *  לפחות MIN_SHOT_INTERVAL_MS אחרי הראשונה, אחרת היא נדחית בכל מקרה. */
-        private const val TONE_FOLLOW_UP_MS = 400L
+        /** הדגימות הנוספות: אחרי אנימציית המעבר (200ms + קפיץ), ושוב למקרה שהאפליקציה עוד
+         *  לא ציירה את עצמה. בהפעלה קרה מוצג קודם חלון פתיחה לבן, ובלי הדגימות המאוחרות
+         *  השורה נשארה לבנה מעל אפליקציה כהה עד לחיצת מקש. כל אחת לפחות
+         *  MIN_SHOT_INTERVAL_MS אחרי הקודמת. */
+        private val TONE_FOLLOW_UPS_MS = longArrayOf(400L, 1200L, 3000L, 6000L)
         /** דגימת גוון אחרי מקש: מחכים שהמשתמש יעצור... */
         private const val KEY_TONE_DEBOUNCE_MS = 350L
         /** ...ולא יותר מפעם כזו בכל פרק הזמן הזה. */

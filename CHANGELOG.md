@@ -4,6 +4,13 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Bright status bar over dark apps (2026-12-23)
+
+Found in emulator recordings (Clock, Calendar, Notes). Reproduced and checked on the emulator in CI, not on the phone.
+
+- **Cause:** FutureUI colours the status bar from a screenshot taken when a window opens. Apps on a light window theme showed a white starting window, and the bar kept that colour until a key was pressed.
+- **Fix:** the bar samples again 1.2, 3 and 6 seconds after a window opens, and the apps start on a black window like Dialer and Settings already did.
+
 ### Wi-Fi icon redrawn (2026-12-23)
 
 Reported from the phone. Checked by rendering the paths and by CI, not yet on the phone.
