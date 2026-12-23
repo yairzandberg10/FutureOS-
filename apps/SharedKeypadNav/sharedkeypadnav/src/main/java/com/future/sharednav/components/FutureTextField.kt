@@ -33,6 +33,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.future.sharednav.focus.bringIntoViewOnFocus
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.FutureMotion
@@ -160,6 +162,9 @@ private fun FieldFrame(
     val ownRequester = remember { FocusRequester() }
     val requester = focusRequester ?: if (autoFocus) ownRequester else null
     var hasAutoFocused by remember { mutableStateOf(false) }
+    // במקשים עוברים משדה לכפתור בלי לסגור את המקלדת, והיא נשארה מעל המסך
+    val keyboard = LocalSoftwareKeyboardController.current
+    var hadFocus by remember { mutableStateOf(false) }
 
     val fieldModifier = modifier
         .clip(FutureShapes.textField)
@@ -179,6 +184,10 @@ private fun FieldFrame(
             } else Modifier
         )
         .bringIntoViewOnFocus(restoreFocus = false)
+        .onFocusChanged {
+            if (hadFocus && !it.hasFocus) keyboard?.hide()
+            hadFocus = it.hasFocus
+        }
         .padding(FutureDimens.spacingMd)
 
     field(
