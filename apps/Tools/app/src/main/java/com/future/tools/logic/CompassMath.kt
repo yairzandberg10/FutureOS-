@@ -128,3 +128,75 @@ class HardIronCalibrator(
         const val STALE_MS = 4_000L
     }
 }
+
+/**
+ * מצפן בלי מגנטומטר (F22 Pro): הג'ירוסקופ (GAME_ROTATION_VECTOR) יודע בכמה מעלות
+ * הטלפון הסתובב, אבל לא איפה הצפון. כשהולכים עם ראש הטלפון קדימה, כיוון התנועה
+ * לפי ה-GPS הוא הכיוון האמיתי, וממנו מחשבים את ההפרש הקבוע בין הג'ירוסקופ לצפון.
+ * אחרי כמה מדידות שמסכימות ביניהן הכיוון "נעול", והג'ירוסקופ מחזיק אותו גם בעמידה.
+ * בלי נעילה אין כיוון בכלל (null), כדי לא להציג כיוון מומצא.
+ */
+class GpsGyroHeading(
+    private val minSpeedMps: Float = 1.0f,
+    private val samplesToLock: Int = 3,
+    private val agreeDeg: Float = 35f,
+    private val staleMs: Long = 10 * 60_000L,
+) {
+    private var yaw = Float.NaN
+    private var offset = Float.NaN
+    private var agreeing = 0
+    private var candidate = Float.NaN
+    private var candidateCount = 0
+    private var lastFixMs = -1L
+    var isLocked = false
+        private set
+
+    /** המסגרת של הג'ירוסקופ מתחילה מחדש בכל הרשמה לחיישן, אז גם הנעילה מתחילה מחדש. */
+    fun reset() {
+        yaw = Float.NaN; offset = Float.NaN; agreeing = 0
+        candidate = Float.NaN; candidateCount = 0; lastFixMs = -1L; isLocked = false
+    }
+
+    /** כיוון הג'ירוסקופ (0-360, במסגרת שרירותית אבל קבועה). */
+    fun onGyroYaw(yawDeg: Float) { yaw = yawDeg }
+
+    /** מדידת GPS. [courseDeg] = כיוון התנועה מצפון אמיתי, null כשאין. */
+    fun onGps(courseDeg: Float?, speedMps: Float, timeMs: Long) {
+        if (courseDeg == null || yaw.isNaN() || speedMps < minSpeedMps) return
+        val sample = norm(courseDeg - yaw)
+        if (offset.isNaN()) {
+            offset = sample; agreeing = 1
+        } else if (abs(diff(sample, offset)) <= agreeDeg) {
+            offset = CompassMath.smoothAngle(offset, sample, if (isLocked) 0.2f else 0.5f)
+            agreeing++
+            candidateCount = 0
+        } else {
+            // הטלפון הוחזק הצידה בזמן ההליכה, או שהג'ירוסקופ זז: רק כמה מדידות
+            // רצופות שמסכימות ביניהן מחליפות את ההפרש
+            if (!candidate.isNaN() && abs(diff(sample, candidate)) <= agreeDeg) candidateCount++ else {
+                candidate = sample; candidateCount = 1
+            }
+            if (candidateCount >= samplesToLock) {
+                offset = candidate; agreeing = candidateCount; candidateCount = 0
+            } else return
+        }
+        if (agreeing >= samplesToLock) {
+            isLocked = true
+            lastFixMs = timeMs
+        }
+    }
+
+    /** הכיוון מצפון אמיתי, או null כשעוד לא ננעל. */
+    fun heading(): Float? = if (isLocked && !yaw.isNaN()) norm(yaw + offset) else null
+
+    /** עבר הרבה זמן מאז המדידה האחרונה - הג'ירוסקופ אולי זז, כדאי ללכת שוב. */
+    fun isStale(nowMs: Long): Boolean = isLocked && nowMs - lastFixMs > staleMs
+
+    private fun norm(d: Float) = ((d % 360f) + 360f) % 360f
+    private fun diff(a: Float, b: Float): Float {
+        var d = a - b
+        if (d > 180f) d -= 360f
+        if (d < -180f) d += 360f
+        return d
+    }
+}

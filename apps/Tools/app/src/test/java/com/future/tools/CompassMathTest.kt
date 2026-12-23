@@ -120,4 +120,37 @@ class CompassMathTest {
         for (t in 20L..6_000L step 100) cal.correct(floatArrayOf(300f, 0f, 0f), out, t)
         assertFalse(cal.isCalibrated)
     }
+
+    @Test
+    fun gpsGyro_noHeadingUntilWalking_thenFollowsGyro() {
+        val est = com.future.tools.logic.GpsGyroHeading()
+        // ההפרש האמיתי בין מסגרת הג'ירוסקופ לצפון: 70°
+        est.onGyroYaw(10f)
+        assertEquals(null, est.heading())
+        est.onGps(80f, 0.3f, 0)          // עומדים - לא נחשב
+        assertEquals(null, est.heading())
+        est.onGps(80f, 1.4f, 1000); est.onGps(81f, 1.4f, 2000)
+        assertEquals(null, est.heading()) // עוד לא מספיק מדידות
+        est.onGps(79f, 1.4f, 3000)
+        assertAngle(80f, est.heading()!!, 3f)
+        // מסתובבים במקום 90° ימינה: הג'ירוסקופ לבד מזיז את הכיוון
+        est.onGyroYaw(100f)
+        assertAngle(170f, est.heading()!!, 3f)
+        assertFalse(est.isStale(4000))
+        assertTrue(est.isStale(3000 + 11 * 60_000L))
+        est.reset()
+        assertEquals(null, est.heading())
+    }
+
+    @Test
+    fun gpsGyro_singleSidewaysSampleDoesNotMoveHeading_butConsistentOnesDo() {
+        val est = com.future.tools.logic.GpsGyroHeading()
+        est.onGyroYaw(0f)
+        for (t in 0L..3L) est.onGps(350f, 1.5f, t * 1000)
+        assertAngle(350f, est.heading()!!, 3f)
+        est.onGps(80f, 1.5f, 5000)        // מדידה אחת חריגה
+        assertAngle(350f, est.heading()!!, 3f)
+        est.onGps(81f, 1.5f, 6000); est.onGps(79f, 1.5f, 7000)
+        assertAngle(80f, est.heading()!!, 5f)
+    }
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.future.sharednav.theme.FutureTheme
 import com.future.tools.logic.CompassMath
+import com.future.tools.logic.GpsGyroHeading
 import com.future.tools.logic.HardIronCalibrator
 import kotlin.math.roundToInt
 
@@ -52,7 +53,13 @@ private data class CompassState(
     val calibration: Float,
     /** למה אין כיוון (חיישן שלא שולח נתונים), או null כשהכול עובד */
     val problem: String? = null,
+    /** מאיפה הכיוון: מגנטומטר, GPS+ג'ירוסקופ, או עוד אין כיוון */
+    val source: HeadingSource = HeadingSource.MAGNETIC,
+    /** במצב GPS+ג'ירוסקופ: עבר הרבה זמן מאז שננעל, כדאי ללכת שוב */
+    val stale: Boolean = false,
 )
+
+private enum class HeadingSource { MAGNETIC, GPS_GYRO, NONE }
 private data class AltitudeState(val meters: Float?, val hasSensor: Boolean)
 
 /** גובה משוער מעל פני הים לפי חיישן הלחץ הברומטרי, מוחלק בפילטר low-pass -
@@ -98,12 +105,14 @@ private const val CALIBRATION_KEY = "hard_iron"
  * בפילטר low-pass, האם החיישנים קיימים במכשיר, והאם המגנטומטר מכויל.
  */
 @Composable
-private fun rememberCompassState(): CompassState {
+private fun rememberCompassState(gpsGyro: GpsGyroHeading): CompassState {
     val context = LocalContext.current
     var azimuth by remember { mutableFloatStateOf(0f) }
     var hasSensors by remember { mutableStateOf(true) }
     var calibration by remember { mutableFloatStateOf(1f) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var source by remember { mutableStateOf(HeadingSource.NONE) }
+    var stale by remember { mutableStateOf(false) }
 
     val resumed by rememberIsResumed()
     DisposableEffect(resumed) {
@@ -117,7 +126,12 @@ private fun rememberCompassState(): CompassState {
         // ומשתמשים בראשון ששולח נתונים אמיתיים. ה-default לבד החזיר שם חיישן ששתק.
         val magnetometers = (sensorManager.getSensorList(Sensor.TYPE_MAGNETIC_FIELD) +
             sensorManager.getSensorList(Sensor.TYPE_MAGNETIC_FIELD_UNCALIBRATED)).distinct()
-        hasSensors = accelerometer != null && magnetometers.isNotEmpty()
+        // בלי מגנטומטר שעובד (F22 Pro): הג'ירוסקופ מחזיק כיוון שה-GPS קובע בהליכה (GpsGyroHeading)
+        val gameRotation = sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+        val gameMatrix = FloatArray(9)
+        gpsGyro.reset()
+        source = HeadingSource.NONE
+        hasSensors = accelerometer != null && (magnetometers.isNotEmpty() || gameRotation != null)
         val calibrator = HardIronCalibrator()
         calibrator.restore(prefs.getString(CALIBRATION_KEY, null))
         var needsCalibration = magnetometers.none { it.type == Sensor.TYPE_MAGNETIC_FIELD }
@@ -138,7 +152,7 @@ private fun rememberCompassState(): CompassState {
         var smoothed = Float.NaN
 
         fun updateProblem() {
-            if (headingEvents > 0) { problem = null; return }
+            if (headingEvents > 0 || gameRotation != null) { problem = null; return }
             if (android.os.SystemClock.elapsedRealtime() - startedAt < 3_000L) return
             if (problem == null) android.util.Log.w("FutureCompass", "no heading after 3s: accel=$accelEvents mag=$magEvents registered=$magRegistered/${magnetometers.size} source=${magSource?.name}")
             problem = when {
@@ -165,6 +179,21 @@ private fun rememberCompassState(): CompassState {
                         calibration = if (needsCalibration) calibrator.progress else 1f
                     }
                     if (event.sensor != magSource) return
+                }
+                if (event.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
+                    SensorManager.getRotationMatrixFromVector(gameMatrix, event.values)
+                    gpsGyro.onGyroYaw(CompassMath.headingDegrees(gameMatrix))
+                    // המגנטומטר עובד - הוא קובע. אחרת הכיוון מה-GPS+ג'ירוסקופ, ורק אחרי נעילה
+                    if (headingEvents == 0) {
+                        val h = gpsGyro.heading()
+                        if (h != null) {
+                            smoothed = if (smoothed.isNaN()) h else CompassMath.smoothAngle(smoothed, h, 0.3f)
+                            azimuth = smoothed
+                            source = HeadingSource.GPS_GYRO
+                            stale = gpsGyro.isStale(System.currentTimeMillis())
+                        } else source = HeadingSource.NONE
+                    }
+                    return
                 }
                 when (event.sensor.type) {
                     Sensor.TYPE_ACCELEROMETER -> {
@@ -197,6 +226,7 @@ private fun rememberCompassState(): CompassState {
                     smoothed = if (smoothed.isNaN()) degrees else CompassMath.smoothAngle(smoothed, degrees, 0.15f)
                     azimuth = smoothed
                     headingEvents++
+                    source = HeadingSource.MAGNETIC
                 }
                 updateProblem()
             }
@@ -211,6 +241,7 @@ private fun rememberCompassState(): CompassState {
                 // נכנס ל-logcat, כדי שאפשר יהיה לאבחן מהמחשב (adb logcat -s FutureCompass)
                 android.util.Log.i("FutureCompass", "register ${it.name} type=${it.type} vendor=${it.vendor} wakeUp=${it.isWakeUpSensor} -> $ok")
             }
+            if (gameRotation != null) sensorManager.registerListener(listener, gameRotation, SensorManager.SENSOR_DELAY_GAME)
         }
 
         onDispose {
@@ -223,7 +254,7 @@ private fun rememberCompassState(): CompassState {
         }
     }
 
-    return CompassState(azimuth, hasSensors, calibration, problem)
+    return CompassState(azimuth, hasSensors, calibration, problem, source, stale)
 }
 
 private data class LocationFix(
@@ -234,6 +265,10 @@ private data class LocationFix(
     val declination: Float,
     /** כיוון התנועה לפי ה-GPS - רק כשזזים מספיק מהר כדי שיהיה אמין */
     val course: Float?,
+    /** כיוון התנועה הגולמי ומהירות - ל-GpsGyroHeading, שמחליט בעצמו מתי הם אמינים */
+    val bearing: Float? = null,
+    val speed: Float = 0f,
+    val timeMs: Long = 0L,
 )
 
 private const val JERUSALEM_LAT = 31.7781
@@ -274,6 +309,9 @@ private fun rememberLocationFix(enabled: Boolean): LocationFix? {
                 accuracy = location.accuracy,
                 declination = field.declination,
                 course = if (location.hasBearing() && location.hasSpeed() && location.speed > 1.5f) location.bearing else null,
+                bearing = if (location.hasBearing()) location.bearing else null,
+                speed = if (location.hasSpeed()) location.speed else 0f,
+                timeMs = location.time,
             )
         }
         val listener = object : LocationListener {
@@ -307,13 +345,22 @@ private fun formatCoordinate(value: Double, positive: String, negative: String):
 
 @Composable
 fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
-    val compassState = rememberCompassState()
-    // מיקום מקורב בלבד (TL-06): המצפן לא מבקש מיקום מדויק. ה-GPS נכשל בשקט בלי הרשאה מדויקת,
-    // והמיקום מגיע מרשת.
-    val hasLocationPermission by rememberRuntimePermission(Manifest.permission.ACCESS_COARSE_LOCATION)
-    val fix = rememberLocationFix(hasLocationPermission)
-    // עם מיקום - צפון אמיתי (מגנטי + סטייה מקומית); בתנועה מהירה כיוון ה-GPS מדויק יותר מהמגנטומטר
+    val gpsGyro = remember { GpsGyroHeading() }
+    val compassState = rememberCompassState(gpsGyro)
+    // מיקום מדויק: בלי מגנטומטר (F22 Pro) הכיוון נקבע מכיוון ההליכה לפי ה-GPS.
+    // אנדרואיד 12 מחייב לבקש מדויק ומקורב יחד; אם אישרו רק מקורב, אין GPS ולכן אין כיוון.
+    val locationPermissions by rememberRuntimePermissions(
+        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    )
+    val hasLocationPermission = locationPermissions.values.any { it }
+    val hasPreciseLocation = locationPermissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
+    // מפתח על "מדויק": כשמאשרים מדויק אחרי מקורב, נרשמים מחדש גם ל-GPS
+    val fix = key(hasPreciseLocation) { rememberLocationFix(hasLocationPermission) }
+    LaunchedEffect(fix) { fix?.let { gpsGyro.onGps(it.bearing, it.speed, it.timeMs) } }
+    val noHeading = compassState.source == HeadingSource.NONE
+    // מגנטומטר: צפון מגנטי + סטייה מקומית. GPS+ג'ירוסקופ: כבר צפון אמיתי.
     val azimuth = when {
+        compassState.source == HeadingSource.GPS_GYRO -> compassState.azimuth
         fix?.course != null -> fix.course
         fix != null -> (compassState.azimuth + fix.declination + 360f) % 360f
         else -> compassState.azimuth
@@ -336,6 +383,23 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                         )
                     } else {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                          if (noHeading) {
+                            // אין עדיין כיוון: לא מציגים מחט או מעלות מומצאות
+                            Text(tr("עדיין אין כיוון"), color = theme.textColor, fontSize = FutureTypography.title, fontWeight = FontWeight.Medium)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                when {
+                                    compassState.problem != null -> compassState.problem
+                                    !hasPreciseLocation -> tr("כדי למצוא כיוון צריך לאשר מיקום מדויק")
+                                    fix == null -> tr("מחפש GPS. כדאי לצאת החוצה")
+                                    else -> tr("צעדו כמה צעדים בחוץ, עם ראש הטלפון קדימה. ה-GPS יקבע את הכיוון, והטלפון ישמור אותו גם בעמידה")
+                                },
+                                color = theme.accentColor,
+                                fontSize = FutureTypography.body,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 24.dp)
+                            )
+                          } else {
                             CompassRose(azimuth = azimuth, targetBearing = jerusalemBearing, theme = theme)
                             Spacer(modifier = Modifier.height(16.dp))
                             Text("${azimuth.roundToInt() % 360}°", color = theme.textColor, fontSize = FutureTypography.display, fontWeight = FontWeight.Light)
@@ -343,6 +407,8 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 when {
+                                    compassState.source == HeadingSource.GPS_GYRO && compassState.stale -> tr("כיוון לפי GPS וג'ירוסקופ · כדאי לצעוד שוב כמה צעדים")
+                                    compassState.source == HeadingSource.GPS_GYRO -> tr("כיוון לפי GPS וג'ירוסקופ")
                                     fix?.course != null -> tr("כיוון תנועה לפי GPS")
                                     fix != null -> "צפון אמיתי · סטייה מגנטית ${"%.1f".format(fix.declination)}°"
                                     !hasLocationPermission -> tr("צפון מגנטי · אין הרשאת מיקום")
@@ -360,7 +426,7 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier.padding(horizontal = 24.dp)
                                 )
-                            } else if (compassState.calibration < 1f) {
+                            } else if (compassState.source == HeadingSource.MAGNETIC && compassState.calibration < 1f) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     tr("כיול {0}% · סובבו את הטלפון לאט בצורת 8, לכל הכיוונים", (compassState.calibration * 100).roundToInt()),
@@ -370,6 +436,7 @@ fun CompassScreen(theme: FutureTheme, onBack: () -> Unit) {
                                     modifier = Modifier.padding(horizontal = 24.dp)
                                 )
                             }
+                          }
                             Spacer(modifier = Modifier.height(14.dp))
                             if (fix != null) {
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

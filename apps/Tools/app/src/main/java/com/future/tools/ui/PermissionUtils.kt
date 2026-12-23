@@ -30,6 +30,24 @@ fun rememberRuntimePermission(permission: String): MutableState<Boolean> {
     return granted
 }
 
+/** כמו rememberRuntimePermission, לכמה הרשאות שצריך לבקש יחד (מיקום מדויק ומקורב). */
+@Composable
+fun rememberRuntimePermissions(permissions: Array<String>): MutableState<Map<String, Boolean>> {
+    val context = LocalContext.current
+    val granted = remember {
+        mutableStateOf(permissions.associateWith {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        })
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted.value = granted.value + result
+    }
+    LaunchedEffect(Unit) {
+        if (granted.value.values.any { !it }) launcher.launch(permissions)
+    }
+    return granted
+}
+
 /**
  * האם המסך בחזית (RESUMED). חיישנים, מיקרופון ומיקום נרשמים רק כשזה true -
  * ה-composition נשאר חי כשהאפליקציה ברקע, וקודם המיקרופון של המכוון/מד הרעש
