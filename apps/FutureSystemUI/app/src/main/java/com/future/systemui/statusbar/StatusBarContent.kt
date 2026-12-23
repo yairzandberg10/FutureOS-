@@ -30,18 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -275,7 +271,7 @@ private fun StatusGlyphs(monitor: DeviceStatusMonitor, palette: BarPalette, slot
 /** Wi-Fi (only while connected, with its level) and the cellular bars with the network type. */
 @Composable
 private fun NetworkGlyphs(monitor: DeviceStatusMonitor, palette: BarPalette) {
-    if (monitor.wifiConnected) WifiLevel(monitor.wifiLevel, palette)
+    if (monitor.wifiConnected) WifiLevel(monitor.wifiLevel, monitor.wifiNoInternet, palette)
     if (monitor.airplane) return
     if (!monitor.simPresent) {
         Glyph(FutureIcons.SimCard, palette.soft, tr("אין כרטיס SIM"))
@@ -289,25 +285,17 @@ private fun NetworkGlyphs(monitor: DeviceStatusMonitor, palette: BarPalette) {
     SignalBars(if (monitor.cellInService) monitor.cellLevel else 0, palette, monitor.cellInService)
 }
 
-/**
- * The Wi-Fi glyph with its arcs lit by level: the whole glyph dimmed, then the lit part drawn on
- * top, clipped by a circle around the point the arcs share (12, 19.6 on the 24 grid).
- */
+/** The whole Wi-Fi glyph dimmed, then the arcs lit by level on top, or "!" when there is no internet. */
 @Composable
-private fun WifiLevel(level: Int, palette: BarPalette) {
-    val lit = when (level) { 0, 1 -> 1; 2 -> 2; else -> 3 }
-    val radius = when (lit) { 1 -> 5f; 2 -> 10.6f; else -> 24f }
-    Box(modifier = Modifier.semantics { contentDescription = tr("Wi-Fi: {0} מתוך {1}", level, DeviceStatusMonitor.MAX_LEVEL) }) {
+private fun WifiLevel(level: Int, noInternet: Boolean, palette: BarPalette) {
+    val description = if (noInternet) tr("Wi-Fi: אין אינטרנט") else tr("Wi-Fi: {0} מתוך {1}", level, DeviceStatusMonitor.MAX_LEVEL)
+    Box(modifier = Modifier.semantics { contentDescription = description }) {
         Icon(FutureIcons.Wifi, contentDescription = null, tint = palette.dim, modifier = Modifier.size(GlyphSize))
         Icon(
-            FutureIcons.Wifi,
+            if (noInternet) FutureIcons.WifiAlert else FutureIcons.wifiLevel(level),
             contentDescription = null,
             tint = palette.ink,
-            modifier = Modifier.size(GlyphSize).drawWithContent {
-                val unit = size.width / 24f
-                val clip = Path().apply { addOval(Rect(Offset(12f * unit, 19.6f * unit), radius * unit)) }
-                clipPath(clip) { this@drawWithContent.drawContent() }
-            },
+            modifier = Modifier.size(GlyphSize),
         )
     }
 }

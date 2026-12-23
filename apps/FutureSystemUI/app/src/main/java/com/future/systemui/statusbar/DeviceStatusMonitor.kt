@@ -59,6 +59,8 @@ internal class DeviceStatusMonitor(private val context: Context) {
 
     /** Wi-Fi is associated (not merely switched on). */
     var wifiConnected by mutableStateOf(false)
+    /** מחובר ל-Wi-Fi שאין דרכו אינטרנט (המערכת לא אימתה את הרשת). */
+    var wifiNoInternet by mutableStateOf(false)
         private set
     /** 0..[MAX_LEVEL]. */
     var wifiLevel by mutableIntStateOf(0)
@@ -105,6 +107,7 @@ internal class DeviceStatusMonitor(private val context: Context) {
     private var audioCallback: AudioDeviceCallback? = null
     private val cellularNetworks = HashSet<Network>()
     private val wifiNetworks = HashSet<Network>()
+    private val validatedWifi = mutableSetOf<Network>()
 
     private val telephony get() = context.getSystemService(TelephonyManager::class.java)
     private val wifiManager get() = context.getSystemService(WifiManager::class.java)
@@ -249,12 +252,16 @@ internal class DeviceStatusMonitor(private val context: Context) {
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 wifiNetworks.add(network)
                 wifiConnected = true
+                if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) validatedWifi.add(network) else validatedWifi.remove(network)
+                wifiNoInternet = validatedWifi.isEmpty()
                 val rssi = caps.signalStrength
                 if (rssi != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED) wifiLevel = wifiLevelFor(rssi)
             }
 
             override fun onLost(network: Network) {
                 wifiNetworks.remove(network)
+                validatedWifi.remove(network)
+                wifiNoInternet = wifiNetworks.isNotEmpty() && validatedWifi.isEmpty()
                 wifiConnected = wifiNetworks.isNotEmpty()
                 if (!wifiConnected) wifiLevel = 0
             }

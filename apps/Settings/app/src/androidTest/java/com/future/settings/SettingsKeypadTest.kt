@@ -30,6 +30,14 @@ class SettingsKeypadTest {
     private val mainMenuOnly get() = tr("עיקרי")
 
     @Test
+    fun openingSettingsDoesNotOpenTheKeyboard() {
+        Keypad.waitFor(compose, mainMenuOnly)
+        compose.waitUntil(Keypad.TIMEOUT_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        assertTrue("The keyboard is up", "mInputShown=true" !in Keypad.shell("dumpsys input_method"))
+    }
+
+    @Test
     fun downOkOpensSubScreenAndBackRestoresFocus() {
         Keypad.waitFor(compose, mainMenuOnly)
         compose.waitUntil(Keypad.TIMEOUT_MS) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }

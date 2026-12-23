@@ -4,6 +4,15 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Wi-Fi icon redrawn (2026-12-23)
+
+Reported from the phone. Checked by rendering the paths and by CI, not yet on the phone.
+
+- **Icon:** the dot sat apart from two flat arcs, on a different line from the signal bars. The dot and arcs now share one centre, with equal gaps and the same bottom line as the bars.
+- **Status bar (FutureUI, FutureSystemUI):** the arcs light by signal level, and a "!" shows when the Wi-Fi network has no internet.
+- **Control Center (FutureUI):** the Wi-Fi toggle shows a crossed-out icon while Wi-Fi is off.
+- **Keyboard over Settings:** the search field took the first focus when Settings opened, and the keyboard stayed over the menu. The field takes focus only after the menu has it, and in every app the keyboard now closes when the focus leaves a text field.
+
 ### Scrolling up in contacts and calls (2026-12-23)
 
 Reported from the phone. Checked on the emulator in CI, not yet on the phone.

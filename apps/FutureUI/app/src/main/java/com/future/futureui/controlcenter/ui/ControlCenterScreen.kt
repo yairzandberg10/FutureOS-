@@ -319,7 +319,7 @@ fun ControlCenterScreen(
                                             val info = layoutManager.getControlById(id) ?: return@forEachIndexed
                                             TogglePill(
                                                 label = info.label,
-                                                icon = info.icon,
+                                                icon = if (id == "wifi" && !manager.getControlState(id)) FutureIcons.WifiOff else info.icon,
                                                 isOn = manager.getControlState(id),
                                                 onToggle = { manager.handleControlToggle(id) },
                                                 modifier = Modifier.weight(1f),
@@ -554,7 +554,7 @@ fun ControlCenterScreen(
                                             val info = layoutManager.getControlById(id) ?: return@forEachIndexed
                                             TogglePill(
                                                 label = info.label,
-                                                icon = info.icon,
+                                                icon = if (id == "wifi" && !manager.getControlState(id)) FutureIcons.WifiOff else info.icon,
                                                 isOn = manager.getControlState(id),
                                                 onToggle = { manager.handleControlToggle(id) },
                                                 modifier = Modifier.weight(1f),

@@ -89,7 +89,11 @@ object FutureIcons {
     val Schedule: ImageVector by lazy { futureGlyph("Schedule", listOf("M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z", "M12 7.4V12l3.2 1.9")) }
     val Timer: ImageVector by lazy { futureGlyph("Timer", listOf("M12 6.6a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z", "M9.4 3.4h5.2", "M12 9.6v4")) }
     val Camera: ImageVector by lazy { futureGlyph("Camera", listOf("M3.8 8.6a2.1 2.1 0 0 1 2.1-2.1h2.3l1.3-2h5l1.3 2h2.3a2.1 2.1 0 0 1 2.1 2.1v8.3a2.1 2.1 0 0 1-2.1 2.1H5.9a2.1 2.1 0 0 1-2.1-2.1Z", "M12 9.2a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z")) }
-    val Wifi: ImageVector by lazy { futureGlyph("Wifi", listOf("M2.6 9.4a14 14 0 0 1 18.8 0", "M6 12.8a9 9 0 0 1 12 0", "d:12 17.4")) }
+    val Wifi: ImageVector by lazy { futureGlyph("Wifi", listOf("M3.66 9.66a11.8 11.8 0 0 1 16.68 0", "M7.47 13.47a6.4 6.4 0 0 1 9.06 0", "M11 18a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z"), solid = true) }
+    val WifiLevel1: ImageVector by lazy { futureGlyph("WifiLevel1", listOf("M11 18a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z"), solid = true) }
+    val WifiLevel2: ImageVector by lazy { futureGlyph("WifiLevel2", listOf("M7.47 13.47a6.4 6.4 0 0 1 9.06 0", "M11 18a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z"), solid = true) }
+    val WifiAlert: ImageVector by lazy { futureGlyph("WifiAlert", listOf("M20.4 13.2v3.2", "d:20.4 19.4")) }
+    val WifiOff: ImageVector by lazy { futureGlyph("WifiOff", listOf("M3.66 9.66a11.8 11.8 0 0 1 16.68 0", "M7.47 13.47a6.4 6.4 0 0 1 9.06 0", "M11 18a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z", "M4.4 4.4l15.2 15.2"), solid = true) }
     val Lock: ImageVector by lazy { futureGlyph("Lock", listOf("M5 12.6a2.2 2.2 0 0 1 2.2-2.2h9.6a2.2 2.2 0 0 1 2.2 2.2v5a2.2 2.2 0 0 1-2.2 2.2H7.2A2.2 2.2 0 0 1 5 17.6Z", "M8.6 10.4V8.2a3.4 3.4 0 0 1 6.8 0v2.2", "d:12 15.1")) }
     val Notifications: ImageVector by lazy { futureGlyph("Notifications", listOf("M6.6 16.4V11a5.4 5.4 0 1 1 10.8 0v5.4l1.4 2.2H5.2Z", "M10 19.6a2 2 0 0 0 4 0")) }
     val Apps: ImageVector by lazy { futureGlyph("Apps", listOf("M5.2 4.6h3.4v3.4H5.2Z", "M10.3 4.6h3.4v3.4h-3.4Z", "M15.4 4.6h3.4v3.4h-3.4Z", "M5.2 10.3h3.4v3.4H5.2Z", "M10.3 10.3h3.4v3.4h-3.4Z", "M15.4 10.3h3.4v3.4h-3.4Z", "M5.2 16h3.4v3.4H5.2Z", "M10.3 16h3.4v3.4h-3.4Z", "M15.4 16h3.4v3.4h-3.4Z")) }
@@ -269,6 +273,13 @@ object FutureIcons {
     val MobileOff: ImageVector by lazy { futureGlyph("MobileOff", listOf("M7 4.6a1.8 1.8 0 0 1 1.8-1.8h6.4A1.8 1.8 0 0 1 17 4.6v14.8a1.8 1.8 0 0 1-1.8 1.8H8.8A1.8 1.8 0 0 1 7 19.4Z", "M10.4 5.8h3.2", "d:12 18.2", "M4.4 4.4l15.2 15.2")) }
     val Screenshot: ImageVector by lazy { futureGlyph("Screenshot", listOf("M7 4.6a1.8 1.8 0 0 1 1.8-1.8h6.4A1.8 1.8 0 0 1 17 4.6v14.8a1.8 1.8 0 0 1-1.8 1.8H8.8A1.8 1.8 0 0 1 7 19.4Z", "M9.6 9.8V7.8h2", "M14.4 14.2v2h-2")) }
     val WifiTethering: ImageVector by lazy { futureGlyph("WifiTethering", listOf("d:12 12.4", "M8.6 15.8A4.8 4.8 0 0 1 8.6 9", "M15.4 9a4.8 4.8 0 0 1 0 6.8", "M5.8 18.6A8.8 8.8 0 0 1 5.8 6.2", "M18.2 6.2a8.8 8.8 0 0 1 0 12.4")) }
+
+    /** הגליף של דרגת הקליטה (0 עד 4 של המערכת): מה שדולק מעל [Wifi] מעומעם. */
+    fun wifiLevel(level: Int): ImageVector = when (level) {
+        0, 1 -> WifiLevel1
+        2 -> WifiLevel2
+        else -> Wifi
+    }
 
     /** הגרסאות שמתהפכות ב-RTL, במקום Icons.AutoMirrored.Rounded.* */
     object AutoMirrored {

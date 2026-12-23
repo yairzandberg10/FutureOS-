@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -356,6 +357,9 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
     // הפריטים נבנים ב-LazyColumn רק במדידה, אחרי ה-LaunchedEffect, כך שבקשת פוקוס
     // מיידית נכשלה בשקט והפוקוס נחת על שדה החיפוש (נמצא בבדיקת המקשים באמולטור).
     // מנסים שוב בכל פריים עד שהפריט קיים.
+    // עד שהפוקוס הראשוני יושב על שורה, שדה החיפוש לא ניתן לפוקוס: בפריים הראשון הוא היה
+    // הפריט היחיד שקיים, קיבל פוקוס ופתח את המקלדת, והיא נשארה פתוחה מעל התפריט.
+    var searchCanFocus by remember { mutableStateOf(searchQuery.isNotBlank()) }
     LaunchedEffect(Unit) {
         repeat(30) {
             androidx.compose.runtime.withFrameNanos { }
@@ -363,8 +367,12 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
                 val requester = menuFocusRequesters[route] ?: return@any false
                 runCatching { requester.requestFocus(androidx.compose.ui.focus.FocusDirection.Enter) }.getOrDefault(false)
             }
-            if (focused) return@LaunchedEffect
+            if (focused) {
+                searchCanFocus = true
+                return@LaunchedEffect
+            }
         }
+        searchCanFocus = true
     }
 
     Box(
@@ -413,6 +421,7 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = FutureDimens.screenPadding, vertical = FutureDimens.spacingXs)
+                        .focusProperties { canFocus = searchCanFocus }
                         .escapeTextFieldFocusTrap()
                 )
             }
