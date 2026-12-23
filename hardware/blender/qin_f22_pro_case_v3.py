@@ -47,7 +47,13 @@ BODY_L = 147.0
 BODY_W = 57.5
 BODY_T = 9.0
 BODY_R = 7.5          # פינות עגולות יותר (במקור ~5)
-BACK_EDGE_R = 3.5     # קצה הגב: עגול ורך ביד
+BACK_EDGE_R = 3.5     # (ישן, עד 1.12) קצה הגב: רבע עיגול. ב-A1 mini חציו היה שיפוע 45°
+# 23.12 (המשתמש, אחרי הדפסה: "העיגוליות בצד השני היא לא משהו"): עקומה חלקה אחת (סופר-אליפסה) בלי קו שבירה,
+# שהעקמומיות שלה מתחילה ונגמרת באפס, כך שאין פס במקום שבו העיגול פוגש את הגב ואת הדופן.
+BACK_EDGE_A = 4.4     # כמה העקומה נכנסת לגב ולדופן
+BACK_EDGE_N = 2.5     # 2 = עיגול רגיל, יותר = מעבר רך יותר
+BACK_EDGE_MIN_WALL = 1.0   # עובי הדופן בקצה (היה 0.39: פינת החלל הפנימי הייתה חדה)
+BACK_FLAT = os.environ.get("V3_BACK_FLAT") == "1"   # גב בלי תמיכות: שוכב על הגב, עם שיפוע 45° בקצה
 FRONT_EDGE_R = 1.5    # קצה החזית
 
 SCREEN_W = 49.9
@@ -105,7 +111,7 @@ SELFIE_WIN = 7.3            # 22.10: אין מקש # בחומרה. במקומו 
 KEY_WINDOW_CLEAR = 0.4     # TPU: מרווח קצת גדול יותר מ-PLA
 FLANGE_H = 0.8
 FLANGE_MARGIN = 1.2
-KEY_PROTRUDE = 0.6
+KEY_PROTRUDE = 1.2          # 23.12 (המשתמש): היה 0.6, "לא כל כך לחיץ". רק הגובה, הצורה לא השתנתה
 KEY_NUB_H = 0.8             # לאמת בפירוק
 LABEL_DEPTH = 0.6          # חריטה עמוקה: ב-TPU שקוף למחצה הספרה דקה יותר ולכן מוארת יותר
 KEY_TOP_SKIN = 1.0          # המקש חלול מלמטה: נשאר 1.0 מ"מ למעלה (0.4 מתחת לספרה) - לתאורה האחורית
@@ -114,12 +120,17 @@ KEY_TOP_SKIN = 1.0          # המקש חלול מלמטה: נשאר 1.0 מ"מ �
 # מעל המקלדת. הרצפה (screen_tray_floor, ‏PLA) היא חלק נפרד: נכנסת מאחור אחרי המודול ונדבקת.
 SCREEN_MODULE_T = 2.4       # עובי מודול המסך (זכוכית + LCD) - לאמת בפירוק
 SCREEN_RECESS = 0.8         # 30.10 (המשתמש): המסך שקוע - הזכוכית 0.8 מ"מ מתחת לפני החזית, על מדף
-RETAINER_T = 0.6            # עובי רצפת המגש
+# 23.12 (המשתמש, אחרי הדפסה): המדף לא נכנס והתקפל. הסיבה: הפינות העליונות שלו היו כמעט חדות (0.8) מול
+# פינות מגש ברדיוס 5.15, ונתקעו בהן ב-1.6 מ"מ; 0.15 מרווח לכל צד; ועובי 0.6. עכשיו: פינות בצורת המגש,
+# מרווח 0.3, שיפוע כניסה, ועובי 1.0 בשתי מדרגות: 0.6 נכנס למגש ו-0.4 שוליים שנעצרים על תחתית הקירות.
+RETAINER_T = 0.6            # החלק של המדף שנכנס לתוך המגש
+FLOOR_FLANGE_T = 0.4        # השוליים שמתחת לקירות. התחתית באותו גובה כמו הצלעות הישנות, אז לא גונבים מקום מהלוח
+FLOOR_GAP = 0.3             # מרווח לכל צד
+FLOOR_LEAD = 0.3            # שיפוע כניסה במדף ובקירות המגש
+CABLE_SIDE = -1 if os.environ.get("V3_CABLE_SIDE") == "left" else 1    # 1 = ימין במבט מהחזית (המסך אליך)
+CABLE_TRI = dict(w=18.0, l=16.0, edge=2.5, r=1.6)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה
 TRAY_WALL = 0.7
-CAP_HOLE = dict(x=-10.0, w=12.0, l=5.0, from_top=0.0)   # 25.10: חור לקבלים בקצה העליון של המדף - מיקום ומידה לאמת בפירוק
-CABLE_HOLE = dict(x=15.5, w=13.0, l=6.0, from_top=0.0)   # חור לחוטים של המסך, למעלה מימין (פתוח לקצה הרצפה)
 FLOOR_TOP_MARGIN = 1.0      # הרצפה ממשיכה 1 מ"מ מעל הזכוכית; מעליה פתוח - שם האוזנייה, ה-IR והשקע
-FLOOR_RIBS = dict(x=(-18.0, 18.0), w=1.0, h=0.4)   # #19: צלעות קשיחות מתחת לרצפת המגש - לוודא מול הלוח בפירוק
 AIR_CHANNELS_X = (-16.0, -6.0, 4.0)   # #26: תעלות בקיר העליון של המגש, מהלוח אל חריץ התפר העליון
 BATTERY_RIBS = dict(y=(-55.0, -38.0, -21.0), l=40.0, w=0.8, h=0.5)   # #28: מרווח אוויר מתחת לסוללה - לוודא בפירוק
 SOC_ZONE = None            # #25: dict(x=, y=, w=, l=) כשיודעים איפה המעבד: גב 1.6 במקום 1.2 שם
@@ -134,10 +145,12 @@ BOTTOM_ROW_DROP = 0.0      # 18.11: 0 (היה 0.4) - אחרי KEYPAD_DROP אין
 # האוויר נכנס למטה ויוצא למעלה (ארובה). PLA מתרכך ב-~55°C.
 SEAM_VENT_H = 0.45
 SEAM_VENTS = [(-BODY_L / 2, -20.0, 20.0), (BODY_L / 2, -20.0, 8.0)]   # (y, x0, x1)
-CAM_RING = 1.6               # רוחב טבעת המצלמה
+CAM_RING = 1.0               # רוחב טבעת המצלמה (1.6 עד 1.12; החורים התקרבו)
 CAM_RAISE = 0.6
 # 30.11 (המשתמש): במקום כל הכיתובים בגב - רק סמל ה-FTR, חרוט. h = גובה הסמל במ"מ
-LOGO = dict(h=16.0, from_top=124.0, depth=0.3)
+# 23.12 (המשתמש): "ה-FTR לא ממורכז". הסמל כבד בצד ה-f (מרכז השטח שלו 1.4 מ"מ ממרכז הרוחב), ולכן
+# optical=0.5 שם על הציר את האמצע שבין מרכז הרוחב למרכז השטח.
+LOGO = dict(h=16.0, from_top=124.0, depth=0.3, optical=0.5)
 FINGER = dict(from_top=64.0, w=17.0, l=26.0, depth=0.45, slope=1.5)
 
 # ---------------------------------------------------------------------
@@ -191,6 +204,16 @@ HASH_FONT = "C:/Windows/Fonts/" + HASH_FONTS.get(HASH["legend_font"], "seguisb.t
 
 FONT_TEXT = os.environ.get("V3_FONT", "C:/Windows/Fonts/seguisb.ttf")
 FONT_ICON = "C:/Windows/Fonts/SegoeIcons.ttf"
+# בלי גופני Windows (Linux): Selawik (רישיון OFL, מאותה משפחה כמו Segoe UI), ואייקונים מ-Material Symbols (Apache 2.0)
+_FONT_FREE = os.path.join(_here0, "fonts", "selawik-600.ttf")
+if not os.path.exists(FONT_TEXT):
+    FONT_TEXT = _FONT_FREE
+if not os.path.exists(HASH_FONT):
+    HASH_FONT = _FONT_FREE
+ICON_SHAPES = None
+if not os.path.exists(FONT_ICON):
+    with open(os.path.join(_here0, "fonts", "key_icons.json"), encoding="utf-8") as _f:
+        ICON_SHAPES = json.load(_f)
 
 # ---------------------------------------------------------------------
 # 3. פתחים
@@ -202,16 +225,22 @@ PORT_Z = BODY_T / 2
 USB = dict(x=0.0, w=9.2, h=3.6)
 MIC = dict(x=-8.0, d=1.6)
 TOP_WINDOW = dict(x=15.5, w=11.0, h=4.4)
-SIM = dict(y=from_top(40.0), l=30.0, h=3.6)
+# 23.12 (המשתמש): "במקום מגירת סים יש חור ענק". שומרים על המגירה המקורית. בתמונות הרשמיות של ה-F22 Pro פני
+# המגירה הם גלולה בצד שמאל, 27.7-41.8 מ"מ מלמעלה, וחור הסיכה נמצא בתוך הפנים, בקצה התחתון. לכן הפתח עובר את
+# כל הדופן ואין צורך בחור נפרד לסיכה. ההערכה: פנים 14.4 (±0.5) × 2.4 (±0.4), מרכז בגובה 4.2 (±0.5) מהגב.
+# המידה הסופית: לפי מד ההתאמה (V3_SIM_L / V3_SIM_H = המספרים שהמגירה נכנסת בהם).
+SIM = dict(y=from_top(34.8), l=float(os.environ.get("V3_SIM_L", "15.2")), h=float(os.environ.get("V3_SIM_H", "3.0")), z=4.2)
+SIM_BLADE_IN = 19.0         # כמה המגירה נכנסת מהדופן (תמונה של מגירת Qin: 17.5) + מרווח
 VOLUME = dict(y=from_top(43.0), l=21.0, h=3.2)
-REAR_CAM = dict(x=-1.5, y=from_top(25.3), w=10.7, l=21.2)
-# 30.11 (המשתמש): בגב שני חורים נפרדים, אחד למצלמה ואחד לפנס, ולא חלון מאורך אחד. שניהם בתוך
-# מעטפת החלון המקורי: המצלמה בקצה העליון שלה והפנס בתחתון. לאמת בקליבר: קוטרים ומרחק בין המרכזים.
-CAM_HOLE_D = REAR_CAM["w"]
-FLASH_HOLE_D = 6.5
+# 23.12 (המשתמש): המצלמה בדיוק באמצע (היה x=-1.5), ושני החורים קטנים ב-1 מ"מ (היו 10.7 ו-6.5).
+# הגובה לפי התמונה הרשמית של הגב (סקאלה: 57.5×147): עדשה Ø7.8 במרכז 21.8 מ"מ מלמעלה, פנס Ø3.5 ב-31.7.
+# עד 1.12 היו 20.05 ו-32.65 (מצילום, ±1). אותה הטיה של ~2 מ"מ נמצאה גם במקלדת (KEYPAD_DROP).
+REAR_CAM = dict(x=0.0, y=from_top(21.8))
+CAM_HOLE_D = 9.7
+FLASH_HOLE_D = 5.5
 REAR_HOLES = (   # (שם, מרכז Y, קוטר)
-    ("rear_cam", REAR_CAM["y"] + (REAR_CAM["l"] - CAM_HOLE_D) / 2, CAM_HOLE_D),
-    ("rear_flash", REAR_CAM["y"] - (REAR_CAM["l"] - FLASH_HOLE_D) / 2, FLASH_HOLE_D),
+    ("rear_cam", REAR_CAM["y"], CAM_HOLE_D),
+    ("rear_flash", from_top(31.7), FLASH_HOLE_D),
 )
 
 # ---------------------------------------------------------------------
@@ -336,7 +365,7 @@ KEYS.append(["", 0.0, dpad_y, OK_SIZE, OK_SIZE, OK_R, "ok", (0, 0)])
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() and __file__ else os.getcwd()
 OUT = os.path.join(HERE, "out", "body_v3")
 os.makedirs(OUT, exist_ok=True)
-SCREEN_IMG = os.path.normpath(os.path.join(HERE, "..", "..", "Sfarim", "tools", "output", "v3_home5.png"))
+SCREEN_IMG = os.path.normpath(os.path.join(HERE, "..", "..", "apps", "Sfarim", "tools", "output", "v3_home5.png"))
 ARC_SEGS = 12
 
 
@@ -382,19 +411,49 @@ def rr_prism(name, w, l, r, z0, z1, loc=(0, 0, 0)):
     return loft_rings(name, [rr_ring(w, l, r, z0), rr_ring(w, l, r, z1)], loc)
 
 
+def back_edge_curve(aw, az, n=BACK_EDGE_N, steps=28):
+    """[(כניסה מהדופן, גובה)] מהגב (z=0) לדופן. סופר-אליפסה: בלי שבירה ובלי קפיצה בעקמומיות."""
+    out = []
+    for i in range(steps + 1):
+        t = math.pi / 2 * (1 - i / steps)
+        out.append((aw * (1 - max(math.cos(t), 0.0) ** (2 / n)), az * (1 - max(math.sin(t), 0.0) ** (2 / n))))
+    return out
+
+
+def build_cavity():
+    """החלל הפנימי. פינת הגב מעוגלת מבפנים כדי שעובי הדופן בקצה לא יירד מ-BACK_EDGE_MIN_WALL."""
+    if BACK_FLAT:
+        return rr_prism("cavity", IN_W, IN_L, IN_R, BACK, SPLIT_Z + 1)
+    outer = back_edge_curve(BACK_EDGE_A, BACK_EDGE_A, steps=300)
+    for k in range(5, 60):
+        ai = k * 0.1
+        inner = [(WALL + a, BACK + z) for a, z in back_edge_curve(ai, ai, steps=16)]
+        if min(math.dist(p, q) for p in inner for q in outer) >= BACK_EDGE_MIN_WALL:
+            break
+    global CAVITY_FILLET
+    CAVITY_FILLET = round(ai, 2)
+    prof = inner + [(WALL, SPLIT_Z + 1)]
+    return loft_rings("cavity", [rr_ring(BODY_W - 2 * a, BODY_L - 2 * a, max(BODY_R - a, 0.5), z, segs=16) for a, z in prof])
+
+
+CAVITY_FILLET = 0.0
+
+
 def rounded_body(name):
     """מסגרת שטוחה (כמו iPhone / Galaxy): צד ישר, עיגול קטן בגב ובחזית."""
     # A1 mini: הגב והחזית מודפסים על המשטח. עיגול שפוגש את המשטח כמעט אופקית יוצא מרושל,
     # ולכן החלק התחתון של כל עיגול (עד 45°) הופך לשיפוע 45° - בלי שכבה שבולטת מעל הקודמת.
+    # 23.12: הגב מודפס עם הפתח למטה, ולכן הקצה שלו הוא עקומה חלקה עד הסוף. V3_BACK_FLAT=1 = הגרסה הישנה.
     t0 = 45 if A1MINI else 0
     prof = []
-    n, R = 8, BACK_EDGE_R
-    if t0:
-        c = R * (1 - math.sin(math.radians(t0)))
-        prof.append((2 * c, 0.0))
-    for i in range(n + 1):
-        t = math.radians(t0 + (90 - t0) * i / n)
-        prof.append((R - R * math.sin(t), R - R * math.cos(t)))
+    if BACK_FLAT:
+        n, R = 8, BACK_EDGE_R
+        prof.append((2 * R * (1 - math.sin(math.radians(45))), 0.0))
+        for i in range(n + 1):
+            t = math.radians(45 + 45 * i / n)
+            prof.append((R - R * math.sin(t), R - R * math.cos(t)))
+    else:
+        prof += back_edge_curve(BACK_EDGE_A, BACK_EDGE_A)
     n, R = 6, FRONT_EDGE_R
     for i in range(n, -1, -1):
         t = math.radians(t0 + (90 - t0) * i / n)
@@ -570,12 +629,26 @@ def ftr_outlines(segs=24):
     return f, t, r
 
 
+def ftr_centroid_x():
+    """מרכז השטח של הסמל (ביחידות 104), בקירוב: סכום שלוש האותיות, בלי לנכות חפיפות זעירות."""
+    sa = sx = 0.0
+    for pts in ftr_outlines():
+        a = cx = 0.0
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+            c = x0 * y1 - x1 * y0
+            a += c / 2
+            cx += (x0 + x1) * c / 6
+        sa, sx = sa + abs(a), sx + (cx if a > 0 else -cx)
+    return sx / sa
+
+
 def ftr_logo_cutters():
     """החותכים של הסמל בגב, בתמונת ראי כדי שייקרא נכון מאחור."""
     k, y0, d = LOGO["h"] / 112, from_top(LOGO["from_top"]), LOGO["depth"]
+    cx = 52 + (ftr_centroid_x() - 52) * LOGO["optical"]
     cutters = []
     for name, pts in zip("ftr", ftr_outlines()):
-        xy = [((52 - u) * k, y0 + (56 - v) * k) for u, v in pts]
+        xy = [((cx - u) * k, y0 + (56 - v) * k) for u, v in pts]
         cutters.append(loft_rings(f"logo_{name}", [[(x, y, z) for x, y in xy] for z in (-d, d)]))
     return cutters
 
@@ -583,17 +656,23 @@ def ftr_logo_cutters():
 # =====================================================================
 # החלקים
 # =====================================================================
-def port_cutters():
+def port_cutters(for_front=False):
     depth = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
-    return [
+    fg = 0.3 if for_front else 0.0      # בקיר המגש שמאחורי הדופן הפתח קצת גדול יותר: רק הדופן מנחה את המגירה
+    out = [
         stadium_cutter("usb", USB["w"], USB["h"], depth, (USB["x"], -BODY_L / 2, PORT_Z), "Y"),
         stadium_cutter("mic", MIC["d"], MIC["d"], depth, (MIC["x"], -BODY_L / 2, PORT_Z), "Y"),
         stadium_cutter("top_window", TOP_WINDOW["w"], TOP_WINDOW["h"], depth,
                        (TOP_WINDOW["x"], BODY_L / 2, PORT_Z), "Y"),
-        stadium_cutter("sim", SIM["l"], SIM["h"], depth, (-BODY_W / 2, SIM["y"], PORT_Z), "X"),
+        stadium_cutter("sim", SIM["l"] + 2 * fg, SIM["h"] + 2 * fg, depth, (-BODY_W / 2, SIM["y"], SIM["z"]), "X"),
         stadium_cutter("volume", VOLUME["l"], VOLUME["h"], depth, (BODY_W / 2, VOLUME["y"], PORT_Z), "X"),
         usb_chamfer(),
     ]
+    if for_front:
+        # הפלנג' של מקש העוצמה (22.4×4.0) ופיניו: קיר המגש היה עובר דרכו מעל z=6.1
+        out.append(rr_prism("rocker_room", 6.0, VOLUME["l"] + 2.4, 0.3, SPLIT_Z - 4.5, PORT_Z + (VOLUME["h"] + 0.8) / 2 + 0.35,
+                            loc=(IN_W / 2 - 0.15, VOLUME["y"], 0)))
+    return out
 
 
 def usb_chamfer():
@@ -620,7 +699,10 @@ def build_back_housing():
                             loc=(REAR_CAM["x"], cy, 0))
         boolean(tub, [island], "UNION")
     cutters = port_cutters() + seam_vents(False) + [
-        rr_prism("cavity", IN_W, IN_L, IN_R, BACK, SPLIT_Z + 1),
+        build_cavity(),
+        # העיגול הפנימי נחתך ליד הפלנג' של מקש העוצמה (הדופן שם נשארת 1.4)
+        rr_prism("rocker_room_b", 4.0, VOLUME["l"] + 2.4, 0.3, PORT_Z - (VOLUME["h"] + 0.8) / 2 - 0.35, SPLIT_Z + 1,
+                 loc=(IN_W / 2 - 2.0, VOLUME["y"], 0)),
     ] + ftr_logo_cutters() + [rr_prism(name, d, d, d / 2, -2, BACK + 1, loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
     boolean(tub, cutters, "DIFFERENCE")
     adds = [rr_prism(f"bat_rib{i}", BATTERY_RIBS["l"], BATTERY_RIBS["w"], BATTERY_RIBS["w"] / 2, BACK - 0.01,
@@ -652,54 +734,104 @@ def tray_geom():
     return y_bot, SKIRT_IN_L / 2, SPLIT_Z - floor_bottom
 
 
-def tray_shape(name, w, y0, y1, r_top, z0, z1):
-    """מלבן מ-y0 עד y1: פינות עליונות ברדיוס r_top (כמו הגוף), תחתונות כמעט חדות."""
-    a = rr_prism(name, w, y1 - y0 - 6, r_top, z0, z1, loc=(0, (y0 + 6 + y1) / 2, 0))
-    b = rr_prism(name + "_b", w, 12, 0.4, z0, z1, loc=(0, y0 + 6, 0))
-    boolean(a, [b], "UNION")
-    return a
+def tray_outline(w, y0, y1, r_top, r_bot, z, segs=ARC_SEGS):
+    """מלבן מ-y0 עד y1 עם רדיוס פינות אחר למעלה (כמו הגוף) ולמטה."""
+    pts = []
+    for sx, cy, r, a0 in ((1, y1 - r_top, r_top, 0), (-1, y1 - r_top, r_top, 90),
+                          (-1, y0 + r_bot, r_bot, 180), (1, y0 + r_bot, r_bot, 270)):
+        for i in range(segs + 1):
+            a = math.radians(a0 + 90 * i / segs)
+            pts.append((sx * (w / 2 - r) + r * math.cos(a), cy + r * math.sin(a), z))
+    return pts
+
+
+def tray_loft(name, w, y0, y1, r_top, r_bot, prof):
+    """prof: [(כניסה, גובה)] מלמטה למעלה."""
+    return loft_rings(name, [tray_outline(w - 2 * a, y0 + a, y1 - a, max(r_top - a, 0.2), max(r_bot - a, 0.2), z)
+                             for a, z in prof])
+
+
+TRAY_R_TOP = max(IN_R - SKIRT_GAP - SKIRT_T, 0.3)      # פינות המגש מבפנים (5.15)
 
 
 def build_tray_walls():
     """קירות המגש בכל 4 הצדדים בעומק המודול + הרצפה: התקע ההיקפי יורד עמוק, וקיר תחתון מעל המקלדת."""
     y0, y1, depth = tray_geom()
-    box = tray_shape("tray", SKIRT_OUT_W, y0 - TRAY_WALL, SKIRT_OUT_L / 2, max(IN_R - SKIRT_GAP, 0.5),
-                     SPLIT_Z - depth, SPLIT_Z + 0.01)
-    inner = tray_shape("tray_in", SKIRT_IN_W, y0, y1, max(IN_R - SKIRT_GAP - SKIRT_T, 0.3),
-                       SPLIT_Z - depth - 1, SPLIT_Z + 0.02)
+    zb = SPLIT_Z - depth
+    box = tray_loft("tray", SKIRT_OUT_W, y0 - TRAY_WALL, SKIRT_OUT_L / 2, max(IN_R - SKIRT_GAP, 0.5), 0.4,
+                    [(0, zb), (0, SPLIT_Z + 0.01)])
+    # שיפוע כניסה בתחתית הקיר מבפנים: המדף מתיישר לבד
+    inner = tray_loft("tray_in", SKIRT_IN_W, y0, y1, TRAY_R_TOP, 0.4,
+                      [(-FLOOR_LEAD - 0.1, zb - 0.1), (0, zb + FLOOR_LEAD), (0, SPLIT_Z + 0.02)])
     boolean(box, [inner], "DIFFERENCE")
     return box
 
 
-def build_screen_tray_floor():
-    """רצפת המגש (PLA): לוח מלא שנכנס מאחור מתחת למודול ונדבק לקירות. חור חוטים למעלה מימין."""
-    y0, _, depth = tray_geom()
-    g = 0.15
+def floor_geom():
+    """(y תחתון, y עליון, z של תחתית השוליים, z של תחתית החלק שנכנס, z עליון)."""
+    y0, _, _ = tray_geom()
     y1 = min(screen_pocket()[2] + FLOOR_TOP_MARGIN + 0.15, SKIRT_IN_L / 2)
     z1 = BODY_T - SCREEN_RECESS - SCREEN_MODULE_T
-    # מלבן אחד (tray_shape איחד שני חלקים עם דפנות באותו מישור והשאיר צלעות פתוחות)
-    floor = rr_prism("screen_tray_floor", SKIRT_IN_W - 2 * g, (y1 - g) - (y0 + g), 0.8, z1 - RETAINER_T, z1,
-                     loc=(0, (y0 + y1) / 2, 0))
-    ch = CABLE_HOLE
-    cy = y1 - g - ch["from_top"] - ch["l"] / 2
-    ribs_len = (y1 - y0) - 14
-    boolean(floor, [rr_prism(f"floor_rib{i}", FLOOR_RIBS["w"], ribs_len, FLOOR_RIBS["w"] / 2,
-                             z1 - RETAINER_T - FLOOR_RIBS["h"], z1 - RETAINER_T + 0.01, loc=(rx, (y0 + y1) / 2 - 2, 0))
-                    for i, rx in enumerate(FLOOR_RIBS["x"])], "UNION")
-    cp = CAP_HOLE
-    cpy = y1 - g - cp["from_top"] - cp["l"] / 2
-    boolean(floor, [rr_prism("cable_hole", ch["w"], ch["l"] + 2, 2.0, z1 - RETAINER_T - 1, z1 + 1,
-                             loc=(ch["x"], cy + 1, 0)),
-                    rr_prism("cap_hole", cp["w"], cp["l"] + 2, 2.0, z1 - RETAINER_T - 1, z1 + 1,
-                             loc=(cp["x"], cpy + 1, 0))], "DIFFERENCE")
-    clean_degenerate(floor)
-    return floor
+    return y0, y1, z1 - RETAINER_T - FLOOR_FLANGE_T, z1 - RETAINER_T, z1
+
+
+def triangle_ring(z):
+    """משולש ישר זווית עם פינות מעוגלות; הזווית הישרה בפינה העליונה-חיצונית של המדף."""
+    _, y1, *_ = floor_geom()
+    t = CABLE_TRI
+    x = SKIRT_IN_W / 2 - FLOOR_GAP - t["edge"]
+    y = y1 - FLOOR_GAP - t["edge"]
+    v = [(x, y), (x - t["w"], y), (x, y - t["l"])]
+    pts = []
+    for i in range(3):
+        p, a, b = Vector(v[i]), Vector(v[i - 1]), Vector(v[(i + 1) % 3])
+        da, db = (a - p).normalized(), (b - p).normalized()
+        half = da.angle(db) / 2
+        c = p + (da + db).normalized() * (t["r"] / math.sin(half))
+        s0, s1 = p + da * (t["r"] / math.tan(half)), p + db * (t["r"] / math.tan(half))
+        a0, a1 = math.atan2(*(s0 - c).yx), math.atan2(*(s1 - c).yx)
+        d = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+        pts += [(c.x + t["r"] * math.cos(a0 + d * k / 10), c.y + t["r"] * math.sin(a0 + d * k / 10)) for k in range(11)]
+    pts = [(px * CABLE_SIDE, py) for px, py in pts]
+    area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(pts, pts[1:] + pts[:1]))
+    return [(px, py, z) for px, py in (pts if area > 0 else pts[::-1])]
+
+
+def build_screen_tray_floor():
+    """המדף של המסך: נכנס מאחור, ישר למטה, אחרי שהמסך במקום. החלק העליון (0.6) נכנס למגש עם 0.3 מרווח,
+    והשוליים (0.4) נעצרים על תחתית הקירות, כך שהעומק נקבע לבד. מדביקים על השוליים."""
+    y0, y1, zf, zp, z1 = floor_geom()
+    g, e = FLOOR_GAP, FLOOR_LEAD
+    w = SKIRT_IN_W - 2 * g
+    # שוליים רק בצדדים ולמעלה (למטה מתחילה המקלדת)
+    fl = tray_loft("screen_tray_floor", SKIRT_OUT_W - 0.6, y0 + g, SKIRT_OUT_L / 2 - 0.3, max(IN_R - SKIRT_GAP - 0.3, 0.5), 0.4,
+                   [(0, zf), (0, zp)])
+    plug = tray_loft("plug", w, y0 + g, y1 - g, TRAY_R_TOP - g, 0.4, [(0, zf + 0.1), (0, z1 - e), (e, z1)])
+    boolean(fl, [plug], "UNION")
+    cut = [loft_rings("cable_tri", [triangle_ring(zf - 1), triangle_ring(z1 + 1)])]
+    # מקום למגירת הסים: שם המדף נשאר 0.6 (כמו שהיה), כדי לא לשבת על המגירה
+    sx0 = -BODY_W / 2
+    cut.append(rr_prism("sim_room", SIM_BLADE_IN + 2, SIM["l"] + 4, 0.5, zf - 1, zp,
+                        loc=(sx0 + SIM_BLADE_IN / 2 - 1, SIM["y"], 0)))
+    # מקום לפלנג' ולפינים של מקש העוצמה, כולל המהלך שלו
+    cut.append(rr_prism("rocker_room", 8.0, VOLUME["l"] + 2.4, 0.5, zf - 1, z1 + 1,
+                        loc=(IN_W / 2 - 2.0 + 4.0, VOLUME["y"], 0)))
+    # הפס שמעל המשולש, מול החלון שבקצה העליון (אינפרה-אדום): 0.6 בלבד, כמו שהיה
+    cut.append(rr_prism("top_window_room", TOP_WINDOW["w"] + 2, 12.0, 0.5, zf - 1, zp,
+                        loc=(TOP_WINDOW["x"], y1 + 2.5, 0)))
+    for i, ax in enumerate(AIR_CHANNELS_X):     # השוליים לא סותמים את תעלות האוויר והאוזנייה
+        cut.append(rr_prism(f"air_gap{i}", 4.6, 3.0, 0.3, zf - 1, zp, loc=(ax, SKIRT_IN_L / 2 + 1.2, 0)))
+    boolean(fl, cut, "DIFFERENCE")
+    clean_degenerate(fl)
+    return fl
 
 
 def seam_vents(for_front):
     """חריץ אוורור בקו החיבור (נראה כמו התפר). בגב חותך את שפת הדופן, בחזית את התקע שמאחוריה."""
     out = []
     for i, (y, x0, x1) in enumerate(SEAM_VENTS):
+        if for_front and y > 0:     # למעלה רק תעלות האוויר: חריץ רציף ניתק שני גושים קטנים מהקיר (נפלו בהדפסה)
+            continue
         d = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
         z1 = SPLIT_Z if for_front else SPLIT_Z + 1
         out.append(rr_prism(f"seam_vent{i}", x1 - x0, d, 0.2, SPLIT_Z - SEAM_VENT_H, z1, loc=((x0 + x1) / 2, y, 0)))
@@ -710,7 +842,7 @@ def seam_vents(for_front):
     if for_front:   # #26: תעלות בקיר העליון של המגש, מתחת לרצפה ועד חריץ התפר
         y0, y1, depth = tray_geom()
         for i, ax in enumerate(AIR_CHANNELS_X):
-            out.append(rr_prism(f"air_ch{i}", 4.0, 3.0, 0.5, SPLIT_Z - depth - 0.5, SPLIT_Z - 0.2,
+            out.append(rr_prism(f"air_ch{i}", 4.0, 3.0, 0.5, SPLIT_Z - depth - 0.5, SPLIT_Z,
                                 loc=(ax, y1 + 0.4, 0)))
     return out
 
@@ -724,7 +856,7 @@ def build_front_housing():
     boolean(skirt, [skirt_hole], "DIFFERENCE")
     boolean(plate, [skirt, build_tray_walls()], "UNION")
 
-    cutters = port_cutters() + seam_vents(True)
+    cutters = port_cutters(True) + seam_vents(True)
     # שקע פתוח לזכוכית בגובה החזית. בלי מסגרת מעל המסך, בלי שיפוע ובלי חריץ אוזנייה:
     # הצליל של האוזנייה יוצא בחריץ התפר העליון (SEAM_VENTS, x -20..+8), שעובר בדיוק מעליה.
     pw, py0, py1 = screen_pocket()
@@ -834,11 +966,33 @@ def geo_glyph(kind, z0, z1, name):
     return base
 
 
+def icon_shape(ch, z0, z1, name):
+    """אייקון מקש ממצולעים (fonts/key_icons.json), כשאין Segoe Fluent Icons במחשב."""
+    key, size = {"\ue700": ("menu", 3.4), "\ue72b": ("back", 3.5), "\ue717": ("call", 3.5), "\ue778": ("end", 4.0)}[ch]
+
+    def ring(pts):
+        pts = [(x * size, y * size) for x, y in pts]
+        area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+        return pts if area > 0 else pts[::-1]
+
+    objs = []
+    for k, part in enumerate(ICON_SHAPES[key]):
+        o = poly_prism(f"{name}_{k}", ring(part["ext"]), z0, z1)
+        boolean(o, [poly_prism(f"{name}_{k}h{j}", ring(h), z0 - 0.5, z1 + 0.5) for j, h in enumerate(part["holes"])],
+                "DIFFERENCE")
+        objs.append(o)
+    boolean(objs[0], objs[1:], "UNION")
+    objs[0].name = name
+    return objs[0]
+
+
 def legend_meshes(lab, z0, z1, name):
     objs = []
     for i, (t, size, dx, dy, fp) in enumerate(legend_parts(lab)):
         if fp == "GEO":
             o = geo_glyph(t, z0, z1, f"{name}{i}")
+        elif fp == FONT_ICON and ICON_SHAPES:
+            o = icon_shape(t, z0, z1, f"{name}{i}")
         else:
             # אותיות קטנות: ריווח 1.12 כדי שהאותיות לא ייגעו זו בזו (ל ו-כ נגעו)
             o = text_mesh(t, size, (z0 + z1) / 2, (z1 - z0) / 2, fp, name=f"{name}{i}",
@@ -1128,7 +1282,8 @@ def check_mesh(obj):
 def check_design():
     issues = []
     for name, h in (("USB", USB["h"]), ("top_window", TOP_WINDOW["h"]), ("SIM", SIM["h"]), ("volume", VOLUME["h"])):
-        m = min(PORT_Z - h / 2 - BACK, SPLIT_Z - (PORT_Z + h / 2))
+        pz = SIM["z"] if name == "SIM" else PORT_Z
+        m = min(pz - h / 2 - BACK, SPLIT_Z - (pz + h / 2))
         if m < 0.5:
             issues.append(f"פתח {name} קרוב מדי לגב או לחזית ({m:.2f} מ\"מ)")
     ok_flange_half = (dpad_hole + 0.5) / 2
@@ -1718,8 +1873,9 @@ def main_a1():
     ring, ok, rocker = by["dpad_ring"], by["ok_key"], by["volume_rocker"]
     rocker.matrix_world = Matrix.Identity(4)     # צורת ההדפסה: לפי הצירים המקומיים, הצד החיצוני ב-+z
     islands = count_islands(keymat)
+    solid = {n: count_islands(o) for n, o in (("back", back), ("front", front), ("floor", floor))}   # חייב להיות 1
     parts = [
-        ("back_housing", back, False, 0, []),
+        ("back_housing", back, not BACK_FLAT, 0, []),     # הפתח למטה: העיגול והסמל למעלה, נקיים מתמיכות
         ("front_housing", front, True, 1, []),
         ("screen_tray_floor", floor, True, 2, []),
         ("keymat", keymat, True, 2, [legends] if legends else []),
@@ -1730,7 +1886,7 @@ def main_a1():
     layout = a1_plate(parts)
     report = dict(dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SPLIT_Z, 2)),
                   hash_key=HASH, grid=grid_report(), layout=layout,
-                  keymat_islands=islands, hinge_strain_pct=strain,
+                  keymat_islands=islands, housing_islands=solid, hinge_strain_pct=strain,
                   design_issues=check_design())
     for name, obj, *_ in parts:
         report[name] = check_mesh(obj)
@@ -1758,10 +1914,10 @@ def main_a1():
     write_3mf(tmf, [(n, o, legends if n == "keymat" else None) for n, o, *_ in parts])
     report["stl"], report["3mf"] = stl, tmf
     keys_ok = all(report[n]["ok"] for n, *_ in parts)
-    report["ok"] = keys_ok and islands == 1 and not report["design_issues"] and max(strain.values()) < 1.2
+    report["ok"] = keys_ok and islands == 1 and set(solid.values()) == {1} and not report["design_issues"] and max(strain.values()) < 1.2
     with open(os.path.join(out, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
-    print(json.dumps({k: report[k] for k in ("layout", "keymat_islands", "hinge_strain_pct", "design_issues", "ok")},
+    print(json.dumps({k: report[k] for k in ("layout", "keymat_islands", "housing_islands", "hinge_strain_pct", "design_issues", "ok")},
                      ensure_ascii=False, indent=2))
     if not report["ok"]:
         print("!!! A1 mini: יש בעיה - לבדוק את report.json לפני הדפסה")
@@ -1859,4 +2015,5 @@ def main():
         print("!!! רשת לא תקינה - לבדוק את report.json לפני הדפסה")
 
 
-main()
+if __name__ == "__main__":
+    main()
