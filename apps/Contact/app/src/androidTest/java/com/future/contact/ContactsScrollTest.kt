@@ -33,9 +33,12 @@ class ContactsScrollTest {
     )
 
     @get:Rule(order = 1)
-    val seed = TestRule { base: Statement, _: Description ->
+    val seed = TestRule { base: Statement, description: Description ->
         object : Statement() {
             override fun evaluate() {
+                // Before the activity starts: a density change recreates a running one
+                Keypad.shell("wm density ${if (description.methodName.endsWith("320")) 320 else 240}")
+                Thread.sleep(2000)
                 val context = InstrumentationRegistry.getInstrumentation().targetContext
                 val repository = ContactsRepository(context)
                 if (repository.getAllContacts().none { it.name == names.first() }) {
@@ -58,8 +61,6 @@ class ContactsScrollTest {
     }
 
     private fun walk(density: Int) {
-        Keypad.shell("wm density $density")
-        compose.waitForIdle()
         Keypad.waitFor(compose, names.first())
         compose.waitUntil(Keypad.TIMEOUT_MS) { focus().first == names.first() }
         val trace = StringBuilder("start ${focus()}")
