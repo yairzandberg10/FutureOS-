@@ -5,8 +5,9 @@ package com.future.futureui.lockscreen
  * לעלות גם כשהטלפון נעול. כל מסך אחר של אותה חבילה (הגדרות רשת, כרטיס SIM) נשאר חסום.
  */
 internal object EmergencyWindow {
-    const val ACTION_DIAL = "com.android.phone.EmergencyDialer.DIAL"
-    private const val PHONE_PACKAGE = "com.android.phone"
+    /** הפעולה של אנדרואיד 10 ומעלה, ואחריה הישנה (יצרנים שהשאירו אותה). */
+    val DIAL_ACTIONS = listOf("android.intent.action.DIAL_EMERGENCY", "com.android.phone.EmergencyDialer.DIAL")
+    const val PHONE_PACKAGE = "com.android.phone"
 
     /** מסכי שיחה של המערכת, מותרים רק בזמן שיחה. */
     val CALL_UI_PACKAGES = setOf("com.android.server.telecom", "com.android.dialer", "com.android.incallui")

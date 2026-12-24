@@ -571,8 +571,15 @@ class LockScreenController(
     /** חיוג חירום מתוך מסך הקוד: מפעיל את חייגן החירום של המערכת; החלון מתפנה כשהוא בחזית. */
     private fun startEmergencyDialer() {
         try {
+            val intent = EmergencyWindow.DIAL_ACTIONS
+                .map { Intent(it).setPackage(EmergencyWindow.PHONE_PACKAGE) }
+                .firstOrNull { it.resolveActivity(service.packageManager) != null }
+            if (intent == null) {
+                Log.e(TAG, "no emergency dialer on this phone")
+                return
+            }
             emergencyUntil = SystemClock.elapsedRealtime() + EMERGENCY_WINDOW_MS
-            service.startActivity(Intent(EmergencyWindow.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
             Log.e(TAG, "emergency dialer failed", e)
             emergencyUntil = 0L

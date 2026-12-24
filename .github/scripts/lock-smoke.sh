@@ -29,7 +29,7 @@ expect() { # שם, ואז התנאי. עד 15 שניות.
   # ה-artifact לא תמיד נגיש: העיקר גם ביומן
   grep -E "ResumedActivity|mFocusedApp" "$OUT/$name-activities.txt" | head -4
   grep -E "Window #|fl=.*SECURE" "$OUT/$name-windows.txt" | grep -A1 futureui | head -12
-  adb logcat -d | grep -E "LockScreen|LockPin|EmergencyDialer|FATAL|AndroidRuntime" | tail -15
+  adb logcat -d | grep -E " (LockScreen|LockPin) *:|EmergencyDialer|FATAL|ActivityTaskManager: START" | tail -15
   return 1
 }
 # מקלדת וירטואלית ב-uinput: מקש "אמיתי" מבחינת המערכת. input keyevent לא עובר במסנן המקשים של
@@ -62,6 +62,7 @@ adb shell settings put secure enabled_accessibility_services "$SVC"
 adb shell settings put secure accessibility_enabled 1
 expect 1-locked-when-service-starts lock_shown
 start_keypad
+adb shell cmd package query-activities --brief -a android.intent.action.DIAL_EMERGENCY
 press 9; sleep 1
 press CALL
 expect 2-emergency-dialer-opens in_emergency
