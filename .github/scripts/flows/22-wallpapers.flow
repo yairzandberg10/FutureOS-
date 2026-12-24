@@ -1,0 +1,18 @@
+launch com.future.wallpapers
+s 1.5
+k DPAD_LEFT 1
+k DPAD_LEFT 1
+k DPAD_LEFT 1
+k DPAD_DOWN 1
+k DPAD_CENTER 2
+k DPAD_CENTER 2
+home
+s 2
+launch com.future.wallpapers
+s 1.5
+k DPAD_RIGHT 1
+k DPAD_DOWN 1
+k DPAD_CENTER 2
+k DPAD_CENTER 2
+home
+s 2

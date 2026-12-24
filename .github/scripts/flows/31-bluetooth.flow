@@ -1,0 +1,13 @@
+launch com.future.bluetooth
+s 2.5
+k DPAD_DOWN 1
+k DPAD_DOWN 1
+k DPAD_CENTER 3
+k BACK 1
+home
+launch com.future.music
+s 2
+k DPAD_RIGHT 1
+k DPAD_DOWN 1
+k DPAD_CENTER 3
+k BACK 1.5
