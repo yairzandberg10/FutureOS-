@@ -1,0 +1,14 @@
+launch com.future.navigation
+s 10
+shot 00-open
+k DPAD_DOWN
+k DPAD_DOWN
+k DPAD_CENTER 3
+k DPAD_CENTER 3
+k DPAD_CENTER 6
+k DPAD_DOWN 2
+k DPAD_CENTER 8
+k DPAD_CENTER 8
+k BACK
+k BACK
+k BACK

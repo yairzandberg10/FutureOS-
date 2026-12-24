@@ -1,0 +1,12 @@
+launch com.future.messages
+s 6
+shot 00-open
+k DPAD_DOWN
+k DPAD_DOWN
+k DPAD_CENTER 3
+k DPAD_DOWN
+k DPAD_UP
+k BACK
+k DPAD_DOWN
+k DPAD_DOWN
+k DPAD_CENTER 3

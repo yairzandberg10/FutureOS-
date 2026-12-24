@@ -634,6 +634,8 @@ def main():
     parser.add_argument("--out", default=str(Path(__file__).parent / "output" / "sefaria.db"))
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--limit", type=int, default=0, help="cap number of books (0 = no cap, for testing)")
+    parser.add_argument("--titles", default="",
+                        help="file with one English title per line: build only these books (a small sample library)")
     parser.add_argument("--with-fts", action="store_true", help="build title search_fts index at the end")
     parser.add_argument("--refresh-index", action="store_true", help="re-download TOC/books.json instead of using local cache")
     parser.add_argument("--licenses-only", action="store_true",
@@ -656,6 +658,13 @@ def main():
 
     toc_titles = toc_hebrew_titles(toc)
     titles = [t for t in hebrew_map if t in toc_titles]
+    if args.titles:
+        wanted = [l.strip() for l in Path(args.titles).read_text(encoding="utf-8").splitlines()
+                  if l.strip() and not l.startswith("#")]
+        missing = [t for t in wanted if t not in titles]
+        if missing:
+            print(f"      not in the TOC or without Hebrew text: {', '.join(missing)}", flush=True)
+        titles = [t for t in wanted if t in titles]
     if args.limit:
         titles = titles[: args.limit]
 
@@ -668,11 +677,13 @@ def main():
             if i % 500 == 0:
                 print(f"  {i}/{len(titles)}", flush=True)
     retry = [t for t, d in decisions.items() if d.get("retry")]
-    n_in, n_out, missing_key = write_licenses_md(decisions, toc_titles, LICENSES_MD)
+    # A sample library must not overwrite the full library's LICENSES.md
+    lic_md = LICENSES_MD if not args.titles else Path(args.out).with_suffix(".LICENSES.md")
+    n_in, n_out, missing_key = write_licenses_md(decisions, toc_titles, lic_md)
     print(f"  allowed: {n_in} | excluded: {n_out} | API failures (re-run to retry): {len(retry)}", flush=True)
     if missing_key:
         print(f"  key books with no allowed version: {', '.join(missing_key)}", flush=True)
-    print(f"  wrote {LICENSES_MD}", flush=True)
+    print(f"  wrote {lic_md}", flush=True)
     if args.licenses_only:
         return
 

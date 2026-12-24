@@ -1,0 +1,12 @@
+launch com.future.sfarim
+s 8
+k DPAD_CENTER 2.5
+k 7 1
+k 4 1
+k 2 1
+k DPAD_DOWN 3
+k DPAD_CENTER 3
+k BACK
+k BACK
+k DPAD_DOWN
+k DPAD_CENTER 3
