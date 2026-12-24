@@ -16,7 +16,7 @@ object UsbPackets {
     private const val HEAD = 2
     private const val PAYLOAD = TRANSFER - HEAD - 1
 
-    class Output(private val write: (ByteArray, Int) -> Unit) : OutputStream() {
+    class Output(private val send: (ByteArray, Int) -> Unit) : OutputStream() {
         private val buf = ByteArray(TRANSFER)
         override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
 
@@ -29,21 +29,21 @@ object UsbPackets {
                 buf[1] = n.toByte()
                 System.arraycopy(b, p, buf, HEAD, n)
                 val total = HEAD + n
-                write(buf, if (total % PACKET == 0) total + 1 else total)
+                send(buf, if (total % PACKET == 0) total + 1 else total)
                 p += n
             }
         }
     }
 
-    /** [read] fills the buffer with one transfer and returns its size, or -1 when the cable is out. */
-    class Input(private val read: (ByteArray) -> Int) : InputStream() {
+    /** [receive] fills the buffer with one transfer and returns its size, or -1 when the cable is out. */
+    class Input(private val receive: (ByteArray) -> Int) : InputStream() {
         private val buf = ByteArray(TRANSFER)
         private var pos = 0
         private var end = 0
 
         private fun fill(): Boolean {
             while (true) {
-                val n = read(buf)
+                val n = receive(buf)
                 if (n < 0) return false
                 if (n < HEAD) continue
                 val len = ((buf[0].toInt() and 0xFF) shl 8) or (buf[1].toInt() and 0xFF)
