@@ -3,237 +3,366 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Future Phone</title>
-<meta name="description" content="Future Phone: טלפון מקשים כשר עם FutureOS. בלי דפדפן ובלי חנות אפליקציות, הכול עובד מהמקשים.">
-<meta name="theme-color" content="#000000">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
-<link rel="preload" as="image" href="assets/img/n-home.webp" fetchpriority="high">
+<title>Future Phone · כשר. בלי לרדת ברמה.</title>
+<meta name="description" content="Future Phone: טלפון מקשים כשר עם FutureOS. בלי דפדפן ובלי חנות אפליקציות, עם מה שצריך ליום רגיל. הטלפונים הראשונים יוצאים בגרסת בטא.">
+<meta name="theme-color" content="#F5F5F7">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
-/* The page uses FutureOS's own rules: black ground, rows with a 20px radius,
-   a 2px white focus ring with a 1.02 lift, nothing tighter than 12px. */
-:root{--bg:#000;--row:#2C2C2E;--fg:#fff;--fg2:rgba(255,255,255,.64);--fg3:rgba(255,255,255,.42);--line:rgba(255,255,255,.1);--f:"Heebo","Noto Sans Hebrew",system-ui,sans-serif;color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:400 18px/1.6 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
-a{color:inherit}
-img{display:block}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-:focus{outline:none}
-:focus-visible{outline:2px solid #fff;outline-offset:4px;border-radius:12px}
-
-/* top line */
-.top{position:fixed;inset-inline:0;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left));pointer-events:none}
-.top>*{pointer-events:auto}
-.top::before{content:"";position:absolute;inset:0 0 -24px;background:linear-gradient(#000 55%,rgba(0,0,0,0));z-index:-1;pointer-events:none}
-.mark{font:700 18px/1 var(--f);text-decoration:none;direction:ltr;letter-spacing:.01em}
-.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:#fff;color:#000;font:500 16px/1 var(--f);text-decoration:none;transition:transform .18s}
-.pill:hover{transform:scale(1.02)}
-.pill.ring{box-shadow:0 0 0 2px #000,0 0 0 4px #fff}
-
-/* layout */
-.stage{display:grid;grid-template-columns:minmax(0,580px) auto;justify-content:center;column-gap:clamp(48px,8vw,150px);width:min(1280px,100% - 48px);margin-inline:auto}
-.intro{grid-column:1;padding-top:clamp(120px,18svh,200px)}
-.menu{grid-column:1;padding-bottom:120px}
-.device{grid-column:2;grid-row:1/span 2;position:sticky;top:0;height:100svh;display:grid;place-items:center}
-
-h1{font:700 clamp(40px,4.6vw,66px)/1.06 var(--f);margin:0 0 22px}
-.intro p{margin:0;max-width:31em;font-size:20px;color:var(--fg2)}
-.intro p b{font-weight:500;color:var(--fg)}
-
-.menu h2{font:500 22px/1.3 var(--f);margin:clamp(44px,7svh,80px) 0 6px}
-.menu .how{margin:0 0 22px;max-width:30em;color:var(--fg2);font-size:17px}
-
-/* rows: the FutureOS list */
-.rows{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:560px}
-.row{width:100%;display:grid;grid-template-columns:48px minmax(0,1fr) 28px;align-items:center;gap:16px;min-height:76px;padding:12px 16px 12px 18px;border-radius:20px;text-align:start;transition:transform .18s cubic-bezier(.2,.8,.3,1),background-color .18s}
-.row img{width:48px;height:48px;border-radius:13px}
-.row .ic4{width:48px;height:48px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
-.row .ic4 img{width:22.5px;height:22.5px;border-radius:6.5px}
-.row b{display:block;font:500 18px/1.3 var(--f)}
-.row span{display:block;font-size:15px;line-height:1.45;color:var(--fg2);margin-top:2px}
-.row i{font:400 18px/1 var(--f);font-style:normal;color:var(--fg3);text-align:center}
-.row[aria-current=true]{background:var(--row);box-shadow:inset 0 0 0 2px #fff;transform:scale(1.02)}
-.row[aria-current=true] i{color:var(--fg)}
-
-.also{margin:26px 0 0;max-width:560px;color:var(--fg2);font-size:16px;line-height:1.9}
-.cap{display:inline-grid;place-items:center;min-width:38px;height:28px;padding:0 9px;margin:0 2px;border-radius:12px;background:#1E1E20;box-shadow:inset 0 -2px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#fff;vertical-align:-6px}
-.cap svg{width:18px;height:18px}
-
-/* the phone */
-.phone{position:relative;height:min(90svh,960px);aspect-ratio:702/1711}
-.phone img.s{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .22s ease}
-.phone img.s.on{opacity:1}
-.phone img.press{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;filter:brightness(.62);transition:opacity .09s}
-.phone img.press.on{opacity:1}
-.k{position:absolute;border-radius:40%;z-index:3}
-.k:focus-visible{outline-offset:0}
-.k.ring{border-radius:50%}
-
-#join{width:min(1280px,100% - 48px);margin:0 auto;padding:120px 0 160px;border-top:1px solid var(--line)}
-#join h2{font:700 clamp(30px,3.2vw,44px)/1.15 var(--f);margin:0 0 12px}
-#join p{margin:0;max-width:30em;color:var(--fg2);font-size:19px}
-
-/* phones: the device pins under the top line and the list runs beneath it */
-@media (max-width:899px){
-  body{font-size:17px}
-  .stage{display:block;width:100%}
-  .intro{padding:104px 22px 0}
-  h1{font-size:clamp(38px,11vw,52px);margin-bottom:16px}
-  .intro p{font-size:18px}
-  .device{position:sticky;top:0;z-index:5;height:auto;padding:64px 0 12px;margin-top:6px;background:#000}
-  .device::after{content:"";position:absolute;inset-inline:0;top:100%;height:28px;background:linear-gradient(#000,rgba(0,0,0,0));pointer-events:none}
-  .phone{height:min(50svh,460px);margin:0 auto}
-  .menu{padding:0 14px 40svh}
-  .menu h2{margin-top:8px;padding:0 8px}
-  .menu .how{padding:0 8px;font-size:16px}
-  .row{min-height:70px;gap:14px;padding:10px 14px 10px 16px}
-  .row img,.row .ic4{width:44px;height:44px}
-  .row .ic4 img{width:20.5px;height:20.5px}
-  .row span{font-size:14.5px}
-  .also{padding:0 8px}
-  #join{width:auto;margin:0 22px;padding:72px 0 120px}
+/* Studio: light grey set, one red (#FF3434) for actions, Heebo only (swap --font to change it everywhere).
+   Small red text uses #E01438 so it stays readable on light grounds. */
+:root{
+  --font:Heebo,system-ui,sans-serif;
+  --ink:#1D1D1F;--soft:#5E5E64;--faint:#86868B;--line:#D2D2D7;
+  --paper:#FFFFFF;--set:#F5F5F7;--hero-tall:#EAECEF;
+  --red:#FF3434;--red-ink:#E01438;
+  --wrap:1120px;--gut:max(24px,5vw);
+  --ease:cubic-bezier(.16,1,.3,1);
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%;height:auto}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.nb{white-space:nowrap}
+.mbr{display:none}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.eyebrow{font:500 15px/1.4 var(--font);color:var(--red-ink)}
+.tick{display:block;width:40px;height:3px;background:var(--red);margin-bottom:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border:0;border-radius:999px;
+  background:var(--red);color:#fff;font:700 18px/1 var(--font);text-decoration:none;cursor:pointer;transition:background-color .2s,transform .2s var(--ease)}
+.btn:hover{background:var(--red-ink)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.6;cursor:default}
+.link{font:500 17px/1 var(--font);color:var(--ink);text-decoration:none;padding:16px 4px}
+.link:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+
+/* header */
+.top{position:fixed;inset:0 0 auto;z-index:10;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--gut);transition:background-color .3s,box-shadow .3s}
+.top.solid{background:rgba(245,245,247,.86);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.mark{font:700 19px/1 var(--font);text-decoration:none;color:var(--ink)}
+.top .btn{min-height:40px;padding:0 18px;font-size:15px}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.hero-copy{text-align:center;position:relative;z-index:1}
+.hero h1{font-weight:700;letter-spacing:-.01em;line-height:1.12}
+.hero .lede{color:var(--soft);margin:0 auto}
+.hero .acts{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap}
+@media (min-width:1000px){
+  .hero{aspect-ratio:16/10;max-height:1100px;width:100%;background:#E4E6E8}
+  .hero .wide,.hero .wide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+  .hero-copy{padding-top:min(6.3vw,92px)}
+  .hero .eyebrow{font-size:max(14px,min(1.11vw,16px))}
+  .hero h1{font-size:min(4.44vw,66px);margin-top:min(.8vw,12px)}
+  .hero .lede{font-size:max(15px,min(1.39vw,20px));max-width:none;margin-top:min(1.1vw,16px)}
+  .hero .acts{margin-top:min(1.6vw,24px)}
+  .hero-tall{display:none}
+}
+@media (max-width:999.98px){
+  .hero{background:var(--hero-tall)}
+  .hero .wide{display:none}
+  .hero-copy{padding:104px var(--gut) 0}
+  .hero h1{font-size:clamp(38px,9.4vw,54px);margin-top:8px}
+  .hero h1 .br{display:block}
+  .mbr{display:inline}
+  .hero .lede{font-size:17px;max-width:24em;margin-top:14px}
+  .hero .acts{margin-top:22px;flex-direction:column;gap:2px}
+  .hero-tall{display:block;width:100%;max-width:640px;margin:-2% auto 0;
+    -webkit-mask-image:linear-gradient(#0000,#000 12%);mask-image:linear-gradient(#0000,#000 12%)}
+}
+
+/* specs */
+.specs{padding:112px 0 120px}
+.specs h2{font:700 clamp(32px,4vw,46px)/1.15 var(--font)}
+.specs dl{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:56px 0 0}
+.specs dl>div{border-top:1px solid var(--line);padding-top:24px;position:relative}
+.specs dl>div::before{content:"";position:absolute;top:-2px;right:0;width:40px;height:3px;background:var(--red)}
+.specs dt{font:700 clamp(36px,4vw,48px)/1.05 var(--font);letter-spacing:-.01em}
+.specs dd{margin:10px 0 0;color:var(--soft);font-size:16px}
+@media (max-width:760px){.specs{padding:80px 0}.specs dl{grid-template-columns:1fr 1fr;gap:40px 20px;margin-top:40px}}
+
+/* features */
+.feats{background:var(--set);padding:120px 0 40px}
+.feats .intro h2{font:700 clamp(32px,4vw,46px)/1.15 var(--font)}
+.feats .intro p{color:var(--soft);font-size:19px;margin-top:14px;max-width:34em}
+.feat{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(32px,6vw,96px);padding:88px 0}
+.feat+.feat{border-top:1px solid #E3E3E8}
+.feat:nth-child(even) .shot{order:2}
+.shot{position:relative;display:flex;justify-content:center;padding-bottom:28px}
+.shot img{width:min(280px,56vw);position:relative;z-index:1}
+.shot::after{content:"";position:absolute;bottom:20px;left:50%;width:min(240px,50vw);height:24px;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(0,0,0,.2),rgba(0,0,0,0))}
+.feat h3{font:700 clamp(28px,3.2vw,40px)/1.18 var(--font);margin-top:10px}
+.feat p.body{color:var(--soft);font-size:19px;margin-top:16px;max-width:26em}
+@media (max-width:760px){
+  .feats{padding:88px 0 8px}
+  .feat{grid-template-columns:1fr;gap:28px;padding:56px 0}
+  .feat:nth-child(even) .shot{order:0}
+  .feat p.body{font-size:17px}
+}
+
+/* keys */
+.keys{padding:120px 0 0;text-align:center;overflow:hidden;background:#E9ECEF}
+.keys h2{font:700 clamp(32px,4.2vw,52px)/1.12 var(--font)}
+.keys p{color:var(--soft);font-size:19px;margin:16px auto 0;max-width:30em}
+.keys img{width:100%;margin-top:40px;-webkit-mask-image:linear-gradient(#0000,#000 18%);mask-image:linear-gradient(#0000,#000 18%)}
+@media (max-width:760px){.keys{padding-top:88px}.keys p{font-size:17px}.keys img{margin-top:32px;width:170%;max-width:none;margin-inline:-35%}}
+
+/* without */
+.without{padding:120px 0}
+.without .grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(32px,6vw,96px);align-items:start}
+.without h2{font:700 clamp(34px,4.4vw,56px)/1.12 var(--font)}
+.without p{color:var(--soft);font-size:19px}
+.without p+p{margin-top:16px}
+.without .body{padding-top:23px}
+@media (max-width:760px){.without{padding:80px 0}.without .grid{grid-template-columns:1fr;gap:20px}.without p{font-size:17px}.without .body{padding-top:0}}
+
+/* questions */
+.faq{background:var(--set);padding:120px 0}
+.faq h2{font:700 clamp(32px,4vw,46px)/1.15 var(--font);margin-bottom:40px}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-of-type{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;padding:16px 0;font:500 20px/1.35 var(--font)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:10px;height:10px;border-left:2px solid var(--red);border-bottom:2px solid var(--red);transform:rotate(-45deg);transition:transform .3s var(--ease)}
+.faq details[open] summary::after{transform:rotate(135deg)}
+.faq details p{color:var(--soft);padding:0 0 24px;max-width:40em}
+@media (max-width:760px){.faq{padding:80px 0}.faq summary{font-size:18px}}
+
+/* waitlist */
+.join{padding:120px 0 128px}
+.join .grid{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(32px,6vw,96px);align-items:start}
+.join h2{font:700 clamp(34px,4.4vw,56px)/1.12 var(--font)}
+.join .sub{color:var(--soft);font-size:19px;margin-top:16px;max-width:22em}
+form{display:grid;grid-template-columns:1fr 1fr;gap:20px 16px}
+.fld{display:flex;flex-direction:column;gap:8px}
+.ok2,.ts,form .btn,.msg{grid-column:1/-1}
+label{font:500 15px/1.3 var(--font)}
+label i{font-style:normal;color:var(--faint);font-weight:400}
+input,select{font:400 17px/1.2 var(--font);color:var(--ink);background:var(--set);border:1px solid transparent;border-radius:14px;min-height:54px;padding:0 16px;width:100%;
+  transition:border-color .2s,background-color .2s;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--soft) 50%),linear-gradient(-45deg,transparent 50%,var(--soft) 50%);
+  background-position:18px 25px,23px 25px;background-size:5px 5px;background-repeat:no-repeat;padding-left:40px}
+input:hover,select:hover{border-color:var(--line)}
+input:focus,select:focus{outline:none;border-color:var(--red);background:#fff}
+input[aria-invalid=true]{border-color:var(--red)}
+input[dir=ltr]{text-align:right}
+input::placeholder{color:var(--faint)}
+.ok2{display:flex;gap:12px;align-items:flex-start;font:400 15px/1.55 var(--font);color:var(--soft);cursor:pointer}
+.ok2 input{flex:none;width:22px;height:22px;min-height:0;padding:0;margin-top:2px;border-radius:6px;border:1.5px solid var(--faint);background:#fff;display:grid;place-items:center}
+.ok2 input:checked{background:var(--red);border-color:var(--red)}
+.ok2 input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.ok2 a{color:var(--ink)}
+form .btn{justify-self:start;margin-top:4px}
+.msg{min-height:1.6em;font-weight:500}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hide{display:none}
+@media (max-width:860px){.join .grid{grid-template-columns:1fr}}
+@media (max-width:560px){.join{padding:80px 0 96px}form{grid-template-columns:1fr}form .btn{justify-self:stretch}.join .sub{font-size:17px}}
+
+/* footer */
+.foot{background:var(--set);color:var(--faint);font-size:14px;padding:32px 0 calc(32px + env(safe-area-inset-bottom))}
+.foot .wrap{display:flex;justify-content:space-between;gap:12px 32px;flex-wrap:wrap}
+.foot a{color:var(--soft)}
+
+/* gentle reveal */
+.js .rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .rv{opacity:1;transform:none;transition:none}}
 </style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-
-<header class="top">
-  <a class="mark" href="#">Future Phone</a>
-  <a class="pill" id="wl" href="#join">רשימת המתנה</a>
+<header class="top" id="top">
+  <a class="mark ltr" href="#">Future Phone</a>
+  <a class="btn" href="#join">רשימת המתנה</a>
 </header>
 
-<main class="stage">
-  <section class="intro">
-    <h1>כשר.<br>בלי לרדת ברמה.</h1>
-    <p>טלפון מקשים עם <b>FutureOS</b>, מערכת שנבנתה במיוחד בשבילו. אין בו דפדפן ואין חנות אפליקציות, והמסך לא מגיב למגע: הכול עובד מהמקשים.</p>
+<main>
+  <section class="hero" aria-labelledby="h1">
+    <picture class="wide">
+      <source media="(min-width: 1000px)" srcset="assets/studio/hero-1440.webp 1440w, assets/studio/hero-2400.webp 2400w" sizes="100vw">
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Future Phone עומד, ועל המסך מסך הבית של FutureOS" width="2400" height="1500">
+    </picture>
+    <div class="hero-copy">
+      <p class="eyebrow">גרסת בטא · <span class="ltr">FutureOS</span></p>
+      <h1 id="h1">כשר. <span class="br">בלי לרדת ברמה.</span></h1>
+      <p class="lede">טלפון מקשים עם מערכת שבנינו בשבילו. אין בו דפדפן ואין חנות אפליקציות, ויש בו מה שצריך ליום רגיל.</p>
+      <div class="acts">
+        <a class="btn" href="#join">להצטרף לרשימת ההמתנה</a>
+        <a class="link" href="#feats">מה יש בו ›</a>
+      </div>
+    </div>
+    <img class="hero-tall" src="assets/studio/hero-tall-780.webp" srcset="assets/studio/hero-tall-780.webp 780w, assets/studio/hero-tall-1170.webp 1170w" sizes="(max-width: 640px) 100vw, 640px" alt="Future Phone עומד, ועל המסך מסך הבית של FutureOS" width="1170" height="1494">
   </section>
 
-  <div class="device" id="device">
-    <div class="phone" id="phone" role="img" aria-label="Future Phone, על המסך: מסך הבית">
-      <img class="s on" data-s="home" src="assets/img/n-home.webp" width="702" height="1711" alt="" fetchpriority="high">
-      <img class="s" data-s="calendar" src="assets/img/n-calendar.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="music" src="assets/img/n-music.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="calc" src="assets/img/n-calc.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="places" src="assets/img/n-places.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="recorder" src="assets/img/n-recorder.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="guide" src="assets/img/n-guide.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="s" data-s="apps" src="assets/img/n-apps.webp" width="702" height="1711" alt="" decoding="async" fetchpriority="low">
-      <img class="press" id="press" src="assets/img/n-home.webp" width="702" height="1711" alt="">
+  <section class="specs" aria-labelledby="specs-h">
+    <div class="wrap">
+      <h2 id="specs-h" class="rv">מה יש בו</h2>
+      <dl class="rv">
+        <div><dt><span class="ltr">3.54</span></dt><dd>אינץ׳ מסך, <span class="ltr">640×960</span></dd></div>
+        <div><dt>0</dt><dd>אפליקציות שאפשר להתקין מבחוץ</dd></div>
+        <div><dt><span class="ltr">USB-C</span></dt><dd>טעינה והעברת קבצים</dd></div>
+        <div><dt>בטא</dt><dd>הגרסה של FutureOS בטלפונים הראשונים</dd></div>
+      </dl>
     </div>
-  </div>
+  </section>
 
-  <section class="menu" aria-labelledby="mh">
-    <h2 id="mh">הדף הזה עובד כמו הטלפון</h2>
-    <p class="how">ברשימות של FutureOS לכל שורה יש מספר, ולוחצים עליו. כאן זה אותו דבר: מספר במקלדת, מקש בטלפון או לחיצה על השורה.</p>
-    <ol class="rows" id="rows">
-      <li><button class="row" data-s="home" data-k="1" aria-current="true"><span class="ic4"><img src="assets/img/i-contacts.webp" alt=""><img src="assets/img/i-phone.webp" alt=""><img src="assets/img/i-messages.webp" alt=""><img src="assets/img/i-settings.webp" alt=""></span><div><b>מסך הבית</b><span>המסגרת הלבנה מראה איפה אתם. החצים מזיזים אותה, ו-OK פותח.</span></div><i>1</i></button></li>
-      <li><button class="row" data-s="calendar" data-k="2"><img src="assets/img/i-calendar.webp" alt=""><div><b>לוח שנה</b><span>התאריך העברי כתוב מתחת לכל יום בחודש.</span></div><i>2</i></button></li>
-      <li><button class="row" data-s="music" data-k="3"><img src="assets/img/i-music.webp" alt=""><div><b>מוזיקה</b><span>השירים ששמרתם בטלפון, לפי זמר, אלבום או רשימה שלכם.</span></div><i>3</i></button></li>
-      <li><button class="row" data-s="calc" data-k="4"><img src="assets/img/i-calc.webp" alt=""><div><b>מחשבון</b><span>מקלידים את המספרים ישר במקשים.</span></div><i>4</i></button></li>
-      <li><button class="row" data-s="places" data-k="5"><img src="assets/img/i-nav.webp" alt=""><div><b>ניווט ותחבורה</b><span>שומרים פעם אחת כתובת בית ועבודה, והן מחכות בראש הרשימה.</span></div><i>5</i></button></li>
-      <li><button class="row" data-s="recorder" data-k="6"><img src="assets/img/i-recorder.webp" alt=""><div><b>רשמקול</b><span>ממשיך להקליט גם אחרי שהמסך נכבה.</span></div><i>6</i></button></li>
-      <li><button class="row" data-s="guide" data-k="7"><img src="assets/img/i-guide.webp" alt=""><div><b>מדריך למשתמש</b><span>כל מה שהטלפון יודע לעשות, מוסבר בתוך הטלפון.</span></div><i>7</i></button></li>
-      <li><button class="row" data-s="apps" data-k="8"><span class="ic4"><img src="assets/img/i-recorder.webp" alt=""><img src="assets/img/i-files.webp" alt=""><img src="assets/img/i-notes.webp" alt=""><img src="assets/img/i-torch.webp" alt=""></span><div><b>עוד אפליקציות</b><span>בעמוד השני של מסך הבית: רשמקול, קבצים, פתקים, פנס, תרגום, שעון ושלט.</span></div><i>8</i></button></li>
-    </ol>
-    <p class="also">גם שאר המקשים עובדים. <span class="cap" aria-label="חצים"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 9l5-5 5 5M7 15l5 5 5-5"/></svg></span> מזיזים בין השורות, <span class="cap" aria-label="חזרה"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5.4M11 5.6 4.6 12l6.4 6.4"/></svg></span> חוזר למסך הקודם, ו<span class="cap" aria-label="חיוג"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></span> מביא אתכם לרשימת ההמתנה.</p>
+  <section class="feats" id="feats" aria-labelledby="feats-h">
+    <div class="wrap">
+      <div class="intro">
+        <h2 id="feats-h" class="rv">כל מה שצריך, מהמקשים.</h2>
+        <p class="rv">המסכים כאן הם צילומי מסך של FutureOS בגרסת הבטא, כמו שהם נראים בטלפון.</p>
+      </div>
+      <div>
+        <article class="feat">
+          <div class="shot rv"><img src="assets/studio/f-dialer.webp" alt="מסך המקלדת: הוקלד 052, ומתחת מופיעים אנשי הקשר הרב משה ויונתן" width="560" height="1361" loading="lazy"></div>
+          <div class="rv">
+            <p class="eyebrow">שיחות</p>
+            <h3>מקלידים, והשם כבר שם.</h3>
+            <p class="body">מתחילים להקליד מספר במקשים, ואנשי הקשר שמתאימים לו עולים מתחת. בוחרים בחץ ומתקשרים.</p>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="shot rv"><img src="assets/studio/f-contact.webp" alt="רשימת אנשי הקשר, עם מסגרת על הרב משה" width="560" height="1361" loading="lazy"></div>
+          <div class="rv">
+            <p class="eyebrow">אנשי קשר</p>
+            <h3>האנשים שלכם, ברשימה אחת.</h3>
+            <p class="body">עוברים בין השמות בחצים. מכל איש קשר אפשר להתקשר, לשלוח הודעה או להוסיף למועדפים.</p>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="shot rv"><img src="assets/studio/f-places.webp" alt="מסך המקומות השמורים בניווט: בית ועבודה" width="560" height="1361" loading="lazy"></div>
+          <div class="rv">
+            <p class="eyebrow">ניווט</p>
+            <h3>הביתה, בלחיצה אחת.</h3>
+            <p class="body">שומרים מראש את הבית ואת העבודה, ויוצאים לדרך בלי להקליד כתובת. הניווט צריך חיבור לאינטרנט.</p>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="shot rv"><img src="assets/studio/f-tools.webp" alt="רשימת הכלים: ממיר יחידות, מצפן, פלס, מד רעש ומד אור" width="560" height="1361" loading="lazy"></div>
+          <div class="rv">
+            <p class="eyebrow">כלים</p>
+            <h3>הכלים הקטנים של היום.</h3>
+            <p class="body">ממיר יחידות, מצפן, פלס, מד רעש ומד אור. כולם בתוך הטלפון, וכולם עובדים מהמקשים.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="keys" aria-labelledby="keys-h">
+    <div class="wrap">
+      <h2 id="keys-h" class="rv">מקשים אמיתיים.<br class="mbr"> לחיצה אמיתית.</h2>
+      <p class="rv">כל מסך ב-FutureOS עובד עם החצים, <span class="ltr">OK</span>, <span class="ltr">*</span> ו-<span class="ltr">#</span>. אין מסך שתוכנן לאצבע ונתקע במקשים.</p>
+    </div>
+    <img src="assets/studio/keys-1440.webp" srcset="assets/studio/keys-1440.webp 1440w, assets/studio/keys-2400.webp 2400w" sizes="(max-width: 760px) 170vw, 100vw" alt="תקריב של לוח המקשים של Future Phone" width="2400" height="1500" loading="lazy">
+  </section>
+
+  <section class="without" aria-labelledby="without-h">
+    <div class="wrap grid">
+      <div class="rv"><span class="tick"></span><h2 id="without-h">בלי דפדפן.<br>בלי רשתות.<br>בלי חנות אפליקציות.</h2></div>
+      <div class="rv body">
+        <p>אין בו דרך להתקין עוד אפליקציות. זה לא חסר, זה העיקר.</p>
+        <p>מה כן יש: שיחות והודעות, מקלדת עברית במקשים, אנשי קשר, ניווט, מוזיקה, שעון, מחשבון, כלים, ומדריך למשתמש בתוך הטלפון.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <h2 id="faq-h" class="rv">שאלות</h2>
+      <details><summary>אפשר להתקין וואטסאפ?</summary><p>לא, וזה בכוונה. כל האפליקציות בטלפון נבנו למקשים, ואין חנות אפליקציות.</p></details>
+      <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, אנשי קשר, המוזיקה, השעון, המחשבון והכלים. הניווט צריך אינטרנט, ובקו בלי גלישה הוא לא יעבוד.</p></details>
+      <details><summary>זו הגרסה הסופית של FutureOS?</summary><p>עוד לא. הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. אחרי בדיקות עם הטלפונים הראשונים תגיע גרסה 1.</p></details>
+      <details><summary>הטלפון לא קטן מדי?</summary><p>הוא קטן במכוון. מי שקורא או קוראת הרבה טקסט ארוך, כדאי לראות אותו לפני שמזמינים.</p></details>
+    </div>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-h">
+    <div class="wrap grid">
+      <div>
+        <span class="tick"></span>
+        <h2 id="join-h">להיות בין הראשונים.</h2>
+        <p class="sub">משאירים פרטים, ונעדכן אתכם ברגע <span class="nb">ש-Future Phone</span> זמין להזמנה.</p>
+      </div>
+      <form id="f" novalidate>
+        <div class="fld"><label for="nm">שם מלא</label><input id="nm" name="name" autocomplete="name" required maxlength="80"></div>
+        <div class="fld"><label for="ph">טלפון נייד</label><input id="ph" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required maxlength="20" placeholder="050-0000000"></div>
+        <div class="fld"><label for="em">מייל <i>(רשות)</i></label><input id="em" name="email" type="email" autocomplete="email" dir="ltr" maxlength="120"></div>
+        <div class="fld"><label for="ct">יישוב <i>(רשות)</i></label><input id="ct" name="city" autocomplete="address-level2" maxlength="60"></div>
+        <div class="fld"><label for="fw">בשביל מי הטלפון? <i>(רשות)</i></label><select id="fw" name="for_whom"><option value="">לבחור</option><option>בשבילי</option><option>בשביל ילד או ילדה</option><option>בשביל הורה</option><option>בשביל מישהו אחר</option></select></div>
+        <div class="fld"><label for="qt">כמה טלפונים? <i>(רשות)</i></label><select id="qt" name="qty"><option value="">לבחור</option><option>1</option><option>2</option><option>3</option><option>4</option><option value="5">5 ומעלה</option></select></div>
+        <div class="hp" aria-hidden="true"><label for="ws">אתר</label><input id="ws" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="ts hide" id="ts" aria-label="בדיקת אבטחה"></div>
+        <label class="ok2" for="cs"><input id="cs" name="consent" type="checkbox" required><span>אני מאשר או מאשרת לשמור את הפרטים שלי ולפנות אליי <span class="nb">כש-Future Phone</span> זמין להזמנה. אפשר לבקש מחיקה בכל עת. <a href="privacy.html">מדיניות הפרטיות</a></span></label>
+        <button class="btn" type="submit" id="go">להצטרף לרשימת ההמתנה</button>
+        <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
   </section>
 </main>
 
-<section id="join">
-  <h2>רשימת המתנה</h2>
-  <p>הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. הטופס להרשמה נכנס לכאן בשלב הבא.</p>
-</section>
+<footer class="foot">
+  <div class="wrap">
+    <span class="ltr">Future Phone · FutureOS</span>
+    <span>התמונות הן הדמיות ממוחשבות של הטלפון, והמסכים בתוכן הם צילומי מסך של FutureOS בגרסת בטא. <a href="privacy.html">פרטיות</a></span>
+  </div>
+</footer>
 
 <script>
-(()=>{
-// key rectangles on the render, in % of the phone image (left, top, right, bottom)
-const K={"dpad_ring":[34.5,58.04,65.5,70.77],"key_23":[65.88,91.38,82.59,97.5],"key_2a":[7.12,91.38,34.12,97.5],"key_30":[36.61,91.38,63.39,97.5],"key_31":[7.56,71.77,34.27,77.59],"key_32":[36.75,71.77,63.25,77.59],"key_33":[65.73,71.77,92.44,77.59],"key_34":[7.41,78.28,34.22,84.18],"key_35":[36.71,78.28,63.29,84.18],"key_36":[65.78,78.28,92.59,84.18],"key_37":[7.26,84.8,34.17,90.82],"key_38":[36.65,84.8,63.35,90.82],"key_39":[65.83,84.8,92.74,90.82],"key_e700":[9.66,58.12,32.61,64.11],"key_e717":[9.53,64.72,32.54,70.68],"key_e72b":[67.39,58.12,90.34,64.11],"key_e778":[67.46,64.72,90.47,70.68],"ok_key":[41.05,60.7,58.95,68.11]};
-const NAMES={key_31:'1',key_32:'2',key_33:'3',key_34:'4',key_35:'5',key_36:'6',key_37:'7',key_38:'8',key_39:'9',key_30:'0',key_2a:'כוכבית',key_23:'סולמית',key_e700:'תפריט',key_e717:'חיוג',key_e72b:'חזרה',key_e778:'ניתוק',ok_key:'OK',dpad_ring:'חצים'};
-const phone=document.getElementById('phone'),press=document.getElementById('press'),device=document.getElementById('device');
-const rows=[...document.querySelectorAll('.row')],shots=[...phone.querySelectorAll('img.s')];
-const wl=document.getElementById('wl');
-let cur=0,hist=[],quietUntil=0,pt;
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 
-// tap targets over the real keys
-for(const [id,r] of Object.entries(K)){
-  const b=document.createElement('button');b.className='k'+(id==='dpad_ring'?' ring':'');b.dataset.id=id;
-  b.style.cssText=`left:${r[0]}%;top:${r[1]}%;width:${r[2]-r[0]}%;height:${r[3]-r[1]}%`+(id==='ok_key'?';z-index:4':'');
-  b.setAttribute('aria-label','מקש '+NAMES[id]);
-  b.addEventListener('click',e=>{
-    if(id==='dpad_ring'){const bb=b.getBoundingClientRect();act(e.clientY<bb.top+bb.height/2?'up':'down');}
-    else act(id);
-  });
-  phone.appendChild(b);
-}
+// the header gets a background once the page moves
+const top=$('#top');const onScroll=()=>top.classList.toggle('solid',scrollY>24);onScroll();addEventListener('scroll',onScroll,{passive:true});
 
-function pressKey(id){
-  const r=K[id]; if(!r) return;
-  press.style.clipPath=`inset(${r[1]}% ${100-r[2]}% ${100-r[3]}% ${r[0]}% round 1.2vh)`;
-  press.classList.add('on');clearTimeout(pt);pt=setTimeout(()=>press.classList.remove('on'),150);
-}
-function show(i,{scroll=true,remember=true}={}){
-  i=Math.max(0,Math.min(rows.length-1,i));
-  if(i===cur) return;
-  if(remember) hist.push(cur);
-  rows[cur].removeAttribute('aria-current');rows[i].setAttribute('aria-current','true');cur=i;
-  const s=rows[i].dataset.s;
-  shots.forEach(im=>im.classList.toggle('on',im.dataset.s===s));
-  phone.setAttribute('aria-label','Future Phone, על המסך: '+rows[i].querySelector('b').textContent);
-  if(scroll){quietUntil=performance.now()+1400;keepVisible(rows[i]);}
-}
-function keepVisible(el){
-  const r=el.getBoundingClientRect(),top=narrow()?device.getBoundingClientRect().bottom+8:80,bot=innerHeight-24;
-  if(r.top<top) scrollBy({top:r.top-top,behavior:smooth()});
-  else if(r.bottom>bot) scrollBy({top:r.bottom-bot,behavior:smooth()});
-}
-const narrow=()=>matchMedia('(max-width:899px)').matches;
-const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+// gentle reveal
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  $$('.rv').forEach(el=>io.observe(el));
+}else $$('.rv').forEach(el=>el.classList.add('in'));
 
-function act(k){
-  if(/^key_3[1-8]$/.test(k)){pressKey(k);show(+k[5]-1);return;}
-  switch(k){
-    case 'up':pressKey('dpad_ring');show(cur-1);break;
-    case 'down':pressKey('dpad_ring');show(cur+1);break;
-    case 'side':pressKey('dpad_ring');break;
-    case 'ok_key':pressKey('ok_key');break;
-    case 'key_e72b':pressKey('key_e72b');if(hist.length) show(hist.pop(),{remember:false});break;
-    case 'key_e778':pressKey('key_e778');show(0);break;
-    case 'key_e717':pressKey('key_e717');document.getElementById('join').scrollIntoView({behavior:smooth()});wl.classList.add('ring');setTimeout(()=>wl.classList.remove('ring'),1600);break;
-    default:pressKey(k);
-  }
-}
-
-rows.forEach((r,i)=>{
-  r.addEventListener('click',()=>{pressKey('key_3'+(i+1));show(i,{scroll:false});});
-  r.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse') show(i,{scroll:false});});
+// waitlist
+const form=$('#f'),btn=$('#go'),msg=$('#msg');
+const say=t=>{msg.textContent=t};
+const bad=(el,on)=>el.setAttribute('aria-invalid',on?'true':'false');
+const normPhone=v=>{let d=v.replace(/[^\d+]/g,'');if(d.startsWith('+972'))d='0'+d.slice(4);else if(d.startsWith('972'))d='0'+d.slice(3);return d};
+let tsKey='',tsToken='',tsId=null;
+fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(c=>{
+  if(!c||!c.turnstileSiteKey)return;tsKey=c.turnstileSiteKey;
+  window.foTs=()=>{$('#ts').classList.remove('hide');tsId=turnstile.render('#ts',{sitekey:tsKey,language:'he',theme:'light',size:'flexible',
+    callback:t=>{tsToken=t},'expired-callback':()=>{tsToken=''},'error-callback':()=>{tsToken=''}})};
+  const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=foTs';sc.async=true;document.head.appendChild(sc);
+}).catch(()=>{});
+const tsReset=()=>{tsToken='';if(tsId!==null&&window.turnstile)turnstile.reset(tsId)};
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(form));delete f['cf-turnstile-response'];f.consent=$('#cs').checked;
+  const nameOk=f.name.trim().length>=2,ph=normPhone(f.phone),phOk=/^05\d{8}$/.test(ph)||/^\+\d{9,15}$/.test(ph);
+  const emOk=!f.email.trim()||/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim());
+  bad($('#nm'),!nameOk);bad($('#ph'),!phOk);bad($('#em'),!emOk);
+  if(!nameOk){say('צריך שם מלא.');$('#nm').focus();return}
+  if(!phOk){say('צריך מספר נייד, למשל 050-1234567.');$('#ph').focus();return}
+  if(!emOk){say('כתובת המייל לא שלמה.');$('#em').focus();return}
+  if(!f.consent){say('כדי להצטרף צריך לסמן את האישור.');$('#cs').focus();return}
+  if(tsKey&&!tsToken){say('צריך לסמן את בדיקת האבטחה שמעל האישור.');return}
+  btn.disabled=true;say('שולחים…');
+  try{
+    const r=await fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...f,phone:ph,turnstile:tsToken})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.ok){form.reset();$$('#f [aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));say(j.already?'הפרטים כבר ברשימה, ועדכנו אותם.':'נרשמתם לרשימת ההמתנה. נעדכן ברגע ש-Future Phone זמין להזמנה.')}
+    else if(r.status===429)say('היו הרבה ניסיונות מהרשת הזאת. אפשר לנסות שוב בעוד שעה.');
+    else if(r.status===404||r.status===405)say('בתצוגה המקדימה הזו ההרשמה לא נשמרת. באתר החי היא נשמרת בשרת.');
+    else say(j.error||'משהו לא עבד. אפשר לנסות שוב בעוד דקה.');
+  }catch(_){say('בתצוגה המקדימה הזו ההרשמה לא נשמרת. באתר החי היא נשמרת בשרת.')}
+  finally{btn.disabled=false;tsReset()}
 });
-
-addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
-  const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'side',ArrowRight:'side',Enter:'ok_key',Backspace:'key_e72b',Escape:'key_e72b','9':'key_39','0':'key_30','*':'key_2a','#':'key_23'};
-  let k=/^[1-8]$/.test(e.key)?'key_3'+e.key:map[e.key];
-  if(!k) return;
-  if(k==='ok_key'&&document.activeElement&&document.activeElement!==document.body&&document.activeElement.tagName==='A') return;
-  e.preventDefault();act(k);
-});
-
-// on a phone, scrolling the list moves the frame, like scrolling a FutureOS list
-let ticking=false;
-addEventListener('scroll',()=>{
-  if(ticking) return; ticking=true;
-  requestAnimationFrame(()=>{ticking=false;
-    if(!narrow()||performance.now()<quietUntil) return;
-    const line=device.getBoundingClientRect().bottom+innerHeight*.08;
-    let best=cur,bd=1e9;
-    rows.forEach((r,i)=>{const b=r.getBoundingClientRect(),d=Math.abs(b.top+b.height/2-line);if(d<bd){bd=d;best=i;}});
-    if(rows[0].getBoundingClientRect().top>line) best=0;
-    show(best,{scroll:false,remember:false});
-  });
-},{passive:true});
-})();
+}
 </script>
 </body>
 </html>
