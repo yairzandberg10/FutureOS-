@@ -54,7 +54,7 @@ BACK_EDGE_A = 4.4     # כמה העקומה נכנסת לגב ולדופן
 BACK_EDGE_N = 2.5     # 2 = עיגול רגיל, יותר = מעבר רך יותר
 BACK_EDGE_MIN_WALL = 1.0   # עובי הדופן בקצה (היה 0.39: פינת החלל הפנימי הייתה חדה)
 BACK_FLAT = os.environ.get("V3_BACK_FLAT") == "1"   # גב בלי תמיכות: שוכב על הגב, עם שיפוע 45° בקצה
-FRONT_EDGE_R = 1.5    # קצה החזית
+FRONT_EDGE_R = 0.6    # קצה החזית. 24.12 (3.3): היה 1.5. הדופן סביב הזכוכית 0.9 מ"מ, ועיגול של 1.5 היה מוחק אותה
 
 SCREEN_W = 49.9
 SCREEN_H = 74.8
@@ -87,14 +87,6 @@ SKIRT_T = 0.8
 SKIRT_GAP = float(os.environ.get("V3_SKIRT_GAP", "0.15"))   # #44: גרסאות סובלנות 0.10/0.15/0.20
 SKIRT_GAP_NOMINAL = 0.15
 
-SCREEN_LEDGE_MARGIN = 0.4
-# 22.10 (המשתמש): "שלא יהיה כלום בלמעלה רק המדף למסך". אין מסגרת מעל המסך, אין חריץ אוזנייה ואין שיפוע:
-# מודול המסך (הזכוכית) יושב בשקע פתוח, בגובה פני החזית, על מדף (רצפת המגש). מדביקים בסרט דו-צדדי כמו בטלפונים.
-SCREEN_POCKET_R = 3.0
-SCREEN_POCKET_TOP_MARGIN = 1.4   # הזכוכית מעל האזור המואר (כמו המדף הקודם) - לאמת בפירוק
-SCREEN_POCKET_SIDE_MARGIN = 1.4
-GLASS_LEDGE_MARGIN = 1.4
-GLASS_LEDGE_DEPTH = 0.6
 EARPIECE = dict(from_top=4.6, w=12.0, h=1.2)
 
 # מקשי גלולה לפי הסקיצה של המשתמש (Frame 1.png, 6.10): גלולות ~2:1, רווח 2 מ"מ בין העמודות
@@ -116,22 +108,26 @@ KEY_NUB_H = 0.8             # לאמת בפירוק
 LABEL_DEPTH = 0.6          # חריטה עמוקה: ב-TPU שקוף למחצה הספרה דקה יותר ולכן מוארת יותר
 KEY_TOP_SKIN = 1.0          # המקש חלול מלמטה: נשאר 1.0 מ"מ למעלה (0.4 מתחת לספרה) - לתאורה האחורית
 
-# מגש למסך בכל החלק העליון: הקירות הם התקע ההיקפי שיורד לעומק המודול (כל 4 הצדדים) + קיר תחתון
-# מעל המקלדת. הרצפה (screen_tray_floor, ‏PLA) היא חלק נפרד: נכנסת מאחור אחרי המודול ונדבקת.
 SCREEN_MODULE_T = 2.4       # עובי מודול המסך (זכוכית + LCD) - לאמת בפירוק
-SCREEN_RECESS = 0.8         # 30.10 (המשתמש): המסך שקוע - הזכוכית 0.8 מ"מ מתחת לפני החזית, על מדף
-# 23.12 (המשתמש, אחרי הדפסה): המדף לא נכנס והתקפל. הסיבה: הפינות העליונות שלו היו כמעט חדות (0.8) מול
-# פינות מגש ברדיוס 5.15, ונתקעו בהן ב-1.6 מ"מ; 0.15 מרווח לכל צד; ועובי 0.6. עכשיו: פינות בצורת המגש,
-# מרווח 0.3, שיפוע כניסה, ועובי 1.0 בשתי מדרגות: 0.6 נכנס למגש ו-0.4 שוליים שנעצרים על תחתית הקירות.
-RETAINER_T = 0.6            # החלק של המדף שנכנס לתוך המגש
-FLOOR_FLANGE_T = 0.4        # השוליים שמתחת לקירות. התחתית באותו גובה כמו הצלעות הישנות, אז לא גונבים מקום מהלוח
-FLOOR_GAP = 0.3             # מרווח לכל צד
-FLOOR_LEAD = 0.3            # שיפוע כניסה במדף ובקירות המגש
+SCREEN_RECESS = 0.8         # 30.10 (המשתמש): המסך שקוע - הזכוכית 0.8 מ"מ מתחת לפני החזית
+# ---- 24.12 (3.3, המשתמש: "המסך אמור להיות בחזית", "כן, כמו שלהם"): כמו במקור, החזית היא השלד.
+# הזכוכית נכנסת מלפנים למושב בחזית ונדבקת לשפה. מאחוריה לוחית שהיא חלק מהחזית, ועליה תושבות הברגים.
+# מידות הזכוכית וה-LCD נמדדו מתמונות של מסך חלופי ומסרטון פירוק (0.7±), לא מהטלפון.
+GLASS = dict(w=float(os.environ.get("V3_GLASS_W", "55.4")), h=float(os.environ.get("V3_GLASS_H", "86.4")),
+             t=0.7, top=1.05, r_top=6.2, r_bot=0.5)     # top = מרחק מהקצה העליון של הטלפון
+GLASS_GAP = 0.15            # מרווח סביב הזכוכית
+GLASS_TAPE = 0.1            # דבק בין הזכוכית לשפה
+LCD = dict(w=53.7, top=3.5, bottom=1.0)     # המודול שמאחורי הזכוכית: רוחב, וכמה הוא מתחיל/נגמר בתוך הזכוכית
+LCD_GAP = 0.15
+SEAT_TOP_LEDGE = 1.3        # רוחב השפה מתחת לקצה העליון של הזכוכית
+NOTCH_W = 18.6              # המגרעת של האוזנייה בקצה העליון של הזכוכית: שם אין שפה, הצליל יוצא
+PLATE_T = 0.8               # הלוחית שמאחורי המסך
+PLATE_GAP = 0.2             # בין גב המסך ללוחית (סרט דו-צדדי דק)
+PLATE_SIM_T = 0.4           # מעל מגירת הסים
+SOUND_SLOT = dict(x0=-9.0, x1=16.5, t0=2.35, t1=5.0)    # פתח בלוחית: אוזנייה, וחיישן האור
+SCREEN_BAR = 0.7            # הקיר בין המסך למקלדת
 CABLE_SIDE = -1 if os.environ.get("V3_CABLE_SIDE") == "left" else 1    # 1 = ימין במבט מהחזית (המסך אליך)
-CABLE_TRI = dict(w=18.0, l=24.5, edge=2.5, r=1.6)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה. 24.12: 24.5 (היה 16), כבל המסך יושב 24-32 מ"מ מלמעלה
-TRAY_WALL = 0.7
-FLOOR_TOP_MARGIN = 1.0      # הרצפה ממשיכה 1 מ"מ מעל הזכוכית; מעליה פתוח - שם האוזנייה, ה-IR והשקע
-AIR_CHANNELS_X = (-16.0, -6.0, 4.0)   # #26: תעלות בקיר העליון של המגש, מהלוח אל חריץ התפר העליון
+CABLE_TRI = dict(w=18.0, l=24.5, edge=2.5, r=1.6, top=7.2)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה. 24.12: 24.5 (היה 16), כבל המסך יושב 24-32 מ"מ מלמעלה
 BATTERY_RIBS = dict(y=(), l=40.0, w=0.8, h=0.5)   # #28 (היה y=-55,-38,-21): 24.12 בוטל, שם נדבקת היריעה השחורה של הגב המקורי
 # ---- 24.12: מה שמחזיק את הלוח, את פס המחברים ואת האנטנות. המיקומים נמדדו מתמונות של סרטון פירוק
 # (קנה מידה: מרכז העדשה למרכז הפנס = 9.9), לא מהטלפון. דיוק: הברגים 1±, מגעים למעלה 1.5±, למטה 2.5±.
@@ -139,10 +135,9 @@ BATTERY_RIBS = dict(y=(), l=40.0, w=0.8, h=0.5)   # #28 (היה y=-55,-38,-21): 
 BOARD_POSTS = dict(T=(-24.2, BODY_L / 2 - 15.7),    # הבורג של המסגרת האדומה (אוזנייה)
                    L=(22.4, BODY_L / 2 - 54.2),     # פס המתכת, הצד של מקש העוצמה
                    R=(-11.1, BODY_L / 2 - 54.0))    # פס המתכת, הצד השני
-POST_FLOAT = 1.2            # כמה אפשר להזיז כל עמוד לפני שהדבק מתייבש, לכל כיוון
-POST = dict(od=3.2, h=2.0, pilot=1.35, base_out=1.7, base_in=5.4, base_w=7.4)   # החצי-עיגול בלוח 3.6-3.7
-POST_HEIGHTS = (1.6, 1.8, 2.0, 2.2, 2.4)    # מתחתית המדף אל הגב. בוחרים את הגבוה ביותר שלא עובר את גב הלוח
-POST_PILOTS = (1.2, 1.35, 1.5)
+# 3.3: התושבות חלק מהלוחית. h = כמה הן יורדות מתחתיה; pilot = החור לבורג המקורי; עומק החור נעצר 0.4 לפני המסך
+BOSS = dict(od=3.2, h=float(os.environ.get("V3_BOSS_H", "2.0")), pilot=float(os.environ.get("V3_BOSS_PILOT", "1.35")),
+            foot=4.4, foot_h=0.6, floor=0.4)
 MARK_DEPTH, MARK_W, MARK_LEN = 0.3, 0.7, 3.0
 ANTENNAS = {                # contacts: (x, ft) של המגעים הקפיציים שמולם
     1: dict(x=(-27.0, -16.5), ft=(3.5, 18.0), contacts=((-22.7, 8.8), (-22.7, 10.9)), label=(-19.6, 14.0)),
@@ -164,7 +159,7 @@ BOTTOM_ROW_DROP = 0.0      # 18.11: 0 (היה 0.4) - אחרי KEYPAD_DROP אין
 # קירור בלי חורים גלויים: חריץ דק בקו החיבור בקצה התחתון ובקצה העליון. נראה כמו התפר עצמו;
 # האוויר נכנס למטה ויוצא למעלה (ארובה). PLA מתרכך ב-~55°C.
 SEAM_VENT_H = 0.45
-SEAM_VENTS = [(-BODY_L / 2, -20.0, 20.0), (BODY_L / 2, -20.0, 8.0)]   # (y, x0, x1)
+SEAM_VENTS = [(-BODY_L / 2, -20.0, -6.5), (-BODY_L / 2, 6.5, 20.0), (BODY_L / 2, -20.0, 8.0)]   # (y, x0, x1). 3.3: לא מעל ה-USB
 CAM_RING = 1.0               # רוחב טבעת המצלמה (1.6 עד 1.12; החורים התקרבו)
 CAM_RAISE = 0.6
 # 30.11 (המשתמש): במקום כל הכיתובים בגב - רק סמל ה-FTR, חרוט. h = גובה הסמל במ"מ
@@ -275,8 +270,28 @@ SKIRT_OUT_L = IN_L - 2 * SKIRT_GAP
 SKIRT_IN_W = SKIRT_OUT_W - 2 * SKIRT_T
 SKIRT_IN_L = SKIRT_OUT_L - 2 * SKIRT_T
 
+# 3.3: קו החיבור יורד ב-1 מ"מ. SPLIT_Z נשאר הפנים של לוח החזית (שם יושבים המקשים), SEAM_Z הוא התפר עצמו.
+# למטה מהתפר החזית נכנסת לתוך הגב כשרוול, ודופן הגב מולו דקה יותר (LAP_T). LAP_Z: שם הדופן חוזרת לעובי מלא.
+SEAM_Z = 6.8
+SLEEVE_T, LAP_T = 0.8, 0.8
+LAP_IN_W, LAP_IN_L, LAP_IN_R = BODY_W - 2 * LAP_T, BODY_L - 2 * LAP_T, BODY_R - LAP_T
+SLV_OUT_W, SLV_OUT_L, SLV_OUT_R = [v - k * SKIRT_GAP for v, k in ((LAP_IN_W, 2), (LAP_IN_L, 2), (LAP_IN_R, 1))]
+SLV_IN_W, SLV_IN_L, SLV_IN_R = SLV_OUT_W - 2 * SLEEVE_T, SLV_OUT_L - 2 * SLEEVE_T, SLV_OUT_R - SLEEVE_T
+LCD_BACK_Z = BODY_T - SCREEN_RECESS - SCREEN_MODULE_T
+PLATE_Z1 = LCD_BACK_Z - PLATE_GAP
+PLATE_Z0 = PLATE_Z1 - PLATE_T
+LEDGE_Z = BODY_T - SCREEN_RECESS - GLASS["t"] - GLASS_TAPE
+LAP_Z = PLATE_Z0 - 0.1
+# תפסים: בליטות על השרוול שנכנסות לשקעים בדופן הגב. grab = כמה התפס תופס
+CLIP = dict(ft=(16.0, 62.0, 96.0, 128.0), l=8.0, grab=float(os.environ.get("V3_CLIP_GRAB", "0.3")), z=5.85)
+# איפה דופן הגב נשארת בעובי מלא ואין שרוול: סים, מקש עוצמה, USB, והקצה העליון (אוזנייה, אוורור, חלון)
+THICK = dict(sim=(-1, SIM["y"] - SIM["l"] / 2 - 1.2, SIM["y"] + SIM["l"] / 2 + 1.2),
+             volume=(1, VOLUME["y"] - VOLUME["l"] / 2 - 1.4, VOLUME["y"] + VOLUME["l"] / 2 + 1.4),
+             bottom=("y-", -21.0, 21.0), top=("y+", -21.0, 22.0))
+TOP_FREE = 8.2              # השרוול מתחיל 8.2 מ"מ מתחת לקצה: בפינות העליונות פינת ה-LCD כמעט נוגעת בדופן
+ROCKER_POCKET = 0.5         # הפלנג' של מקש העוצמה שקוע בדופן, כדי לא לגעת במסך הרחב
+
 # 30.10 (המשתמש): בלי מסגרת מעל המסך - השקע נמשך עד הקיר העליון של המגש
-SCREEN_POCKET_TOP_MARGIN = SKIRT_IN_L / 2 - 0.3 - from_top(SCREEN_FROM_TOP)
 screen_cy = from_top(SCREEN_FROM_TOP) - SCREEN_H / 2
 keypad_top = from_top(SCREEN_FROM_TOP + SCREEN_H + SCREEN_GAP_TO_KEYS + KEYPAD_DROP)
 keypad_x0 = -KEY_COL_W[1] / 2 - KEY_COL_W[0]
@@ -676,23 +691,20 @@ def ftr_logo_cutters():
 # =====================================================================
 # החלקים
 # =====================================================================
-def port_cutters(for_front=False):
-    depth = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
-    fg = 0.3 if for_front else 0.0      # בקיר המגש שמאחורי הדופן הפתח קצת גדול יותר: רק הדופן מנחה את המגירה
-    out = [
+def port_cutters():
+    """הפתחים בדופן הגב. 3.3: השרוול של החזית לא מגיע אליהם (THICK), ולכן החזית לא צריכה חיתוכים."""
+    depth = 2 * WALL + 1.6
+    tw, th = TOP_WINDOW["w"], TOP_WINDOW["h"]
+    return [
         stadium_cutter("usb", USB["w"], USB["h"], depth, (USB["x"], -BODY_L / 2, PORT_Z), "Y"),
         stadium_cutter("mic", MIC["d"], MIC["d"], depth, (MIC["x"], -BODY_L / 2, PORT_Z), "Y"),
-        stadium_cutter("top_window", TOP_WINDOW["w"], TOP_WINDOW["h"], depth,
-                       (TOP_WINDOW["x"], BODY_L / 2, PORT_Z), "Y"),
-        stadium_cutter("sim", SIM["l"] + 2 * fg, SIM["h"] + 2 * fg, depth, (-BODY_W / 2, SIM["y"], SIM["z"]), "X"),
+        stadium_cutter("top_window", tw, th, depth, (TOP_WINDOW["x"], BODY_L / 2, PORT_Z), "Y"),
+        # מעל החלון היה נשאר פס של 0.1: פותחים אותו עד התפר
+        rr_prism("top_window_up", tw - th + 4.0, depth, 0.05, PORT_Z + 1.0, SEAM_Z + 1, loc=(TOP_WINDOW["x"], BODY_L / 2, 0)),
+        stadium_cutter("sim", SIM["l"], SIM["h"], depth, (-BODY_W / 2, SIM["y"], SIM["z"]), "X"),
         stadium_cutter("volume", VOLUME["l"], VOLUME["h"], depth, (BODY_W / 2, VOLUME["y"], PORT_Z), "X"),
         usb_chamfer(),
     ]
-    if for_front:
-        # הפלנג' של מקש העוצמה (22.4×4.0) ופיניו: קיר המגש היה עובר דרכו מעל z=6.1
-        out.append(rr_prism("rocker_room", 6.0, VOLUME["l"] + 2.4, 0.3, SPLIT_Z - 4.5, PORT_Z + (VOLUME["h"] + 0.8) / 2 + 0.35,
-                            loc=(IN_W / 2 - 0.15, VOLUME["y"], 0)))
-    return out
 
 
 def usb_chamfer():
@@ -705,9 +717,9 @@ def usb_chamfer():
     return obj
 
 
-def build_back_housing():
+def build_back_housing(grab=None):
     tub = rounded_body("back_housing")
-    boolean(tub, [rr_prism("below_split", BODY_W + 10, BODY_L + 10, 1, -1, SPLIT_Z)], "INTERSECT")
+    boolean(tub, [rr_prism("below_split", BODY_W + 10, BODY_L + 10, 1, -1, SEAM_Z)], "INTERSECT")
     # טבעת בולטת 0.6 מ"מ סביב כל חור (מצלמה ופנס)
     for name, cy, d in REAR_HOLES:
         if CAM_RAISE <= 0:   # A1 mini: הגב על המשטח, בלי בליטה
@@ -718,11 +730,14 @@ def build_back_housing():
                                              rr_ring(od - 0.5, od - 0.5, od / 2 - 0.25, -CAM_RAISE)],
                             loc=(REAR_CAM["x"], cy, 0))
         boolean(tub, [island], "UNION")
-    cutters = port_cutters() + seam_vents(False) + [
+    cutters = port_cutters() + seam_vents() + clip_grooves(grab) + [
         build_cavity(),
+        lap_cutter(),
         # העיגול הפנימי נחתך ליד הפלנג' של מקש העוצמה (הדופן שם נשארת 1.4)
         rr_prism("rocker_room_b", 4.0, VOLUME["l"] + 2.4, 0.3, PORT_Z - (VOLUME["h"] + 0.8) / 2 - 0.35, SPLIT_Z + 1,
                  loc=(IN_W / 2 - 2.0, VOLUME["y"], 0)),
+        rr_prism("rocker_pocket", 2.0, VOLUME["l"] + 2.0, 0.3, PORT_Z - (VOLUME["h"] + 0.8) / 2 - 0.3, SEAM_Z + 1,
+                 loc=(IN_W / 2 + ROCKER_POCKET - 1.0, VOLUME["y"], 0)),
     ] + ftr_logo_cutters() + [rr_prism(name, d, d, d / 2, -2, BACK + 1, loc=(REAR_CAM["x"], cy, 0)) for name, cy, d in REAR_HOLES]
     boolean(tub, cutters, "DIFFERENCE")
     adds = [rr_prism(f"bat_rib{i}", BATTERY_RIBS["l"], BATTERY_RIBS["w"], BATTERY_RIBS["w"] / 2, BACK - 0.01,
@@ -739,21 +754,6 @@ def build_back_housing():
     boolean(tub, inside_marks(), "DIFFERENCE")
     clean_degenerate(tub)
     return tub
-
-
-def screen_pocket():
-    """השקע הפתוח לזכוכית: (רוחב, y תחתון, y עליון)."""
-    win_bot = screen_cy - SCREEN_H / 2 - SCREEN_LEDGE_MARGIN
-    return (SCREEN_W + 2 * SCREEN_POCKET_SIDE_MARGIN, win_bot - 0.15,
-            from_top(SCREEN_FROM_TOP) + SCREEN_POCKET_TOP_MARGIN)
-
-
-def tray_geom():
-    """גבולות המגש: (y_תחתון_פנימי, y_עליון_פנימי, עומק מתחת לקו החיבור).
-    הזכוכית בגובה החזית, ולכן המדף (הרצפה) גבוה: BODY_T - מודול - רצפה."""
-    _, y_bot, _ = screen_pocket()
-    floor_bottom = BODY_T - SCREEN_RECESS - SCREEN_MODULE_T - RETAINER_T
-    return y_bot, SKIRT_IN_L / 2, SPLIT_Z - floor_bottom
 
 
 def tray_outline(w, y0, y1, r_top, r_bot, z, segs=ARC_SEGS):
@@ -773,36 +773,25 @@ def tray_loft(name, w, y0, y1, r_top, r_bot, prof):
                              for a, z in prof])
 
 
-TRAY_R_TOP = max(IN_R - SKIRT_GAP - SKIRT_T, 0.3)      # פינות המגש מבפנים (5.15)
 
 
-def build_tray_walls():
-    """קירות המגש בכל 4 הצדדים בעומק המודול + הרצפה: התקע ההיקפי יורד עמוק, וקיר תחתון מעל המקלדת."""
-    y0, y1, depth = tray_geom()
-    zb = SPLIT_Z - depth
-    box = tray_loft("tray", SKIRT_OUT_W, y0 - TRAY_WALL, SKIRT_OUT_L / 2, max(IN_R - SKIRT_GAP, 0.5), 0.4,
-                    [(0, zb), (0, SPLIT_Z + 0.01)])
-    # שיפוע כניסה בתחתית הקיר מבפנים: המדף מתיישר לבד
-    inner = tray_loft("tray_in", SKIRT_IN_W, y0, y1, TRAY_R_TOP, 0.4,
-                      [(-FLOOR_LEAD - 0.1, zb - 0.1), (0, zb + FLOOR_LEAD), (0, SPLIT_Z + 0.02)])
-    boolean(box, [inner], "DIFFERENCE")
-    return box
+def screen_pocket():
+    """מושב הזכוכית: (רוחב, y תחתון, y עליון)."""
+    g = GLASS_GAP
+    return GLASS["w"] + 2 * g, from_top(GLASS["top"] + GLASS["h"] + g), from_top(GLASS["top"] - g)
 
 
-def floor_geom():
-    """(y תחתון, y עליון, z של תחתית השוליים, z של תחתית החלק שנכנס, z עליון)."""
-    y0, _, _ = tray_geom()
-    y1 = min(screen_pocket()[2] + FLOOR_TOP_MARGIN + 0.15, SKIRT_IN_L / 2)
-    z1 = BODY_T - SCREEN_RECESS - SCREEN_MODULE_T
-    return y0, y1, z1 - RETAINER_T - FLOOR_FLANGE_T, z1 - RETAINER_T, z1
+def lcd_pocket():
+    """הפתח של ה-LCD בתוך השפה: (רוחב, y תחתון, y עליון)."""
+    return (LCD["w"] + 2 * LCD_GAP, from_top(GLASS["top"] + GLASS["h"] - LCD["bottom"] + LCD_GAP),
+            screen_pocket()[2] - SEAT_TOP_LEDGE)
 
 
 def triangle_ring(z):
-    """משולש ישר זווית עם פינות מעוגלות; הזווית הישרה בפינה העליונה-חיצונית של המדף."""
-    _, y1, *_ = floor_geom()
+    """מעבר הכבל בלוחית: משולש ישר זווית עם פינות מעוגלות; הזווית הישרה למעלה, בצד החיצוני."""
     t = CABLE_TRI
-    x = SKIRT_IN_W / 2 - FLOOR_GAP - t["edge"]
-    y = y1 - FLOOR_GAP - t["edge"]
+    x = SKIRT_IN_W / 2 - 0.3 - t["edge"]
+    y = from_top(t["top"])
     v = [(x, y), (x - t["w"], y), (x, y - t["l"])]
     pts = []
     for i in range(3):
@@ -819,73 +808,69 @@ def triangle_ring(z):
     return [(px, py, z) for px, py in (pts if area > 0 else pts[::-1])]
 
 
-def build_screen_tray_floor():
-    """המדף של המסך: נכנס מאחור, ישר למטה, אחרי שהמסך במקום. החלק העליון (0.6) נכנס למגש עם 0.3 מרווח,
-    והשוליים (0.4) נעצרים על תחתית הקירות, כך שהעומק נקבע לבד. מדביקים על השוליים."""
-    y0, y1, zf, zp, z1 = floor_geom()
-    g, e = FLOOR_GAP, FLOOR_LEAD
-    w = SKIRT_IN_W - 2 * g
-    # שוליים רק בצדדים ולמעלה (למטה מתחילה המקלדת)
-    fl = tray_loft("screen_tray_floor", SKIRT_OUT_W - 0.6, y0 + g, SKIRT_OUT_L / 2 - 0.3, max(IN_R - SKIRT_GAP - 0.3, 0.5), 0.4,
-                   [(0, zf), (0, zp)])
-    plug = tray_loft("plug", w, y0 + g, y1 - g, TRAY_R_TOP - g, 0.4, [(0, zf + 0.1), (0, z1 - e), (e, z1)])
-    boolean(fl, [plug], "UNION")
-    cut = [loft_rings("cable_tri", [triangle_ring(zf - 1), triangle_ring(z1 + 1)])]
-    # מקום למגירת הסים: שם המדף נשאר 0.6 (כמו שהיה), כדי לא לשבת על המגירה
-    sx0 = -BODY_W / 2
-    cut.append(rr_prism("sim_room", SIM_BLADE_IN + 2, SIM["l"] + 4, 0.5, zf - 1, zp,
-                        loc=(sx0 + SIM_BLADE_IN / 2 - 1, SIM["y"], 0)))
-    # מקום לפלנג' ולפינים של מקש העוצמה, כולל המהלך שלו
-    cut.append(rr_prism("rocker_room", 8.0, VOLUME["l"] + 2.4, 0.5, zf - 1, z1 + 1,
-                        loc=(IN_W / 2 - 2.0 + 4.0, VOLUME["y"], 0)))
-    # הפס שמעל המשולש, מול החלון שבקצה העליון (אינפרה-אדום): 0.6 בלבד, כמו שהיה
-    cut.append(rr_prism("top_window_room", TOP_WINDOW["w"] + 2, 12.0, 0.5, zf - 1, zp,
-                        loc=(TOP_WINDOW["x"], y1 + 2.5, 0)))
-    for i, ax in enumerate(AIR_CHANNELS_X):     # השוליים לא סותמים את תעלות האוויר והאוזנייה
-        cut.append(rr_prism(f"air_gap{i}", 4.6, 3.0, 0.3, zf - 1, zp, loc=(ax, SKIRT_IN_L / 2 + 1.2, 0)))
-    cut += post_recesses()
-    boolean(fl, cut, "DIFFERENCE")
-    clean_degenerate(fl)
-    return fl
+def slab(name, x0, x1, y0, y1, z0, z1, r=0.02):
+    return rr_prism(name, x1 - x0, y1 - y0, r, z0, z1, loc=((x0 + x1) / 2, (y0 + y1) / 2, 0))
 
 
-def post_base(name, pid, z0, z1, grow=0.0):
-    """בסיס העמוד סביב (x, y) של הבורג: קצר לכיוון הדופן, ארוך פנימה. grow = המקום הפנוי בשקע מכל צד."""
-    x, y = BOARD_POSTS[pid]
-    side = 1 if x > 0 else -1
-    out, inn = POST["base_out"] + grow, POST["base_in"] + grow
-    return rr_prism(name, out + inn, POST["base_w"] + 2 * grow, 1.0 if not grow else 0.6, z0, z1,
-                    loc=(x + side * (out - inn) / 2, y, 0))
-
-
-def post_recesses():
-    """שקעים בתחתית המדף, שבהם מדביקים את העמודים. בעומק השוליים (0.4), אז נשארים 0.6 בין הדבק למסך."""
-    _, _, zf, zp, _ = floor_geom()
+def thick_zones(grow=0.0):
+    """האזורים שבהם דופן הגב בעובי מלא (grow: השרוול נעצר קצת לפניהם)."""
     out = []
-    for pid, (x, y) in BOARD_POSTS.items():
-        out.append(post_base(f"recess_{pid}", pid, zf - 1, zp, grow=POST_FLOAT))
-        if abs(x) > 15:         # ליד הדופן: השקע פתוח עד קצה השוליים
-            out.append(rr_prism(f"recess_edge_{pid}", 6.0, POST["base_w"] + 2 * POST_FLOAT, 0.3, zf - 1, zp,
-                                loc=(math.copysign(IN_W / 2 - 1.0, x), y, 0)))
+    for name, (side, a, b) in THICK.items():
+        a, b = a - grow, b + grow
+        if side in (-1, 1):
+            x = sorted((side * (IN_W / 2 - 0.05 - grow / 2), side * (BODY_W / 2 + 2)))
+            out.append(slab("thick_" + name, x[0], x[1], a, b, -1, SEAM_Z + (0 if grow else 2)))
+        else:
+            k = 1 if side == "y+" else -1
+            edge = SLV_IN_L / 2 - 0.1 if grow and k < 0 else IN_L / 2 - 0.05 - grow / 2    # למטה מורידים את כל השרוול
+            y = sorted((k * edge, k * (BODY_L / 2 + 2)))
+            out.append(slab("thick_" + name, a, b, y[0], y[1], -1, SEAM_Z + (0 if grow else 2)))
     return out
 
 
-def build_post(pid="T", h=None, pilot=None, marks=0):
-    """עמוד רופף אחד, במקום שלו במארז. marks = כמה חריצים בשפת הבסיס (המספר של הגובה)."""
-    _, _, zf, zp, _ = floor_geom()
-    h, pilot = h or POST["h"], pilot or POST["pilot"]
-    x, y = BOARD_POSTS[pid]
-    side = 1 if x > 0 else -1
-    o = post_base(f"post_{pid}", pid, zf, zp)
-    d = POST["od"]
-    boolean(o, [rr_prism("stem", d, d, d / 2, zf - h, zp - 0.05, loc=(x, y, 0))], "UNION")
-    cut = [rr_prism("pilot", pilot, pilot, pilot / 2, zf - h - 1, zp + 1, loc=(x, y, 0))]
-    for i in range(marks):
-        cut.append(rr_prism(f"mark{i}", 1.4, 0.7, 0.1, zf - 1, zp + 1,
-                            loc=(x - side * POST["base_in"], y + (i - (marks - 1) / 2) * 1.4, 0)))
-    boolean(o, cut, "DIFFERENCE")
-    clean_degenerate(o)
+def lap_cutter():
+    """מדלל את דופן הגב מ-LAP_Z עד התפר, במקום שבו נכנס השרוול של החזית. מדרגה של 45° (מודפס עם הפתח למטה)."""
+    d = WALL - LAP_T
+    o = loft_rings("lap", [rr_ring(IN_W - 1, IN_L - 1, IN_R - 0.5, LAP_Z - d - 0.5), rr_ring(IN_W, IN_L, IN_R, LAP_Z - d),
+                           rr_ring(LAP_IN_W, LAP_IN_L, LAP_IN_R, LAP_Z), rr_ring(LAP_IN_W, LAP_IN_L, LAP_IN_R, SEAM_Z + 1)])
+    boolean(o, thick_zones(), "DIFFERENCE")
     return o
+
+
+def clip_prism(name, side, y, face, prof, l):
+    """פרופיל (כמה החוצה, z) נמשך לאורך y."""
+    pts = [(side * (face + a), z) for a, z in prof]
+    area = sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(pts, pts[1:] + pts[:1]))
+    if area > 0:
+        pts = pts[::-1]
+    return loft_rings(name, [[(x, yy, z) for x, z in pts] for yy in (y - l / 2, y + l / 2)])
+
+
+def clip_bumps(grab=None):
+    g, z, face = (CLIP["grab"] if grab is None else grab), CLIP["z"], SLV_OUT_W / 2
+    d = SKIRT_GAP + g
+    prof = [(-0.3, z + 0.1 + d + 0.3), (d, z + 0.1), (d, z - 0.1), (-0.3, z - 0.1 - 1.05 * (d + 0.3))]
+    return [clip_prism(f"clip{sd}{i}", sd, from_top(t), face, prof, CLIP["l"]) for i, t in enumerate(CLIP["ft"]) for sd in (-1, 1)]
+
+
+def clip_grooves(grab=None):
+    g, z, face = (CLIP["grab"] if grab is None else grab), CLIP["z"], LAP_IN_W / 2
+    d, c = g + 0.05, 0.1
+    prof = [(-0.3, z + 0.1 + c + d + 0.3), (d, z + 0.1 + c), (d, z - 0.1 - c), (-0.3, z - 0.1 - c - 1.05 * (d + 0.3))]
+    return [clip_prism(f"groove{sd}{i}", sd, from_top(t), face, prof, CLIP["l"] + 0.8) for i, t in enumerate(CLIP["ft"])
+            for sd in (-1, 1)]
+
+
+def build_bosses():
+    """תושבות לשלושת הברגים המקוריים, יורדות מהלוחית אל הלוח. מחזיר (להוסיף, לחתוך)."""
+    B, add, cut = BOSS, [], []
+    for pid, (x, y) in BOARD_POSTS.items():
+        d, f = B["od"], B["foot"]
+        add.append(loft_rings(f"boss_{pid}", [rr_ring(d, d, d / 2, PLATE_Z0 - B["h"]), rr_ring(d, d, d / 2, PLATE_Z0 - B["foot_h"]),
+                                               rr_ring(f, f, f / 2, PLATE_Z0), rr_ring(f, f, f / 2, PLATE_Z0 + 0.1)], (x, y, 0)))
+        p = B["pilot"]
+        cut.append(rr_prism(f"pilot_{pid}", p, p, p / 2, PLATE_Z0 - B["h"] - 1, PLATE_Z1 - B["floor"], loc=(x, y, 0)))
+    return add, cut
 
 
 def inside_marks():
@@ -911,43 +896,66 @@ def inside_marks():
     return out
 
 
-def seam_vents(for_front):
-    """חריץ אוורור בקו החיבור (נראה כמו התפר). בגב חותך את שפת הדופן, בחזית את התקע שמאחוריה."""
+def seam_vents():
+    """חריץ אוורור בקו החיבור, בשפת דופן הגב (נראה כמו התפר). מאחוריו אין שרוול (THICK), אז הוא פתוח פנימה."""
+    return [rr_prism(f"seam_vent{i}", x1 - x0, 2 * WALL + 1.6, 0.2, SEAM_Z - SEAM_VENT_H, SEAM_Z + 1, loc=((x0 + x1) / 2, y, 0))
+            for i, (y, x0, x1) in enumerate(SEAM_VENTS)]
+
+
+def sleeve_gaps():
+    """איפה לשרוול אסור להיות: מול הדופן העבה, ובקצה העליון (הלוחית עצמה נשארת)."""
     out = []
-    for i, (y, x0, x1) in enumerate(SEAM_VENTS):
-        if for_front and y > 0:     # למעלה רק תעלות האוויר: חריץ רציף ניתק שני גושים קטנים מהקיר (נפלו בהדפסה)
-            continue
-        d = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
-        z1 = SPLIT_Z if for_front else SPLIT_Z + 1
-        out.append(rr_prism(f"seam_vent{i}", x1 - x0, d, 0.2, SPLIT_Z - SEAM_VENT_H, z1, loc=((x0 + x1) / 2, y, 0)))
-    d = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
-    lz1 = SPLIT_Z if for_front else SPLIT_Z + 1
-    if LANYARD:
-        out.append(rr_prism("lanyard_slot", LANYARD["slot_w"], d, 0.4, SPLIT_Z - LANYARD["slot_h"], lz1,
-                            loc=(LANYARD["x"], -BODY_L / 2, 0)))
-    if for_front:   # #26: תעלות בקיר העליון של המגש, מתחת לרצפה ועד חריץ התפר
-        y0, y1, depth = tray_geom()
-        for i, ax in enumerate(AIR_CHANNELS_X):
-            out.append(rr_prism(f"air_ch{i}", 4.0, 3.0, 0.5, SPLIT_Z - depth - 0.5, SPLIT_Z,
-                                loc=(ax, y1 + 0.4, 0)))
+    for z in thick_zones(0.3):
+        o = z
+        if "sim" in o.name:         # כאן הלוחית ממשיכה עד הדופן
+            boolean(o, [slab("keep", -IN_W / 2 + 0.15, 0, -99, 99, PLATE_Z0 - 1, PLATE_Z1)], "DIFFERENCE")
+        out.append(o)
+    out.append(slab("sim_side", -BODY_W / 2 - 1, -SLV_IN_W / 2, THICK["sim"][1] - 0.3, THICK["sim"][2] + 0.3, PLATE_Z1, SEAM_Z))
+    out.append(slab("top_free", -BODY_W, BODY_W, from_top(TOP_FREE), BODY_L, PLATE_Z1, SEAM_Z))
     return out
 
 
-def build_front_housing():
+def build_front_housing(grab=None):
+    """החזית היא השלד: מסגרת עם מושב לזכוכית, לוחית מאחורי המסך, תושבות לברגים, ושרוול עם תפסים לגב."""
+    sw, sy0, sy1 = screen_pocket()
+    lw, ly0, ly1 = lcd_pocket()
+    bar0 = ly0 - SCREEN_BAR                 # הקצה התחתון של הקיר שבין המסך למקלדת
+    big = BODY_W
     plate = rounded_body("front_housing")
-    boolean(plate, [rr_prism("above_split", BODY_W + 10, BODY_L + 10, 1, SPLIT_Z, BODY_T + 1)], "INTERSECT")
-    skirt = rr_prism("skirt", SKIRT_OUT_W, SKIRT_OUT_L, max(IN_R - SKIRT_GAP, 0.5), SPLIT_Z - SKIRT_H, SPLIT_Z + 0.01)
-    skirt_hole = rr_prism("skirt_hole", SKIRT_IN_W, SKIRT_IN_L, max(IN_R - SKIRT_GAP - SKIRT_T, 0.3),
-                          SPLIT_Z - SKIRT_H - 1, SPLIT_Z)
-    boolean(skirt, [skirt_hole], "DIFFERENCE")
-    boolean(plate, [skirt, build_tray_walls()], "UNION")
+    boolean(plate, [rr_prism("above_split", BODY_W + 10, BODY_L + 10, 1, SEAM_Z, BODY_T + 1)], "INTERSECT")
+    sleeve = loft_rings("sleeve", [rr_ring(SLV_OUT_W - 2 * a, SLV_OUT_L - 2 * a, SLV_OUT_R - a, z)
+                                   for a, z in ((0.25, PLATE_Z0), (0.0, PLATE_Z0 + 0.25), (0.0, SEAM_Z + 0.05))])
+    # חלל המקלדת, חלל ה-LCD, ומה שמעל הלוחית בקצה העליון
+    keys_room = rr_prism("keys_room", SLV_IN_W, SLV_IN_L, SLV_IN_R, 0, SPLIT_Z)
+    boolean(keys_room, [slab("kr", -big, big, bar0, BODY_L, -1, 20)], "DIFFERENCE")
+    # עוגנים שמחברים את הקיר ללוח החזית בין מקשי הניווט לטבעת
+    for sd in (-1, 1):
+        boolean(keys_room, [slab("gusset", *sorted((sd * 4.9, sd * 10.2)), from_top(88.5), bar0 + 1, 6.2, 20)], "DIFFERENCE")
+    boolean(plate, [sleeve], "UNION")
+    lcd = tray_loft("lcd_room", lw, ly0, ly1, 2.5, 0.4, [(0, PLATE_Z1), (0, LEDGE_Z + 0.5)])
+    boolean(plate, [keys_room, lcd] + sleeve_gaps(), "DIFFERENCE")
+    adds, cutters = build_bosses()
+    for i, rx in enumerate((-19.0, -10.8, 19.0)):       # צלעות בין הלוחית לשפה העליונה
+        adds.append(slab(f"rib{i}", rx - 0.6, rx + 0.6, ly1 - 0.05, from_top(1.65), PLATE_Z1 - 0.1, SEAM_Z + 0.1))
+    boolean(plate, adds + clip_bumps(grab), "UNION")
 
-    cutters = port_cutters(True) + seam_vents(True)
-    # שקע פתוח לזכוכית בגובה החזית. בלי מסגרת מעל המסך, בלי שיפוע ובלי חריץ אוזנייה:
-    # הצליל של האוזנייה יוצא בחריץ התפר העליון (SEAM_VENTS, x -20..+8), שעובר בדיוק מעליה.
-    pw, py0, py1 = screen_pocket()
-    cutters.append(rr_prism("screen_pocket", pw, py1 - py0, SCREEN_POCKET_R, SPLIT_Z - 3, BODY_T + 1,
-                            loc=(0, (py0 + py1) / 2, 0)))
+    cutters.append(tray_loft("glass_seat", sw, sy0, sy1, GLASS["r_top"] + GLASS_GAP, GLASS["r_bot"], [(0, LEDGE_Z), (0, BODY_T + 1)]))
+    cutters.append(slab("notch", -NOTCH_W / 2, NOTCH_W / 2, ly1 - 1, from_top(1.65), SEAM_Z - 0.6, LEDGE_Z + 0.5))
+    s = SOUND_SLOT
+    cutters.append(slab("sound", s["x0"], s["x1"], from_top(s["t1"]), from_top(s["t0"]), PLATE_Z0 - 1, PLATE_Z1 + 0.5, 0.6))
+    cutters.append(loft_rings("cable_tri", [triangle_ring(PLATE_Z0 - 1), triangle_ring(PLATE_Z1 + 0.5)]))
+    # מקום למגירת הסים מתחת ללוחית, ולפינים של מקש העוצמה לידה
+    sx0 = -BODY_W / 2
+    cutters.append(slab("sim_room", sx0 - 1, sx0 + SIM_BLADE_IN, SIM["y"] - SIM["l"] / 2 - 2, SIM["y"] + SIM["l"] / 2 + 2,
+                        PLATE_Z0 - 1, PLATE_Z1 - PLATE_SIM_T, 0.5))
+    cutters.append(slab("rocker_room", IN_W / 2 - 2.0, IN_W / 2 + 4, VOLUME["y"] - VOLUME["l"] / 2 - 1.7,
+                        VOLUME["y"] + VOLUME["l"] / 2 + 1.7, 0, SEAM_Z, 0.3))
+    # בין הזכוכית לחלונות הניווט נשאר פס של פחות מ-0.1: מוותרים עליו, כמו במקור שבו המקשים מתחילים מיד אחרי הזכוכית
+    for lab, x, y, w, h, r, kind, _ in KEYS:
+        if kind == "key" and lab in (KEY_LABELS[0][0], KEY_LABELS[0][2]):
+            cutters.append(slab("to_glass", x - w / 2 - KEY_WINDOW_CLEAR, x + w / 2 + KEY_WINDOW_CLEAR, y, sy0 + 0.3, LEDGE_Z, BODY_T + 1))
+        elif kind == "dpad":
+            cutters.append(slab("to_glass", -3.9, 3.9, y + DPAD_R - 0.6, sy0 + 0.3, LEDGE_Z, BODY_T + 1))
     for lab, x, y, w, h, r, kind, _ in KEYS:
         if kind == "ok":
             continue        # ה-OK בולט דרך החלון של טבעת החצים
@@ -1217,11 +1225,12 @@ def build_ok_key():
 
 def build_volume_rocker():
     ln, ht = VOLUME["l"] - 0.6, VOLUME["h"] - 0.6
-    body = rr_prism("volume_rocker", ht, ln, ht / 2, -0.01, WALL + 0.6)
+    k = ROCKER_POCKET      # הפלנג' שקוע בדופן, הפינים ארוכים יותר באותה מידה: מבחוץ ובמגע לא השתנה כלום
+    body = rr_prism("volume_rocker", ht, ln, ht / 2, -0.01, WALL + 0.6 - k)
     flange = rr_prism("rocker_flange", ht + 1.4, ln + 2.0, ht / 2 + 0.7, -0.6, 0.0)
-    nubs = [rr_prism(f"rocker_nub{i}", 1.6, 1.6, 0.8, -1.4, -0.59, loc=(0, s * ln / 4, 0)) for i, s in ((0, -1), (1, 1))]
+    nubs = [rr_prism(f"rocker_nub{i}", 1.6, 1.6, 0.8, -1.4 - k, -0.59, loc=(0, s * ln / 4, 0)) for i, s in ((0, -1), (1, 1))]
     boolean(body, [flange] + nubs, "UNION")
-    boolean(body, [rr_prism("rocker_notch", ht + 1, 1.0, 0.3, WALL + 0.3, WALL + 1.0)], "DIFFERENCE")
+    boolean(body, [rr_prism("rocker_notch", ht + 1, 1.0, 0.3, WALL + 0.3 - k, WALL + 1.0)], "DIFFERENCE")
     clean_degenerate(body)
     return body
 
@@ -1247,7 +1256,7 @@ def build_keys_in_place():
         caps.append(cap)
     rocker = build_volume_rocker()
     rocker.rotation_euler = (0, math.radians(90), 0)
-    rocker.location = (IN_W / 2, VOLUME["y"], PORT_Z)
+    rocker.location = (IN_W / 2 + ROCKER_POCKET, VOLUME["y"], PORT_Z)
     caps.append(rocker)
     return caps
 
@@ -1304,7 +1313,7 @@ def print_plate(parts):
 def build_internals_preview():
     """מסך דלוק, פאנל מאחוריו ועדשת סלפי (לתמונות בלבד)."""
     pw, py0, py1 = screen_pocket()
-    panel = rr_prism("screen_glass", pw - 0.2, py1 - py0 - 0.2, SCREEN_POCKET_R - 0.1,
+    panel = rr_prism("screen_glass", pw - 0.2, py1 - py0 - 0.2, GLASS["r_top"] - 1,
                      BODY_T - SCREEN_RECESS - SCREEN_MODULE_T, BODY_T - SCREEN_RECESS - 0.004,
                      loc=(0, (py0 + py1) / 2, 0))
     bpy.ops.mesh.primitive_plane_add(size=1, location=(0, screen_cy, BODY_T - SCREEN_RECESS - 0.002))
@@ -1367,17 +1376,21 @@ def check_mesh(obj):
 
 def check_design():
     issues = []
-    for pid, (px, _) in BOARD_POSTS.items():
-        if abs(px) + POST["od"] / 2 + POST_FLOAT > IN_W / 2:
-            issues.append(f"עמוד {pid} נוגע בדופן")
-    if CABLE_SIDE < 0:
-        issues.append("המשולש בצד שמאל חותך את השקע של עמוד T")
-    if min(POST["od"] / 2 - p / 2 for p in POST_PILOTS) < 0.8:
-        issues.append("הדופן של העמודים דקה מדי סביב הבורג")
+    sw, sy0, _ = screen_pocket()
+    if (BODY_W - sw) / 2 < 0.8:
+        issues.append(f"הדופן ליד הזכוכית דקה מדי להדפסה ({(BODY_W - sw) / 2:.2f})")
+    if (GLASS["w"] - LCD["w"]) / 2 - LCD_GAP < 0.5:
+        issues.append("אין מספיק שפה לדבק בצדי הזכוכית")
+    if LCD["w"] + 2 * LCD_GAP > SLV_IN_W + 0.01:
+        issues.append(f"ה-LCD רחב מהחלל שבין השרוולים ({SLV_IN_W:.2f})")
+    if (BOSS["od"] - BOSS["pilot"]) / 2 < 0.8:
+        issues.append("הדופן של התושבות דקה מדי סביב הבורג")
+    if LAP_T - CLIP["grab"] - 0.05 < 0.4:
+        issues.append("השקע של התפס משאיר דופן דקה מדי בגב")
     for name, h in (("USB", USB["h"]), ("top_window", TOP_WINDOW["h"]), ("SIM", SIM["h"]), ("volume", VOLUME["h"])):
         pz = SIM["z"] if name == "SIM" else PORT_Z
-        m = min(pz - h / 2 - BACK, SPLIT_Z - (pz + h / 2))
-        if m < 0.5:
+        m = min(pz - h / 2 - BACK, SEAM_Z - (pz + h / 2))
+        if m < 0.5 and name != "top_window":     # החלון העליון נפתח עד התפר
             issues.append(f"פתח {name} קרוב מדי לגב או לחזית ({m:.2f} מ\"מ)")
     ok_flange_half = (dpad_hole + 0.5) / 2
     if DPAD_NUB_OFFSET - 0.8 - ok_flange_half < 0.2:
@@ -1396,14 +1409,12 @@ def check_design():
             gy = abs(a[2] - b[2]) - (a[4] + b[4]) / 2 - FLANGE_MARGIN
             if max(gx, gy) < 0.3:
                 issues.append(f"הפלנג'ים של {a[0] or a[6]} ו-{b[0] or b[6]} קרובים מדי")
-    top_key = max(k[2] + k[4] / 2 for k in keys) + KEY_WINDOW_CLEAR
-    scr_bot = screen_pocket()[1]
-    if scr_bot - top_key < 0.9:
-        issues.append(f"הגשר בין שקע המסך למקשים דק ({scr_bot - top_key:.2f})")
-    y0, _, _ = tray_geom()
-    nav_top = max(k[2] + k[4] / 2 for k in KEYS if k[6] in ("key", "dpad")) + FLANGE_MARGIN / 2
-    if (y0 - TRAY_WALL) - nav_top < 0.1:
-        issues.append(f"הקיר התחתון של המגש נוגע בפלנג'ים של שורת הניווט ({(y0 - TRAY_WALL) - nav_top:.2f})")
+    ring_top = max(k[2] + k[4] / 2 for k in KEYS if k[6] == "dpad") + FLANGE_MARGIN / 2
+    bar0 = lcd_pocket()[1] - SCREEN_BAR
+    if bar0 - ring_top < 0.1:
+        issues.append(f"הקיר שבין המסך למקלדת נוגע בפלנג' של טבעת החצים ({bar0 - ring_top:.2f})")
+    if from_top(GLASS["top"] + GLASS["h"]) - max(k[2] + k[4] / 2 for k in KEYS if k[6] in ("key", "dpad")) < 0.3:
+        issues.append("הזכוכית נוגעת במקשי הניווט")
     h = next(k for k in KEYS if k[0] == "#")
     if HASH["mode"] == "pill":
         hx_left = h[1] - h[3] / 2
@@ -1602,7 +1613,6 @@ def render_views(back, front, keys, preview, plate):
     set_mat(preview["rear"], m_lens)
     set_mat(preview["flash"], pmat("flash_led", (0.85, 0.62, 0.22), 0.25))
     set_mat(preview["module"], m_dark)
-    set_mat(preview["retainer"], m_back)
     set_mat(preview["backlight"], m_backlight)
     m_tray = pmat("sim_tray_metal", (0.55, 0.55, 0.57), 0.3, metal=1.0)
     m_gold = pmat("sim_gold", (0.9, 0.68, 0.2), 0.25, metal=1.0)
@@ -1643,7 +1653,7 @@ def render_views(back, front, keys, preview, plate):
     t.track_axis = "TRACK_NEGATIVE_Z"
     t.up_axis = "UP_Y"
 
-    base = {o: o.location.copy() for o in [front] + keys + [preview["retainer"], preview["backlight"],
+    base = {o: o.location.copy() for o in [front] + keys + [preview["backlight"],
                                                            preview["lit"], preview["panel"], preview["lens"],
                                                            preview["glass"]]}
     sim_parts = [preview["sim_tray"], preview["sim_chip0"], preview["sim_chip1"]]
@@ -1658,7 +1668,6 @@ def render_views(back, front, keys, preview, plate):
         ("exploded", (240, -260, 260), (0, 0, 16), 16.0, False, 0.0),
         ("sim_closed", (-125, 8, 38), (-28.75, SIM["y"] - 2, 4.5), 0.0, False, 0.0),
         ("sim_open", (-125, 8, 38), (-28.75, SIM["y"] - 2, 4.5), 0.0, False, 0.0),
-        ("tray_floor", (0, 0, 260), (0, 20, 0), 0.0, False, 0.0),
     ]
     only = os.environ.get("V3_VIEWS")
     paths = []
@@ -1676,11 +1685,9 @@ def render_views(back, front, keys, preview, plate):
         preview["backlight"].hide_render = True
         for o, p in sim_base.items():
             o.location = p + (Vector((-16.0, 0, 0)) if name == "sim_open" else Vector((0, 0, 0)))
-        floor_only = name == "tray_floor"
-        for o in [back, front, plate] + keys + [ch for k2 in keys for ch in k2.children]                 + [v for k2, v in preview.items() if k2 != "retainer"]:
-            o.hide_render = floor_only or o is plate
+        for o in [back, front, plate] + keys + [ch for k2 in keys for ch in k2.children]                 + list(preview.values()):
+            o.hide_render = o is plate
         preview["backlight"].hide_render = True
-        preview["retainer"].location = Vector((0, 0, 0))
         root.rotation_euler = (0, math.pi if flip else 0, rz)
         root.location = (0, 0, BODY_T if flip else 0)
         cam.location = loc
@@ -1784,7 +1791,7 @@ def build_keymat(caps):
     slot_bot = min(k[2] - k[4] / 2 - WEB_SLOT for k in KEYS if k[6] == "key")
     if slot_bot - y_lo < 0.6:
         y_lo = slot_bot + 0.3
-    y_hi = tray_geom()[0] - TRAY_WALL - 0.25
+    y_hi = from_top(88.7)      # 3.3: הזכוכית מגיעה עד מקשי הניווט, ולכן הרשת נגמרת לידם ולא מעליהם
     web = rr_prism("keymat", 2 * x1, y_hi - y_lo, max(IN_R - SKIRT_GAP_NOMINAL - SKIRT_T - 0.25, 0.5), z0, z1,
                    loc=(0, (y_lo + y_hi) / 2, 0))
     cutters, tabs, strain = [], [], {}
@@ -1959,25 +1966,23 @@ def main_a1():
     os.makedirs(out, exist_ok=True)
     back = build_back_housing()
     front = build_front_housing()
-    floor = build_screen_tray_floor()
     caps = build_keys_in_place()
     keymat, legends, loose, strain = build_keymat(caps)
     by = {o.name.split(".")[0]: o for o in loose}
     ring, ok, rocker = by["dpad_ring"], by["ok_key"], by["volume_rocker"]
     rocker.matrix_world = Matrix.Identity(4)     # צורת ההדפסה: לפי הצירים המקומיים, הצד החיצוני ב-+z
     islands = count_islands(keymat)
-    solid = {n: count_islands(o) for n, o in (("back", back), ("front", front), ("floor", floor))}   # חייב להיות 1
+    solid = {n: count_islands(o) for n, o in (("back", back), ("front", front))}   # חייב להיות 1
     parts = [
         ("back_housing", back, not BACK_FLAT, 0, []),     # הפתח למטה: העיגול והסמל למעלה, נקיים מתמיכות
         ("front_housing", front, True, 1, []),
-        ("screen_tray_floor", floor, True, 2, []),
         ("keymat", keymat, True, 2, [legends] if legends else []),
         ("dpad_ring", ring, True, 2, []),
         ("ok_key", ok, True, 2, []),
         ("volume_rocker", rocker, True, 2, []),
     ]
     layout = a1_plate(parts)
-    report = dict(dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SPLIT_Z, 2)),
+    report = dict(dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SEAM_Z, 2)),
                   hash_key=HASH, grid=grid_report(), layout=layout,
                   keymat_islands=islands, housing_islands=solid, hinge_strain_pct=strain,
                   design_issues=check_design())
@@ -2068,14 +2073,12 @@ def main():
     keys = build_keys_in_place()
     plate = print_plate(keys)
     preview = build_internals_preview()
-    retainer = build_screen_tray_floor()
 
     report = dict(
-        dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SPLIT_Z, 2)),
+        dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SEAM_Z, 2)),
         grid=grid_report(),
         back_housing=check_mesh(back),
         front_housing=check_mesh(front),
-        screen_tray_floor=check_mesh(retainer),
         keycaps=check_mesh(plate),
         keycaps_legends_clear=check_mesh(LEGEND_PLATE),
         design_issues=check_design(),
@@ -2083,13 +2086,10 @@ def main():
     stl = {
         "back_housing": os.path.join(OUT, "qin_f22_pro_back_housing.stl"),
         "front_housing": os.path.join(OUT, "qin_f22_pro_front_housing.stl"),
-        "screen_tray_floor": os.path.join(OUT, "qin_f22_pro_screen_tray_floor.stl"),
         "keycaps": os.path.join(OUT, "qin_f22_pro_keycaps.stl"),
     }
     export_stl(back, stl["back_housing"])
     export_stl(front, stl["front_housing"])
-    export_stl(retainer, stl["screen_tray_floor"])
-    preview["retainer"] = retainer
     export_stl(plate, stl["keycaps"])
     stl["keycaps_legends_clear"] = os.path.join(OUT, "qin_f22_pro_keycaps_legends_clear.stl")
     export_stl(LEGEND_PLATE, stl["keycaps_legends_clear"])
@@ -2104,7 +2104,7 @@ def main():
     report["blend"] = blend
     with open(os.path.join(OUT, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
-    if not all(report[k]["ok"] for k in ("back_housing", "front_housing", "screen_tray_floor", "keycaps")):
+    if not all(report[k]["ok"] for k in ("back_housing", "front_housing", "keycaps")):
         print("!!! רשת לא תקינה - לבדוק את report.json לפני הדפסה")
 
 
