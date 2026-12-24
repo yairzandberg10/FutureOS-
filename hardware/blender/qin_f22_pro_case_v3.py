@@ -128,14 +128,34 @@ FLOOR_FLANGE_T = 0.4        # השוליים שמתחת לקירות. התחתי
 FLOOR_GAP = 0.3             # מרווח לכל צד
 FLOOR_LEAD = 0.3            # שיפוע כניסה במדף ובקירות המגש
 CABLE_SIDE = -1 if os.environ.get("V3_CABLE_SIDE") == "left" else 1    # 1 = ימין במבט מהחזית (המסך אליך)
-CABLE_TRI = dict(w=18.0, l=16.0, edge=2.5, r=1.6)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה
+CABLE_TRI = dict(w=18.0, l=24.5, edge=2.5, r=1.6)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה. 24.12: 24.5 (היה 16), כבל המסך יושב 24-32 מ"מ מלמעלה
 TRAY_WALL = 0.7
 FLOOR_TOP_MARGIN = 1.0      # הרצפה ממשיכה 1 מ"מ מעל הזכוכית; מעליה פתוח - שם האוזנייה, ה-IR והשקע
 AIR_CHANNELS_X = (-16.0, -6.0, 4.0)   # #26: תעלות בקיר העליון של המגש, מהלוח אל חריץ התפר העליון
-BATTERY_RIBS = dict(y=(-55.0, -38.0, -21.0), l=40.0, w=0.8, h=0.5)   # #28: מרווח אוויר מתחת לסוללה - לוודא בפירוק
+BATTERY_RIBS = dict(y=(), l=40.0, w=0.8, h=0.5)   # #28 (היה y=-55,-38,-21): 24.12 בוטל, שם נדבקת היריעה השחורה של הגב המקורי
+# ---- 24.12: מה שמחזיק את הלוח, את פס המחברים ואת האנטנות. המיקומים נמדדו מתמונות של סרטון פירוק
+# (קנה מידה: מרכז העדשה למרכז הפנס = 9.9), לא מהטלפון. דיוק: הברגים 1±, מגעים למעלה 1.5±, למטה 2.5±.
+# x: מהחזית, ימין +. ft = מרחק מהקצה העליון.
+BOARD_POSTS = dict(T=(-24.2, BODY_L / 2 - 15.7),    # הבורג של המסגרת האדומה (אוזנייה)
+                   L=(22.4, BODY_L / 2 - 54.2),     # פס המתכת, הצד של מקש העוצמה
+                   R=(-11.1, BODY_L / 2 - 54.0))    # פס המתכת, הצד השני
+POST_FLOAT = 1.2            # כמה אפשר להזיז כל עמוד לפני שהדבק מתייבש, לכל כיוון
+POST = dict(od=3.2, h=2.0, pilot=1.35, base_out=1.7, base_in=5.4, base_w=7.4)   # החצי-עיגול בלוח 3.6-3.7
+POST_HEIGHTS = (1.6, 1.8, 2.0, 2.2, 2.4)    # מתחתית המדף אל הגב. בוחרים את הגבוה ביותר שלא עובר את גב הלוח
+POST_PILOTS = (1.2, 1.35, 1.5)
+MARK_DEPTH, MARK_W, MARK_LEN = 0.3, 0.7, 3.0
+ANTENNAS = {                # contacts: (x, ft) של המגעים הקפיציים שמולם
+    1: dict(x=(-27.0, -16.5), ft=(3.5, 18.0), contacts=((-22.7, 8.8), (-22.7, 10.9)), label=(-19.6, 14.0)),
+    2: dict(x=(16.5, 27.0), ft=(3.5, 18.0), contacts=((23.3, 8.9), (23.3, 11.1)), label=(19.6, 14.0)),
+    3: dict(x=(-10.5, 11.5), ft=(10.4, 15.2), contacts=((9.4, 11.6), (9.4, 13.8)), mark=1.4, label=(-13.2, 12.8)),
+    4: dict(x=(-27.0, 8.0), ft=(133.0, 146.0), contacts=((-23.5, 141.5), (-21.6, 141.9), (-20.0, 141.5), (-14.8, 142.0),
+                                                         (4.0, 137.0), (4.0, 138.8)), label=(-8.0, 139.0)),
+    5: dict(x=(-23.5, 22.5), ft=(21.0, 118.0), contacts=((-17.8, 52.7), (-15.8, 52.7)), label=(-17.0, 59.0)),
+    6: dict(x=(-11.8, 21.0), ft=(51.6, 56.8), contacts=(), label=(14.0, 60.4)),     # ספוגית מעל פס המחברים
+}
 SOC_ZONE = None            # #25: dict(x=, y=, w=, l=) כשיודעים איפה המעבד: גב 1.6 במקום 1.2 שם
 BACK_SOC = 1.6
-LANYARD = dict(x=-23.5, slot_w=1.8, slot_h=1.2, post_d=1.6, post_in=2.2)   # #38: שרוך דרך התפר, סביב עמוד פנימי
+LANYARD = None   # #38 (היה dict(x=-23.5, slot_w=1.8, slot_h=1.2, post_d=1.6, post_in=2.2)): 24.12 בוטל, העמוד ישב על מגעי האנטנה התחתונה
 USB_CHAMFER = 0.4          # #40: כניסת USB-C עם שיפוע שמנחה את התקע
 KEY_DISH = 0.2             # #1: מקשי המספרים קעורים 0.2 מ"מ
 KEY_DISH_R = 105.0
@@ -707,14 +727,16 @@ def build_back_housing():
     boolean(tub, cutters, "DIFFERENCE")
     adds = [rr_prism(f"bat_rib{i}", BATTERY_RIBS["l"], BATTERY_RIBS["w"], BATTERY_RIBS["w"] / 2, BACK - 0.01,
                      BACK + BATTERY_RIBS["h"], loc=(0, by, 0)) for i, by in enumerate(BATTERY_RIBS["y"])]
-    # עמוד לשרוך בפינה התחתונה-שמאלית, מאחורי החריץ בתפר
-    ly = -IN_L / 2 + LANYARD["post_in"]
-    adds.append(rr_prism("lanyard_post", LANYARD["post_d"], LANYARD["post_d"], LANYARD["post_d"] / 2, BACK - 0.01,
-                         SPLIT_Z - SKIRT_H - 0.3, loc=(LANYARD["x"], ly, 0)))
+    if LANYARD:   # עמוד לשרוך בפינה התחתונה-שמאלית, מאחורי החריץ בתפר
+        ly = -IN_L / 2 + LANYARD["post_in"]
+        adds.append(rr_prism("lanyard_post", LANYARD["post_d"], LANYARD["post_d"], LANYARD["post_d"] / 2, BACK - 0.01,
+                             SPLIT_Z - SKIRT_H - 0.3, loc=(LANYARD["x"], ly, 0)))
     if SOC_ZONE:
         adds.append(rr_prism("soc_pad", SOC_ZONE["w"], SOC_ZONE["l"], 1.0, BACK - 0.01, BACK_SOC,
                              loc=(SOC_ZONE["x"], SOC_ZONE["y"], 0)))
-    boolean(tub, adds, "UNION")
+    if adds:
+        boolean(tub, adds, "UNION")
+    boolean(tub, inside_marks(), "DIFFERENCE")
     clean_degenerate(tub)
     return tub
 
@@ -821,9 +843,72 @@ def build_screen_tray_floor():
                         loc=(TOP_WINDOW["x"], y1 + 2.5, 0)))
     for i, ax in enumerate(AIR_CHANNELS_X):     # השוליים לא סותמים את תעלות האוויר והאוזנייה
         cut.append(rr_prism(f"air_gap{i}", 4.6, 3.0, 0.3, zf - 1, zp, loc=(ax, SKIRT_IN_L / 2 + 1.2, 0)))
+    cut += post_recesses()
     boolean(fl, cut, "DIFFERENCE")
     clean_degenerate(fl)
     return fl
+
+
+def post_base(name, pid, z0, z1, grow=0.0):
+    """בסיס העמוד סביב (x, y) של הבורג: קצר לכיוון הדופן, ארוך פנימה. grow = המקום הפנוי בשקע מכל צד."""
+    x, y = BOARD_POSTS[pid]
+    side = 1 if x > 0 else -1
+    out, inn = POST["base_out"] + grow, POST["base_in"] + grow
+    return rr_prism(name, out + inn, POST["base_w"] + 2 * grow, 1.0 if not grow else 0.6, z0, z1,
+                    loc=(x + side * (out - inn) / 2, y, 0))
+
+
+def post_recesses():
+    """שקעים בתחתית המדף, שבהם מדביקים את העמודים. בעומק השוליים (0.4), אז נשארים 0.6 בין הדבק למסך."""
+    _, _, zf, zp, _ = floor_geom()
+    out = []
+    for pid, (x, y) in BOARD_POSTS.items():
+        out.append(post_base(f"recess_{pid}", pid, zf - 1, zp, grow=POST_FLOAT))
+        if abs(x) > 15:         # ליד הדופן: השקע פתוח עד קצה השוליים
+            out.append(rr_prism(f"recess_edge_{pid}", 6.0, POST["base_w"] + 2 * POST_FLOAT, 0.3, zf - 1, zp,
+                                loc=(math.copysign(IN_W / 2 - 1.0, x), y, 0)))
+    return out
+
+
+def build_post(pid="T", h=None, pilot=None, marks=0):
+    """עמוד רופף אחד, במקום שלו במארז. marks = כמה חריצים בשפת הבסיס (המספר של הגובה)."""
+    _, _, zf, zp, _ = floor_geom()
+    h, pilot = h or POST["h"], pilot or POST["pilot"]
+    x, y = BOARD_POSTS[pid]
+    side = 1 if x > 0 else -1
+    o = post_base(f"post_{pid}", pid, zf, zp)
+    d = POST["od"]
+    boolean(o, [rr_prism("stem", d, d, d / 2, zf - h, zp - 0.05, loc=(x, y, 0))], "UNION")
+    cut = [rr_prism("pilot", pilot, pilot, pilot / 2, zf - h - 1, zp + 1, loc=(x, y, 0))]
+    for i in range(marks):
+        cut.append(rr_prism(f"mark{i}", 1.4, 0.7, 0.1, zf - 1, zp + 1,
+                            loc=(x - side * POST["base_in"], y + (i - (marks - 1) / 2) * 1.4, 0)))
+    boolean(o, cut, "DIFFERENCE")
+    clean_degenerate(o)
+    return o
+
+
+def inside_marks():
+    """סימנים חרוטים בפנים הגב (נראים כשמסתכלים לתוכו): פינות של כל אזור, עיגול מול כל מגע, ומספר."""
+    z0, z1 = BACK - MARK_DEPTH, BACK + 1
+    out = []
+
+    for num, a in ANTENNAS.items():
+        (x0, x1), (t0, t1) = a["x"], a["ft"]
+        ya, yb, ml = from_top(t1), from_top(t0), a.get("mark", MARK_LEN)
+        for cx, sx in ((x0, 1), (x1, -1)):
+            for cy, sy in ((ya, 1), (yb, -1)):
+                if abs(cx) > IN_W / 2 - 1.5 or abs(cy) > IN_L / 2 - 1.5:
+                    continue        # על העיגול הפנימי: שם הדופן היא הסימן
+                pts = [(0, 0), (ml, 0), (ml, MARK_W), (MARK_W, MARK_W), (MARK_W, ml), (0, ml)]
+                pts = [(cx + sx * px, cy + sy * py) for px, py in pts]
+                out.append(poly_prism("corner", pts if sx * sy > 0 else pts[::-1], z0, z1))
+        for px, pt in a["contacts"]:
+            out.append(rr_prism("dot", 1.6, 1.6, 0.8, z0, z1, loc=(px, from_top(pt), 0)))
+        t = text_mesh(str(num), 4.4, BACK, MARK_DEPTH, FONT_TEXT, name=f"zone{num}")
+        t.location.x, t.location.y = a["label"][0], from_top(a["label"][1])
+        out.append(t)
+    return out
 
 
 def seam_vents(for_front):
@@ -837,8 +922,9 @@ def seam_vents(for_front):
         out.append(rr_prism(f"seam_vent{i}", x1 - x0, d, 0.2, SPLIT_Z - SEAM_VENT_H, z1, loc=((x0 + x1) / 2, y, 0)))
     d = 2 * (WALL + SKIRT_GAP + SKIRT_T) + 1
     lz1 = SPLIT_Z if for_front else SPLIT_Z + 1
-    out.append(rr_prism("lanyard_slot", LANYARD["slot_w"], d, 0.4, SPLIT_Z - LANYARD["slot_h"], lz1,
-                        loc=(LANYARD["x"], -BODY_L / 2, 0)))
+    if LANYARD:
+        out.append(rr_prism("lanyard_slot", LANYARD["slot_w"], d, 0.4, SPLIT_Z - LANYARD["slot_h"], lz1,
+                            loc=(LANYARD["x"], -BODY_L / 2, 0)))
     if for_front:   # #26: תעלות בקיר העליון של המגש, מתחת לרצפה ועד חריץ התפר
         y0, y1, depth = tray_geom()
         for i, ax in enumerate(AIR_CHANNELS_X):
@@ -1281,6 +1367,13 @@ def check_mesh(obj):
 
 def check_design():
     issues = []
+    for pid, (px, _) in BOARD_POSTS.items():
+        if abs(px) + POST["od"] / 2 + POST_FLOAT > IN_W / 2:
+            issues.append(f"עמוד {pid} נוגע בדופן")
+    if CABLE_SIDE < 0:
+        issues.append("המשולש בצד שמאל חותך את השקע של עמוד T")
+    if min(POST["od"] / 2 - p / 2 for p in POST_PILOTS) < 0.8:
+        issues.append("הדופן של העמודים דקה מדי סביב הבורג")
     for name, h in (("USB", USB["h"]), ("top_window", TOP_WINDOW["h"]), ("SIM", SIM["h"]), ("volume", VOLUME["h"])):
         pz = SIM["z"] if name == "SIM" else PORT_Z
         m = min(pz - h / 2 - BACK, SPLIT_Z - (pz + h / 2))
