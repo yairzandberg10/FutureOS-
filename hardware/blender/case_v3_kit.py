@@ -2,8 +2,8 @@
 #  ערכת הדפסה לגוף v3: קודם חלקי ניסיון קטנים ומד התאמה, אחר כך הגוף המלא.
 #  הרצה:  python3 case_v3_kit.py [תיקיית פלט]     (או blender -b -P case_v3_kit.py)
 #  פלט:
-#    board/  - board_plate.3mf: המדף, העמודים שמחזיקים את הלוח, שבלונות לאנטנות והגבהות. להדפיס ראשון
-#    test/   - test_plate.3mf + STL לכל חלק ניסיון
+#    test/   - test_plate.3mf + STL לכל חלק ניסיון: מושב המסך, לוחית עם התושבות, תפס בשלוש עוצמות, מד. להדפיס ראשון
+#    antennas/ - שבלונות לאנטנות והגבהות
 #    model/  - המודל המורכב: כל חלק בשם שלו ובמקום שלו (STL), וקובץ GLB אחד
 #    alt/    - גב בלי תמיכות (שיפוע 45°)
 #  המגש המלא עצמו נבנה ב-qin_f22_pro_case_v3.py עם V3_A1MINI=1.
@@ -21,6 +21,7 @@ import bpy
 from mathutils import Matrix
 import qin_f22_pro_case_v3 as C
 
+CLIP_GRABS = (0.2, 0.3, 0.4)    # תפסי הניסיון 1, 2, 3
 GAUGE_T = C.WALL            # עובי הדופן, כדי שההרגשה תהיה כמו בגוף
 GAUGE_SIM_L = (14.2, 14.7, 15.2, 15.7)
 GAUGE_SIM_H = (2.2, 2.6, 3.0, 3.4)
@@ -131,7 +132,7 @@ def build_lifts():
 
 def build_screw_coupon():
     """איזה חור מתאים לבורג המקורי: 1-6 = 1.1 עד 1.6. בעומק של העמוד."""
-    t = C.POST["h"] + C.FLOOR_FLANGE_T
+    t = C.BOSS["h"] + C.PLATE_T - C.BOSS["floor"]
     o = C.rr_prism("screw_coupon", 42.0, 9.0, 1.0, 0, t)
     cut = []
     for i in range(6):
@@ -145,19 +146,22 @@ def build_screw_coupon():
     return o
 
 
-def crop(obj, name, y0, y1):
+def crop(obj, name, x=(-40, 40), t=(-5, 160), z=(-5, 20), marks=0):
+    """חותך חלק אמיתי לחלק ניסיון. t = מ"מ מהקצה העליון. marks = כמה חריצים בשפה (המספר של התפס)."""
     c = obj.copy()
     c.data = obj.data.copy()
     bpy.context.scene.collection.objects.link(c)
-    C.boolean(c, [C.rr_prism("crop", 100, y1 - y0, 0.01, -5, 20, loc=(0, (y0 + y1) / 2, 0))], "INTERSECT")
+    C.boolean(c, [C.slab("crop", x[0], x[1], C.from_top(t[1]), C.from_top(t[0]), *z)], "INTERSECT")
+    if marks:
+        C.boolean(c, [C.slab(f"m{i}", x[1] - 0.8, x[1] + 1, C.from_top(t[0] + 3 + 2.4 * i), C.from_top(t[0] + 2 + 2.4 * i), -5, 20)
+                      for i in range(marks)], "DIFFERENCE")
     C.clean_degenerate(c)
     c.name = name
     return c
 
 
 def build_assembly():
-    parts = dict(back_housing=C.build_back_housing(), front_housing=C.build_front_housing(),
-                 screen_shelf=C.build_screen_tray_floor())
+    parts = dict(back_housing=C.build_back_housing(), front_housing=C.build_front_housing())
     caps = C.build_keys_in_place()
     bpy.context.view_layer.update()
     keymat, legends, loose, _ = C.build_keymat(caps)
@@ -169,14 +173,11 @@ def build_assembly():
     for n, o in parts.items():
         o.name = o.data.name = n
         C.clean_degenerate(o)
-    for n, pid in (("board_post_top", "T"), ("board_post_volume_side", "L"), ("board_post_sim_side", "R")):
-        o = parts[n] = C.build_post(pid)
-        o.name = o.data.name = n
     return parts
 
 
 def main(out):
-    for d in ("board", "test", "model", "alt"):
+    for d in ("test", "antennas", "model", "alt"):
         os.makedirs(os.path.join(out, d), exist_ok=True)
     C.clear_scene()
     rep = {}
@@ -188,52 +189,33 @@ def main(out):
         o.select_set(o in list(parts.values()))
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, "model", "case-v3-assembled.glb"), use_selection=True)
 
-    # מה שמחזיק את הלוח והאנטנות: המדף האמיתי, עמודים ב-5 גבהים, בורג ניסיון, שבלונות והגבהות
     cards = build_antenna_cards()
     for o in cards:
         rep["model/" + o.name] = C.check_mesh(o)
         C.export_stl(o, os.path.join(out, "model", o.name + ".stl"))
-    shelf = parts["screen_shelf"].copy()
-    shelf.data = shelf.data.copy()
-    bpy.context.scene.collection.objects.link(shelf)
-    board = [("screen_shelf", shelf, True, 0, []), ("screw_coupon", build_screw_coupon(), False, 0, []),
-             (cards[0].name, cards[0], True, 1, []), (cards[1].name, cards[1], True, 1, [])]
-    for i, h in enumerate(C.POST_HEIGHTS):
-        for k in range(3):
-            board.append((f"post_h{i + 1}_{'abc'[k]}", C.build_post("R", h, marks=i + 1), True, 3 + k, []))
-    board += [(o.name, o, False, 2, []) for o in build_lifts()]
-    rep["board_layout"] = C.a1_plate(board)
-    for n, o, *_ in board:
-        rep["board/" + n] = dict(C.check_mesh(o), islands=C.count_islands(o))
-        C.export_stl(o, os.path.join(out, "board", n + ".stl"))
-    C.write_3mf(os.path.join(out, "board", "board_plate.3mf"), [(n, o, None) for n, o, *_ in board])
-    # אותם עמודים עם חור אחר לבורג
-    for p in C.POST_PILOTS:
-        if p == C.POST["pilot"]:
-            continue
-        ps = [(f"post_h{i + 1}_{'abc'[k]}", C.build_post("R", h, p, i + 1), True, k, [])
-              for i, h in enumerate(C.POST_HEIGHTS) for k in range(3)]
-        C.a1_plate(ps)
-        rep[f"board/posts_{p}"] = dict(ok=all(C.check_mesh(o)["ok"] for _, o, *_ in ps), size_mm=None)
-        C.write_3mf(os.path.join(out, "board", f"posts_only_hole_{p}.3mf"), [(n, o, None) for n, o, *_ in ps])
 
-    # חלקי ניסיון, חתוכים מהחלקים האמיתיים
-    top = C.BODY_L / 2 + 5
-    k0, k1 = C.ROW_Y[3] - C.PITCH / 2, C.ROW_Y[2] + C.PITCH / 2
-    test = [
-        ("test1_back_top", crop(parts["back_housing"], "test1_back_top", C.from_top(46), top), True, 0, []),
-        ("test2_front_top", crop(parts["front_housing"], "test2_front_top", C.from_top(42), top), True, 0, []),
-        ("test0_gauge", build_gauge(), False, 0, []),
-        ("test2_shelf_top", crop(parts["screen_shelf"], "test2_shelf_top", C.from_top(42), top), True, 1, []),
-        ("test4_back_bottom", crop(parts["back_housing"], "test4_back_bottom", -C.BODY_L / 2 - 5, C.from_top(128)), True, 1, []),
-        ("test3_front_keys", crop(parts["front_housing"], "test3_front_keys", k0, k1), True, 1, []),
-        ("test3_keymat", crop(parts["keymat"], "test3_keymat", k0, k1), True, 1, []),
-    ]
-    rep["test_layout"] = C.a1_plate(test)
-    for n, o, *_ in test:
-        rep["test/" + n] = dict(C.check_mesh(o), islands=C.count_islands(o))
-        C.export_stl(o, os.path.join(out, "test", n + ".stl"))
-    C.write_3mf(os.path.join(out, "test", "test_plate.3mf"), [(n, o, None) for n, o, *_ in test])
+    def plate(folder, items):
+        rep[folder + "_layout"] = C.a1_plate(items)
+        for n, o, *_ in items:
+            rep[f"{folder}/{n}"] = dict(C.check_mesh(o), islands=C.count_islands(o))
+            C.export_stl(o, os.path.join(out, folder, n + ".stl"))
+        C.write_3mf(os.path.join(out, folder, f"{folder}_plate.3mf"), [(n, o, None) for n, o, *_ in items])
+
+    # חלקי ניסיון, חתוכים מהחלקים האמיתיים (חוץ מהמד ומפס הברגים)
+    front = parts["front_housing"]
+    test = [("test1_screen_seat", crop(front, "test1_screen_seat", t=(-5, 89.6), z=(C.SEAM_Z, 20)), True, 0, []),
+            ("test2_board_plate", crop(front, "test2_board_plate", x=(-26.9, 26.9), t=(8.6, 62.0), z=(-5, C.PLATE_Z1)), True, 0, []),
+            ("gauge", build_gauge(), False, 1, []), ("screw_coupon", build_screw_coupon(), False, 1, [])]
+    for i, g in enumerate(CLIP_GRABS):
+        same = g == C.CLIP["grab"]
+        f = front if same else C.build_front_housing(g)
+        b = parts["back_housing"] if same else C.build_back_housing(g)
+        box_ = dict(x=(-40, -15.8), t=(49.0, 75.0), marks=i + 1)
+        test += [(f"test3_clip{i + 1}_front", crop(f, f"test3_clip{i + 1}_front", **box_), True, 2, []),
+                 (f"test3_clip{i + 1}_back", crop(b, f"test3_clip{i + 1}_back", **box_), True, 2, [])]
+    plate("test", test)
+    plate("antennas", [(cards[0].name, cards[0], True, 0, []), (cards[1].name, cards[1], True, 0, [])]
+          + [(o.name, o, False, 1, []) for o in build_lifts()])
 
     # חלופות
     alt = []
