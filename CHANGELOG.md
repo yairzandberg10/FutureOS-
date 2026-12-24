@@ -8,7 +8,7 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 Found by reading the code. Built, unit-tested and run on the emulator in CI, not yet tried on the phone.
 
-- **Closed phone:** app packages (apk, apks, xapk, apkm) no longer open from Files ("open in another app") or from Bluetooth. A sold phone also blocks work profiles, and the launcher code that shows hidden apps does nothing on it.
+- **Closed phone:** app packages (apk, apks, xapk, apkm) no longer open from Files ("open in another app") or from Bluetooth. A sold phone also blocks work profiles, and the launcher code that shows hidden apps does nothing on it. The voice assistant opens only the apps the home screen shows. On a sold phone, QR links, the web search tile and the app details screen no longer open a browser or hidden system apps.
 - **Lock screen:** the call key on the PIN screen opens the emergency dialer. The phone locks again when the call or the dialer ends. An action chosen while unlocking no longer runs if the phone locked again meanwhile.
 - **Status bar speed:** the accessibility service waited 500 ms after every window change, and started over on each new event. The delay is gone, so the bar colour and the lock after a call react at once.
 - **Messages:** replies go out from the SIM that received the message. A slow load of one conversation no longer shows inside another. "Read" is sent only when the conversation is visible and the phone unlocked. A message stuck on "sending" is marked failed after 15 minutes. A chat message that could not be stored stays on the server. Resending no longer loses the original when it fails.
@@ -18,6 +18,8 @@ Found by reading the code. Built, unit-tested and run on the emulator in CI, not
 - **Calendar:** editing an event of several days keeps its length. The editor stays open if saving fails.
 - **Files:** the PDF viewer no longer crashes when closed while drawing a page, or on very large pages.
 - **Music:** a song that cannot play is skipped. Play works after the queue ends. The playing position is saved without rewriting all playlists every five seconds.
+- **Fitness:** a GPS workout keeps measuring with the screen off (foreground service). It also starts measuring when location is turned on after the workout began.
+- **Assistant, Navigation:** the microphone and the speech model are freed when the keyboard closes during dictation. Losing the network no longer gives the phone a new navigation identity.
 - **Notes, Recorder, Camera, Gallery, Keyboard:** an unfinished list item is kept on exit. A recording is saved when the phone shuts down. A video stopped by a call or a full storage is kept, and the camera comes back after another app used it. The gallery refreshes on return. The dictionary copy survives a sudden shutdown.
 
 ### Bright status bar over dark apps (2026-12-23)
