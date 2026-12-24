@@ -80,6 +80,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
      *  בתוך בורר האפליקציות, ונשארת פתוחה לדקה אחת בלבד ואז נסגרת שוב מעצמה -
      *  אין שום פעולה להסיר את הנעילה מוקדם או "לחזור אחורה" מהמצב הזה, רק הטיימר. */
     fun unlockAllApps() {
+        // בטלפון שנמכר (ro.futureos.locked=1) הקוד לא עושה כלום: הוא קוד קבוע שזהה בכל
+        // המכשירים, והוא היה פותח גם אפליקציות מערכת שהוסתרו בכוונה.
+        if (com.future.futurelauncher.logic.SoldPhone.isLocked()) return
         restrictToDefaultApps = false
         relockJob?.cancel()
         relockJob = viewModelScope.launch {

@@ -124,25 +124,35 @@ fun WorkoutTemplateScreen(
     var hasLocationPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED)
     }
+    fun startTracking() {
+        tracker.start()
+        if (tracker.isTracking) com.future.fitness.location.WorkoutService.start(context, title)
+    }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         // נדרש המיקום המדויק: מיקום משוער לא מספיק למדידת מרחק.
         val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true
         hasLocationPermission = granted
-        if (granted) tracker.start()
+        if (granted && !tracker.isTracking) startTracking()
     }
     LaunchedEffect(Unit) {
         if (usesGps) {
-            if (hasLocationPermission) tracker.start() else permissionLauncher.launch(RUN_LOCATION_PERMISSIONS)
+            if (hasLocationPermission) startTracking() else permissionLauncher.launch(RUN_LOCATION_PERMISSIONS)
         }
     }
     // בלי זה, יציאה במקש "חזור" (במקום סיום רשמי דרך onFinish) משאירה את
     // ה-LocationListener רשום לצמיתות - GPS ימשיך לפעול ברקע ומנקז סוללה.
     DisposableEffect(Unit) {
-        onDispose { if (usesGps) tracker.stop() }
+        onDispose {
+            if (usesGps) {
+                tracker.stop()
+                com.future.fitness.location.WorkoutService.stop(context)
+            }
+        }
     }
 
     var elapsedSec by remember { mutableIntStateOf(0) }
     var running by remember { mutableStateOf(true) }
+    var finished by remember { mutableStateOf(false) }
     // יציאה באמצע אימון (אחרי שהתחיל) דורשת אישור - אחרת כל הנתונים הולכים לאיבוד.
     var confirmExit by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = elapsedSec > 0) { confirmExit = true }
@@ -164,6 +174,8 @@ fun WorkoutTemplateScreen(
             val passedMs = now - lastTick
             lastTick = now
             if (!running) carryMs = 0L
+            // המיקום היה כבוי בתחילת האימון והודלק אחר כך: קודם המדידה לא התחילה עד אימון חדש
+            if (usesGps && running && !finished && hasLocationPermission && !tracker.isTracking) startTracking()
             if (running) {
                 carryMs += passedMs
                 val seconds = (carryMs / 1000).toInt()
@@ -319,6 +331,7 @@ fun WorkoutTemplateScreen(
             }
             FocusableItem(
                 onClick = {
+                    finished = true
                     if (usesGps) tracker.stop()
                     val minutes = maxOf(1, Math.round(elapsedSec / 60f))
                     val distanceKm = if (usesGps) tracker.distanceKm() else null

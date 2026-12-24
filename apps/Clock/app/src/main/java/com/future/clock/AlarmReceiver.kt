@@ -31,7 +31,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // הרשאת מעורר מדויק נשללה או ניתנה מחדש - מתזמנים מחדש עם השיטה הנכונה.
             android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
                 Log.i(TAG, "${intent.action} - rescheduling all enabled alarms")
-                AlarmLogic.rescheduleAll(context)
+                AlarmLogic.rescheduleAll(context, afterBoot = intent.action == Intent.ACTION_BOOT_COMPLETED)
             }
             ACTION_ALARM_FIRED -> {
                 val alarmId = intent.getIntExtra(EXTRA_ALARM_ID, -1)

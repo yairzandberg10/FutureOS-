@@ -54,6 +54,7 @@ import java.util.Locale
  * מקשים:
  *  - OK: פתיחה (אם הפנים זוהו / אין קוד) או מעבר להזנת קוד
  *  - ספרות: מתחילות להזין קוד ישירות
+ *  - מקש השיחה במסך הקוד: חייגן החירום (גם כשהקוד נעול אחרי ניסיונות שגויים)
  *  - חזור / Menu קצר: הקיצור השמאלי / הימני (פנס עובד גם בלי זיהוי)
  *  - Menu ארוך: עריכת מסך הנעילה (אחרי זיהוי)
  *  - מטה/מעלה: מעבר בין ההתראות, OK פותח את ההתראה אחרי זיהוי
@@ -85,6 +86,8 @@ class LockScreenController(
     var locked = false
         private set
     private var suspended = false
+    /** עד מתי (elapsedRealtime) חייגן החירום שהופעל מכאן רשאי לפנות את מסך הנעילה. */
+    private var emergencyUntil = 0L
 
     private val menuLongPress = Runnable {
         menuLongPressFired = true
@@ -333,8 +336,9 @@ class LockScreenController(
         // אנימציית היציאה (המסך עולה ודועך) ואז מסירים את החלון
         main.postDelayed({
             if (!locked) removeWindow()
-            action?.invoke()
             unseen?.let { showFailedAttemptsNotice(it) }
+            // ננעל שוב בזמן האנימציה (המסך נכבה): לא פותחים אפליקציה מתחת לנעילה
+            if (!locked) action?.invoke()
         }, 300)
     }
 
@@ -399,6 +403,7 @@ class LockScreenController(
         if (!locked || pkg == null) return
         val isAlarm = pkg == CLOCK_PACKAGE && cls?.endsWith("AlarmRingActivity") == true
         if (!suspended && isAlarm) { suspend(); return }
+        if (!suspended && EmergencyWindow.isEmergencyDialer(pkg, cls) && SystemClock.elapsedRealtime() < emergencyUntil) { suspend(); return }
         if (!suspended) return
         // בזמן שיחה/מעורר מותר רק מה שקשור אליהם. שעון: רק מסך הצלצול (לא רשימת
         // השעונים). FutureUI: רק חלונות overlay שלו, לא מסכי ההגדרות. כל חלון אחר
@@ -411,9 +416,15 @@ class LockScreenController(
             "android", "com.android.systemui" -> true
             CLOCK_PACKAGE -> isAlarm || cls == null || !cls.endsWith("Activity")
             service.packageName -> cls == null || !cls.endsWith("Activity")
-            else -> false
+            // חייגן החירום עצמו; מסכי מערכת של השיחה רק כל עוד יש שיחה
+            else -> EmergencyWindow.mayStay(pkg, cls) || (pkg in EmergencyWindow.CALL_UI_PACKAGES && isInCall())
         }
-        if (!allowed) resume()
+        if (!allowed) { resume(); return }
+        // שיחה יוצאת (חירום) לא שולחת לנו "השיחה נגמרה" - עוקבים בעצמנו ונועלים כשהיא נגמרת
+        if (pkg == DIALER_PACKAGE || pkg in EmergencyWindow.CALL_UI_PACKAGES) {
+            main.removeCallbacks(callWatch)
+            main.postDelayed(callWatch, 1_000)
+        }
     }
 
     private fun resume() {
@@ -498,7 +509,7 @@ class LockScreenController(
         if (event.action != KeyEvent.ACTION_DOWN) return true
         // ספרה שמוחזקת קצת יותר מדי שולחת ACTION_DOWN חוזרים (repeatCount > 0) - קודם כל
         // אחד מהם נוסף לקוד, והקוד הנכון נקלט כשגוי ונספר ככישלון.
-        if (event.repeatCount > 0 && digitOf(code) != null) return true
+        if (event.repeatCount > 0 && (digitOf(code) != null || code == KeyEvent.KEYCODE_CALL)) return true
         when (state.mode) {
             LockMode.PIN -> onPinKey(code)
             LockMode.EDIT -> onEditKey(code)
@@ -544,6 +555,7 @@ class LockScreenController(
         val digit = digitOf(code)
         when {
             digit != null -> appendDigit(digit)
+            code == KeyEvent.KEYCODE_CALL -> startEmergencyDialer()
             code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_DEL -> {
                 if (pinBuffer.isNotEmpty()) {
                     pinBuffer.setLength(pinBuffer.length - 1)
@@ -553,6 +565,24 @@ class LockScreenController(
                     pendingAction = null
                 }
             }
+        }
+    }
+
+    /** חיוג חירום מתוך מסך הקוד: מפעיל את חייגן החירום של המערכת; החלון מתפנה כשהוא בחזית. */
+    private fun startEmergencyDialer() {
+        try {
+            val intent = EmergencyWindow.DIAL_ACTIONS
+                .map { Intent(it).setPackage(EmergencyWindow.PHONE_PACKAGE) }
+                .firstOrNull { it.resolveActivity(service.packageManager) != null }
+            if (intent == null) {
+                Log.e(TAG, "no emergency dialer on this phone")
+                return
+            }
+            emergencyUntil = SystemClock.elapsedRealtime() + EMERGENCY_WINDOW_MS
+            service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Log.e(TAG, "emergency dialer failed", e)
+            emergencyUntil = 0L
         }
     }
 
@@ -1061,5 +1091,6 @@ class LockScreenController(
         private const val TICK_MS = 3_000L
         private const val FULL_REFRESH_MS = 10_000L
         private const val BATTERY_MIN_GAP_MS = 5_000L
+        private const val EMERGENCY_WINDOW_MS = 15_000L
     }
 }

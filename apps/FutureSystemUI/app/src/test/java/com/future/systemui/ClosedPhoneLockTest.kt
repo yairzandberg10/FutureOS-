@@ -27,7 +27,7 @@ class ClosedPhoneLockTest {
         val r = ClosedPhoneLock.RESTRICTIONS
         for (key in listOf(
             "no_install_unknown_sources_globally", "no_install_unknown_sources", "no_debugging_features",
-            "no_safe_boot", "no_add_user", "no_config_credentials", "no_config_vpn",
+            "no_safe_boot", "no_add_user", "no_add_managed_profile", "no_config_credentials", "no_config_vpn",
             "no_physical_media", "no_usb_file_transfer",
         )) assertTrue(key, key in r)
         assertFalse("no_factory_reset" in r)

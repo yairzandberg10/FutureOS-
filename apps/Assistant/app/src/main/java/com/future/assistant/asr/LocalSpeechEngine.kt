@@ -246,7 +246,11 @@ class LocalSpeechEngine(private val context: Context) {
                 // לא נשאר קובץ חלקי שנראה תקין בהפעלה הבאה.
                 val tmp = File(context.filesDir, "$name.tmp")
                 context.assets.open(name).use { input ->
-                    FileOutputStream(tmp).use { output -> input.copyTo(output) }
+                    FileOutputStream(tmp).use { output ->
+                        input.copyTo(output, 256 * 1024)
+                        // על הדיסק לפני שינוי השם: כיבוי מיד אחרי ההעתקה השאיר מודל פגום לתמיד
+                        output.fd.sync()
+                    }
                 }
                 check(tmp.renameTo(outFile)) { "rename $tmp failed" }
             }

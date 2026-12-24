@@ -118,6 +118,8 @@ object AlarmLogic {
     private const val SNOOZE_AT_PREFIX = "snooze_at_"
     /** נודניק שהמועד שלו עבר בזמן שהמכשיר היה כבוי עוד יצלצל עד כמה זמן אחריו. */
     private const val SNOOZE_LATE_LIMIT_MILLIS = 30 * 60 * 1000L
+    /** המועד המדויק של מעורר חד-פעמי, כדי לדעת אחרי הפעלה מחדש אם הוא כבר עבר. */
+    private const val ONCE_AT_PREFIX = "once_at_"
     /** העתק של הרשימה הפגומה - שמירה הבאה דורסת את ALARMS_KEY, ובלי זה הנתונים הולכים לאיבוד. */
     private const val ALARMS_CORRUPT_KEY = "alarms_list_corrupt"
     private val gson = Gson()
@@ -235,8 +237,9 @@ object AlarmLogic {
      * לא שורדות אתחול מכשיר - בלי הקריאה הזאת, כל האזעקות המופעלות פשוט
      * מפסיקות לצלצל אחרי כל reboot בלי שום סימן למשתמש.
      */
-    fun rescheduleAll(context: Context) {
+    fun rescheduleAll(context: Context, afterBoot: Boolean = false) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        if (afterBoot) handleMissedOneTimeAlarms(context)
         getAlarms(context).forEach { alarm ->
             if (alarm.isEnabled) scheduleAlarm(context, alarmManager, alarm)
             // גם למעורר כבוי: מעורר חד-פעמי כבוי כבר בזמן שהנודניק שלו ממתין.
@@ -245,6 +248,43 @@ object AlarmLogic {
         // טיימר שרץ לא שורד אתחול/שינוי שעה ב-AlarmManager - מתזמנים אותו מחדש לשעת הסיום.
         runningTimer(context)?.let { (end, total) -> scheduleTimer(context, end, total) }
     }
+
+    /**
+     * מעורר חד-פעמי שהמועד שלו עבר כשהטלפון היה כבוי. בלי זה הוא תוזמן ל"פעם הבאה" וצלצל למחרת
+     * באותה שעה, בלי שמישהו ביקש. עבר ממש עכשיו - מצלצל מיד; אחרת מסומן ככבוי, כמו אחרי צלצול.
+     * רק בהפעלה: בשינוי שעה ידני אי אפשר לדעת אם המועד עבר או שהשעון תוקן.
+     */
+    private fun handleMissedOneTimeAlarms(context: Context) {
+        val now = System.currentTimeMillis()
+        val alarms = getAlarms(context)
+        val updated = alarms.map { alarm ->
+            if (!alarm.isEnabled || alarm.days.isNotEmpty()) return@map alarm
+            when (missedState(prefs(context).getLong(onceAtKey(alarm.id), 0L), now)) {
+                MissedState.PENDING -> alarm
+                MissedState.RING_NOW -> {
+                    // כמו נודניק שאיחר: מתוזמן לעוד רגע, והמעורר עצמו מסומן ככבוי
+                    prefs(context).edit().putLong(snoozeAtKey(alarm.id), now + 1_000L).apply()
+                    alarm.copy(isEnabled = false)
+                }
+                MissedState.EXPIRED -> alarm.copy(isEnabled = false)
+            }
+        }
+        if (updated == alarms) return
+        prefs(context).edit().putString(ALARMS_KEY, gson.toJson(updated)).apply()
+        updated.filter { !it.isEnabled }.forEach { prefs(context).edit().remove(onceAtKey(it.id)).apply() }
+        FutureContentWidget.refresh(context, ClockWidgetProvider::class.java)
+    }
+
+    internal enum class MissedState { PENDING, RING_NOW, EXPIRED }
+
+    /** [at] = 0: מעורר מגרסה קודמת, בלי מועד שמור - מתנהג כמו קודם. */
+    internal fun missedState(at: Long, now: Long): MissedState = when {
+        at == 0L || at > now -> MissedState.PENDING
+        now - at <= SNOOZE_LATE_LIMIT_MILLIS -> MissedState.RING_NOW
+        else -> MissedState.EXPIRED
+    }
+
+    private fun onceAtKey(alarmId: Int) = "$ONCE_AT_PREFIX$alarmId"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -328,6 +368,9 @@ object AlarmLogic {
             context, alarm.id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val triggerAt = nextTriggerMillis(alarm)
+        prefs(context).edit().apply {
+            if (alarm.days.isEmpty()) putLong(onceAtKey(alarm.id), triggerAt) else remove(onceAtKey(alarm.id))
+        }.apply()
         if (alarmManager.canScheduleExactAlarms()) {
             // setAlarmClock ולא setExactAndAllowWhileIdle: זה ה-API של שעון מעורר -
             // לא נדחה במצב Doze עמוק, והמערכת יודעת שיש אזעקה קרובה (getNextAlarmClock).
@@ -359,6 +402,7 @@ object AlarmLogic {
             context, alarm.id, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
         )
         if (pendingIntent != null) alarmManager.cancel(pendingIntent)
+        prefs(context).edit().remove(onceAtKey(alarm.id)).apply()
     }
 
     /**

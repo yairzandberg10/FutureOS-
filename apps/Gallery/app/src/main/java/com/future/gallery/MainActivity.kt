@@ -115,8 +115,10 @@ class MainActivity : ComponentActivity() {
 
             // קריאת MediaStore רצה ב-IO - על ה-main thread היא תקעה את המסך עם הרבה תמונות
             val loadScope = androidx.compose.runtime.rememberCoroutineScope()
+            val loadJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
             fun reloadItems() {
-                loadScope.launch {
+                loadJob[0]?.cancel()
+                loadJob[0] = loadScope.launch {
                     items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repository.getAllMedia() }
                     loaded = true
                 }
@@ -139,6 +141,9 @@ class MainActivity : ComponentActivity() {
                     if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                         val now = repository.hasMediaPermission()
                         if (now != hasPermission) hasPermission = now
+                        // חזרה לגלריה: תמונה שצולמה או נמחקה בינתיים (מצלמה, קבצים, הודעות).
+                        // בטעינה הראשונה LaunchedEffect כבר טוען.
+                        else if (now && loaded) reloadItems()
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)

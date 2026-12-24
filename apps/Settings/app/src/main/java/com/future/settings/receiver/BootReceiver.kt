@@ -11,7 +11,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val interactor = SystemInteractor(context)
         // מתזמנים מחדש רק את מה שהמשתמש הפעיל: שעות שינה ואכיפת טיימרים לאפליקציות
-        if (interactor.isSleepModeEnabled()) interactor.setSleepModeEnabled(true)
+        interactor.restoreSilenceAfterBoot()
         if (interactor.getAppTimers().isNotEmpty()) interactor.scheduleAppTimerChecks()
     }
 }

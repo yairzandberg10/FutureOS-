@@ -70,7 +70,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.future.sharednav.theme.FutureTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -483,7 +482,11 @@ fun AudioPlayerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
                 isPrepared = true
                 durationMs = player.duration
             }
-            player.setOnCompletionListener { isPlaying = false }
+            player.setOnCompletionListener {
+                isPlaying = false
+                // הקובץ נגמר: מחזירים את המיקוד, אחרת מוזיקה שהושהתה בשבילו לא ממשיכה
+                audioManager.abandonAudioFocusRequest(focusRequest)
+            }
             player.setOnErrorListener { _, _, _ ->
                 loadFailed = true
                 android.widget.Toast.makeText(context, tr("לא ניתן לנגן קובץ זה"), android.widget.Toast.LENGTH_SHORT).show()
@@ -595,10 +598,18 @@ fun PdfViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
     val rendererRef = remember(file) { mutableStateOf<PdfRenderer?>(null) }
     val pfdRef = remember(file) { mutableStateOf<ParcelFileDescriptor?>(null) }
 
+    // המסך נסגר. הסגירה עצמה ממתינה לעמוד שבאמצע רינדור: PdfRenderer שנסגר מתחת לרינדור
+    // פעיל מפיל את האפליקציה בקוד ה-native, בלי חריגה שאפשר לתפוס.
+    val closed = remember(file) { java.util.concurrent.atomic.AtomicBoolean(false) }
     DisposableEffect(file) {
         onDispose {
-            runCatching { rendererRef.value?.close() }
-            runCatching { pfdRef.value?.close() }
+            closed.set(true)
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                renderMutex.withLock {
+                    runCatching { rendererRef.value?.close() }
+                    runCatching { pfdRef.value?.close() }
+                }
+            }
         }
     }
 
@@ -614,15 +625,17 @@ fun PdfViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
                     pfd.close()
                     throw e
                 }
-                // המסך נסגר בזמן הטעינה - onDispose כבר רץ ולא יסגור את המשאבים האלה.
-                if (!isActive) {
-                    renderer.close()
-                    pfd.close()
-                    return@withContext
+                renderMutex.withLock {
+                    // המסך נסגר בזמן הטעינה - onDispose כבר רץ ולא יסגור את המשאבים האלה.
+                    if (closed.get()) {
+                        renderer.close()
+                        pfd.close()
+                    } else {
+                        pfdRef.value = pfd
+                        rendererRef.value = renderer
+                        pageCount = renderer.pageCount
+                    }
                 }
-                pfdRef.value = pfd
-                rendererRef.value = renderer
-                pageCount = renderer.pageCount
             } catch (e: Exception) {
                 loadFailed = true
             }
@@ -632,16 +645,19 @@ fun PdfViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
 
     suspend fun renderPage(index: Int): Bitmap? = renderMutex.withLock {
         withContext(Dispatchers.IO) {
-            val renderer = rendererRef.value ?: return@withContext null
+            val renderer = rendererRef.value?.takeUnless { closed.get() } ?: return@withContext null
             try {
                 renderer.openPage(index).use { page ->
-                    val scale = 2
-                    val bitmap = Bitmap.createBitmap(page.width * scale, page.height * scale, Bitmap.Config.ARGB_8888)
+                    val (w, h) = com.future.files.logic.PdfPageSize.bitmapSize(page.width, page.height)
+                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
                     bitmap.eraseColor(android.graphics.Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap
                 }
             } catch (e: Exception) {
+                null
+            } catch (e: OutOfMemoryError) {
+                // לא Exception: בלי לתפוס אותו עמוד גדול הפיל את האפליקציה
                 null
             }
         }
@@ -699,7 +715,8 @@ fun PdfViewerScreen(file: File, theme: FutureTheme, onBack: () -> Unit) {
                                     pageCache[index] = rendered
                                     while (pageCache.size > PDF_PAGE_CACHE_SIZE) {
                                         val farthest = pageCache.keys.maxByOrNull { kotlin.math.abs(it - index) } ?: break
-                                        pageCache.remove(farthest)?.recycle()
+                                        // בלי recycle: אם העמוד עוד מצויר בפריים הזה זו קריסה. ה-GC משחרר.
+                                        pageCache.remove(farthest)
                                     }
                                 }
                             }

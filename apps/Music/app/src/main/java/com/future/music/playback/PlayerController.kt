@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -66,6 +67,21 @@ class PlayerController(private val context: Context) {
         }, MoreExecutors.directExecutor())
     }
 
+    /**
+     * play() לבדו לא עושה כלום אחרי שהתור נגמר (ENDED) או אחרי שגיאה (IDLE) - כפתור הניגון
+     * נראה תקוע. תור שנגמר מתחיל מהשיר הראשון, ואחרי שגיאה הנגן מוכן מחדש.
+     */
+    private fun playOrRestart(player: Player) {
+        when (player.playbackState) {
+            Player.STATE_IDLE -> player.prepare()
+            Player.STATE_ENDED -> {
+                val first = player.currentTimeline.getFirstWindowIndex(player.shuffleModeEnabled)
+                if (first != C.INDEX_UNSET) player.seekTo(first, 0L)
+            }
+        }
+        player.play()
+    }
+
     fun disconnect() {
         disposed = true
         controller?.removeListener(listener)
@@ -95,7 +111,7 @@ class PlayerController(private val context: Context) {
 
     fun togglePlayPause() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else c.play()
+        if (c.isPlaying) c.pause() else playOrRestart(c)
     }
 
     fun seekTo(positionMs: Long) {

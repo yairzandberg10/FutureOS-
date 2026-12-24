@@ -89,6 +89,17 @@ class AlarmLogicTest {
         assertEquals(0, trigger.get(Calendar.SECOND))
         assertEquals(0, trigger.get(Calendar.MILLISECOND))
     }
+
+    @Test
+    fun `one-time alarm missed while the phone was off does not move to the next day`() {
+        val now = friday10am().timeInMillis
+        val minute = 60_000L
+        // מעורר מגרסה קודמת (בלי מועד שמור), או שעוד לא הגיע
+        assertEquals(AlarmLogic.MissedState.PENDING, AlarmLogic.missedState(0L, now))
+        assertEquals(AlarmLogic.MissedState.PENDING, AlarmLogic.missedState(now + minute, now))
+        assertEquals(AlarmLogic.MissedState.RING_NOW, AlarmLogic.missedState(now - 5 * minute, now))
+        assertEquals(AlarmLogic.MissedState.EXPIRED, AlarmLogic.missedState(now - 3 * 60 * minute, now))
+    }
 }
 
 class UniqueIdsTest {

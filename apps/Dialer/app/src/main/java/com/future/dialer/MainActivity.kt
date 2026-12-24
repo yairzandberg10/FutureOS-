@@ -440,7 +440,8 @@ class MainActivity : ComponentActivity() {
                     inCallViewModel.reject()
                     return true
                 }
-                if (isCallActive) {
+                // גם שיחה שעוד מחייגת, או שיחה בהמתנה - קודם מקש הניתוק לא עשה בהן כלום
+                if (com.future.dialer.telecom.canHangUp(currentCallState)) {
                     inCallViewModel.hangUp()
                     return true
                 }

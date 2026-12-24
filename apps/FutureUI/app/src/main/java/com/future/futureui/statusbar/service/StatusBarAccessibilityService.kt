@@ -422,7 +422,12 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
             runCatching { recentAppsManager.record(pkg, event.className?.toString()) }
             // צילום המסך לכרטיס שלה באחרונות - אחרי שהחלון סיים להיפתח
             if (pkg != null && recentAppsManager.isTop(pkg)) recentSnapshots.schedule(pkg, 900, ::isSnapshotTarget)
-            maybeReplaceSystemPowerMenu(pkg, event.className?.toString(), event)
+            if (pkg == "android" || pkg == "com.android.systemui") {
+                // חלון מערכת: נותנים לו לסיים לעלות. BACK שנשלח מוקדם מדי היה מגיע לאפליקציה
+                // שמתחת, והטקסטים שמזהים את תפריט הכיבוי עוד לא היו מוכנים.
+                val copy = AccessibilityEvent.obtain(event)
+                mainHandler.postDelayed({ maybeReplaceSystemPowerMenu(pkg, copy.className?.toString(), copy) }, SYSTEM_WINDOW_SETTLE_MS)
+            }
             lockController?.onForegroundChanged(pkg, event.className?.toString())
             if (pkg != null && pkg != packageName) onHome.value = pkg == HOME_PACKAGE
             // הגוון נדגם מיד כשהחלון החדש התחיל להצטייר, ושוב אחרי שהמעבר נגמר.
@@ -1045,6 +1050,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         private const val KEY_SNAPSHOT_DEBOUNCE_MS = 1500L
         /** לכל היותר צילום כזה אחד לאפליקציה בכל פרק הזמן הזה. */
         private const val KEY_SNAPSHOT_MIN_GAP_MS = 10_000L
+        private const val SYSTEM_WINDOW_SETTLE_MS = 300L
         const val ACTION_SHOW_POWER_MENU = "com.future.futureui.ACTION_SHOW_POWER_MENU"
         const val ACTION_LOCK_NOW = "com.future.futureui.ACTION_LOCK_NOW"
         private val POWER_MENU_CLASS_HINTS = listOf("globalactions", "ActionsDialog", "PowerMenu", "ShutdownDialog")

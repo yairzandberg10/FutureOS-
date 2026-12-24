@@ -46,6 +46,17 @@ class FileRulesTest {
     }
 
     @Test
+    fun appPackagesAreNeverOpened() {
+        for (name in listOf("a.apk", "A.APK", "b.apks", "c.xapk", "d.apkm", "e.apk ")) {
+            assertTrue(name, FileRules.isAppPackage(name))
+        }
+        assertTrue(FileRules.isAppPackage("photo.bin", "application/vnd.android.package-archive"))
+        assertFalse(FileRules.isAppPackage("apk"))
+        assertFalse(FileRules.isAppPackage("apk.pdf", "application/pdf"))
+        assertEquals(FileCategory.APK, FileRules.categoryOf("XAPK"))
+    }
+
+    @Test
     fun scriptsAreDetected() {
         assertTrue(FileRules.isScriptExtension("SH"))
         assertTrue(FileRules.isScriptExtension("py"))

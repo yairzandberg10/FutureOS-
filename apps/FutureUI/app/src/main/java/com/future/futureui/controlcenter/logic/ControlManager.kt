@@ -608,6 +608,8 @@ class ControlManager(private val context: Context) {
     }
 
     fun openSearch() {
+        // חיפוש ברשת פותח דפדפן - לא בטלפון שנמכר
+        if (com.future.futureui.security.ClosedPhoneLock.isLocked()) return
         try {
             val intent = Intent(Intent.ACTION_WEB_SEARCH)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

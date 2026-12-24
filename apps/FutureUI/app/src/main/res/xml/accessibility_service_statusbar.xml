@@ -7,6 +7,8 @@
     החבילה "android" - מזהים אותו רק לפי הטקסט שבו (כיבוי / הפעלה מחדש).
     flagRetrieveInteractiveWindows: לא מצלמים לכרטיס האחרונות כשהמקלדת פתוחה
     (הקלדה של סיסמה/קוד נראית בצילום, והוא נשמר בקובץ).
+    notificationTimeout=0: כל ערך אחר מעכב כל מעבר חלון באותו זמן, ומתחיל מחדש בכל אירוע
+    נוסף. עם 500 צבע שורת המצב והחזרת הנעילה אחרי שיחה הגיעו חצי שנייה מאוחר מדי.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
@@ -15,4 +17,4 @@
     android:canRetrieveWindowContent="true"
     android:canRequestFilterKeyEvents="true"
     android:canTakeScreenshot="true"
-    android:notificationTimeout="500" />
+    android:notificationTimeout="0" />

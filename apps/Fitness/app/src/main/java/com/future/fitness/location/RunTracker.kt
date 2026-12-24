@@ -50,7 +50,6 @@ class RunTracker(private val context: Context) {
         elevationGainMeters = 0.0
         altitudeAnchor = null
         currentSpeedKmh = null
-        isTracking = true
         try {
             val provider = when {
                 manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
@@ -59,6 +58,7 @@ class RunTracker(private val context: Context) {
                 else -> { isTracking = false; return }
             }
             manager.requestLocationUpdates(provider, 2000L, 3f, listener)
+            isTracking = true
         } catch (e: SecurityException) {
             isTracking = false
         }

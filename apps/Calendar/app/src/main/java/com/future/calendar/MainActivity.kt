@@ -125,12 +125,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val eventsJob = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
             fun refreshEvents() {
                 if (!hasPermission) return
                 val (rangeStart, rangeEnd) = eventRange
                 val startMillis = rangeStart.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val endMillis = rangeEnd.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                dataScope.launch {
+                // טעינה חדשה מבטלת את הקודמת: תוצאה איטית של החודש הקודם לא דורסת את הנוכחי
+                eventsJob[0]?.cancel()
+                eventsJob[0] = dataScope.launch {
                     events = withContext(Dispatchers.IO) { repository.getEventsInRange(startMillis, endMillis) }
                 }
             }
@@ -218,17 +221,11 @@ class MainActivity : ComponentActivity() {
                     android.widget.Toast.makeText(this@MainActivity, tr("צריך כותרת לאירוע"), android.widget.Toast.LENGTH_SHORT).show()
                     return
                 }
-                val startMillis: Long
-                val endMillis: Long
-                if (allDay) {
-                    startMillis = date.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
-                    endMillis = date.plusDays(1).atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli()
-                } else {
-                    startMillis = date.atTime(LocalTime.of(startHour, startMinute)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    var endLocal = date.atTime(LocalTime.of(endHour, endMinute))
-                    if (!endLocal.isAfter(date.atTime(LocalTime.of(startHour, startMinute)))) endLocal = endLocal.plusDays(1)
-                    endMillis = endLocal.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                }
+                val zone = ZoneId.systemDefault()
+                val extraDays = editing?.let { com.future.calendar.data.EventTimes.extraDays(it, zone) } ?: 0L
+                val (startMillis, endMillis) = com.future.calendar.data.EventTimes.range(
+                    date, LocalTime.of(startHour, startMinute), LocalTime.of(endHour, endMinute), allDay, extraDays, zone,
+                )
 
                 // בלי מנעול כפול: שמירה נוספת בזמן שהקודמת רצה הייתה יוצרת אירוע כפול
                 if (saving) return
@@ -248,8 +245,9 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        error?.let { android.widget.Toast.makeText(this@MainActivity, it, android.widget.Toast.LENGTH_SHORT).show() }
-                        editorState = null
+                        // לא נשמר: העורך נשאר פתוח עם כל מה שהוקלד, ואפשר לנסות שוב
+                        if (error != null) android.widget.Toast.makeText(this@MainActivity, error, android.widget.Toast.LENGTH_SHORT).show()
+                        else editorState = null
                         refreshEvents()
                     } finally {
                         saving = false

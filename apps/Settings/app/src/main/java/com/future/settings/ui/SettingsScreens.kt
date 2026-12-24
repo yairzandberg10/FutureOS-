@@ -2296,6 +2296,8 @@ fun AppDetailScreen(navController: NavController, theme: ThemeConfig, viewModel:
             ?: com.future.settings.utils.MoreSystemSettings.appLabel(context, packageName)?.let { FutureApp(packageName, it, FutureIcons.Android) }
     }
     val installed = remember(packageName) { interactor.isAppInstalled(packageName) }
+    val canOpen = !com.future.settings.utils.DeviceLock.locked ||
+        FUTURE_OS_APPS.any { it.packageName == packageName } || packageName == "com.alert.meserhadash"
     val canUninstall = remember(packageName) { installed && com.future.settings.utils.MoreSystemSettings.canUninstall(context, packageName) }
     var showUninstallConfirm by remember { mutableStateOf(false) }
     var storage by remember(packageName) { mutableStateOf<com.future.settings.utils.MoreSystemSettings.AppStorage?>(null) }
@@ -2416,7 +2418,8 @@ fun AppDetailScreen(navController: NavController, theme: ThemeConfig, viewModel:
                     item { SettingHeader(tr("פעולות"), theme) }
                     item {
                         SettingsCard(theme) {
-                            SettingItem(tr("פתח אפליקציה"), null, Icons.AutoMirrored.Rounded.Launch, theme, showChevron = false) {
+                            // בטלפון שנמכר אפליקציות מערכת שמוסתרות ממסך הבית לא נפתחות גם מכאן
+                            if (canOpen) SettingItem(tr("פתח אפליקציה"), null, Icons.AutoMirrored.Rounded.Launch, theme, showChevron = false) {
                                 val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
                                 if (launchIntent != null) {
                                     safeStartActivity(context, launchIntent, tr("לא ניתן לפתוח את האפליקציה"))
@@ -2424,7 +2427,7 @@ fun AppDetailScreen(navController: NavController, theme: ThemeConfig, viewModel:
                                     android.widget.Toast.makeText(context, tr("לא ניתן לפתוח את האפליקציה"), android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             }
-                            SettingDivider(theme)
+                            if (canOpen) SettingDivider(theme)
                             SettingItem(tr("עצירה בכפייה"), tr("סוגר את האפליקציה אם היא תקועה"), FutureIcons.StopCircle, theme, showChevron = false) {
                                 viewModel.forceStopApp(packageName, app?.displayName ?: packageName)
                             }

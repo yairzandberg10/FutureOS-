@@ -568,7 +568,10 @@ object FutureChat {
                 }
                 val imageOnly = isImage && caption.isBlank()
                 val body = if (imageOnly) IMAGE_PLACEHOLDER else caption
-                val smsId = insertSms(context, phone, body, incoming = true) ?: return
+                // לא נשמרה (הספק נכשל, או שההודעות לא אפליקציית ברירת המחדל): IOException משאיר את
+                // ההודעה בתור בשרת לניסיון הבא. return היה מוחק אותה משם, והיא אבדה.
+                val smsId = insertSms(context, phone, body, incoming = true)
+                    ?: throw java.io.IOException("Cannot store incoming chat message")
                 val threadId = threadIdOf(context, smsId)
                 store.putIncoming(smsId, id, phone, threadId, imagePath, imageOnly)
                 // נשמר אצלנו - עכשיו אפשר למחוק את הקובץ המוצפן מהשרת
@@ -576,7 +579,7 @@ object FutureChat {
                 delivered.getOrPut(phone) { mutableListOf() }.add(id)
                 clearTyping(phone)
                 // השיחה פתוחה על המסך - ההודעה נקראת מיד, והשולח מקבל "נקרא" (M17).
-                if (openThreadId == threadId) markThreadReadNow(context, threadId)
+                if (openThreadId == threadId && !com.future.messages.data.DeviceLock.isSecured(context)) markThreadReadNow(context, threadId)
                 SmsDeliverReceiver.notifyIncoming(context, phone, body)
             }
             "r" -> {
@@ -635,7 +638,8 @@ object FutureChat {
             put(Telephony.Sms.READ, if (incoming) 0 else 1)
             put(Telephony.Sms.TYPE, if (incoming) Telephony.Sms.MESSAGE_TYPE_INBOX else Telephony.Sms.MESSAGE_TYPE_OUTBOX)
         }
-        context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)?.let { ContentUris.parseId(it) }
+        // כשהאפליקציה לא ברירת המחדל הספק לא זורק שגיאה - הוא מחזיר מזהה 0 ולא שומר כלום
+        context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)?.let { ContentUris.parseId(it) }?.takeIf { it > 0 }
     } catch (e: Exception) {
         Log.e(TAG, "Cannot store chat message", e)
         null

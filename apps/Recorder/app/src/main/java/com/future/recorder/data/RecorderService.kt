@@ -7,8 +7,10 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.MediaRecorder
 import android.os.Handler
@@ -60,6 +62,9 @@ class RecorderService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var ticks = 0
     private var lowSpaceWarned = false
+    // כיבוי הטלפון באמצע הקלטה: בלי עצירה מסודרת לקובץ אין סוף והוא לא ניתן להשמעה.
+    // השידור מגיע לפני שהתהליכים נסגרים, וזה מספיק כדי לסגור את הקובץ ולשמור.
+    private var shutdownReceiver: BroadcastReceiver? = null
     private val levelTick = object : Runnable {
         override fun run() {
             val r = recorder ?: return
@@ -159,6 +164,15 @@ class RecorderService : Service() {
             },
         )
         handler.post(levelTick)
+        shutdownReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (recorder != null) stop()
+            }
+        }.also {
+            runCatching {
+                registerReceiver(it, IntentFilter(Intent.ACTION_SHUTDOWN).apply { addAction(Intent.ACTION_REBOOT) })
+            }.onFailure { e -> Log.w(TAG, "shutdown receiver", e) }
+        }
     }
 
     private fun failStart(message: String) {
@@ -204,6 +218,8 @@ class RecorderService : Service() {
             r.release()
         }
         recorder = null
+        shutdownReceiver?.let { runCatching { unregisterReceiver(it) } }
+        shutdownReceiver = null
         val part = s.file
         val target = part?.let { File(it.path.removeSuffix(PART_SUFFIX)) }
         val keep = com.future.recorder.logic.RecorderLogic.shouldKeepRecording(saved, s.elapsedMs(), MIN_KEPT_MS)

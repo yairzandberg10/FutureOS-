@@ -108,8 +108,10 @@ object FirebaseBackend {
                 return@withLock cached
             }
             val refreshToken = prefs?.getString(KEY_REFRESH_TOKEN, null)
-            val fresh = (if (refreshToken != null) refresh(refreshToken) else null) ?: signUpAnonymously()
-            fresh
+            val refreshed = if (refreshToken != null) refresh(refreshToken) else null
+            // משתמש חדש רק כשאין טוקן או שהשרת דחה אותו. בלי רשת מנסים שוב בפעם הבאה: קודם כל
+            // כשל רשת מחק את הטוקן, והמכשיר קיבל זהות חדשה.
+            if (refreshed == null && prefs?.contains(KEY_REFRESH_TOKEN) != true) signUpAnonymously() else refreshed
         }
     }
 
@@ -133,10 +135,13 @@ object FirebaseBackend {
             .add("grant_type", "refresh_token")
             .add("refresh_token", refreshToken)
             .build()
-        val response = execute(Request.Builder().url(url).post(body).build()) ?: run {
+        var httpCode = 0
+        val response = execute(Request.Builder().url(url).post(body).build()) { httpCode = it } ?: run {
             // טוקן רענון שבוטל (למשל המשתמש האנונימי נמחק בקונסולה) - מתחילים מחדש.
-            Log.w(TAG, "token refresh failed - signing in again")
-            prefs?.edit()?.remove(KEY_REFRESH_TOKEN)?.apply()
+            if (httpCode == 400 || httpCode == 401 || httpCode == 403) {
+                Log.w(TAG, "refresh token rejected - signing in again")
+                prefs?.edit()?.remove(KEY_REFRESH_TOKEN)?.apply()
+            }
             return null
         }
         return storeToken(
@@ -220,12 +225,13 @@ object FirebaseBackend {
         "https://firestore.googleapis.com/v1/projects/${BuildConfig.FIREBASE_PROJECT_ID}/databases/(default)/documents"
 
     /** מריץ בקשה ומחזיר את גוף ה-JSON בהצלחה, או null (עם לוג) בכל כשל. */
-    private suspend fun execute(request: Request): JsonObject? = withContext(Dispatchers.IO) {
+    private suspend fun execute(request: Request, onHttpError: (Int) -> Unit = {}): JsonObject? = withContext(Dispatchers.IO) {
         try {
             NetworkModule.okHttpClient.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     Log.w(TAG, "${request.url.encodedPath} -> HTTP ${response.code}")
+                    onHttpError(response.code)
                     return@withContext null
                 }
                 NetworkModule.json.parseToJsonElement(text) as? JsonObject

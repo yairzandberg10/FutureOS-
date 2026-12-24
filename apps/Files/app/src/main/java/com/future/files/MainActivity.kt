@@ -389,7 +389,11 @@ class MainActivity : ComponentActivity() {
                             message(tr("לא ניתן לשתף"))
                         }
                     },
-                    onOpenExternally = { entry -> if (!openFile(entry.file)) message(tr("אין אפליקציה שפותחת את הקובץ")) },
+                    onOpenExternally = { entry ->
+                        // אותה חסימה כמו בפתיחה רגילה: קובץ התקנה לא מגיע למתקין החבילות
+                        if (com.future.files.logic.FileRules.isAppPackage(entry.file.name)) message("התקנת אפליקציות לא נתמכת")
+                        else if (!openFile(entry.file)) message(tr("אין אפליקציה שפותחת את הקובץ"))
+                    },
                     onCopy = { entry -> clipboardEntries = listOf(entry); clipboardIsMove = false },
                     onMove = { entry -> clipboardEntries = listOf(entry); clipboardIsMove = true },
                     // בחירה מרובה: כל הפריטים שנבחרו נכנסים ללוח, וההדבקה מעבירה את כולם.
@@ -505,14 +509,19 @@ class MainActivity : ComponentActivity() {
     private fun openFile(file: File, targetPackage: String? = null): Boolean = try {
         val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         val mime = contentResolver.getType(uri) ?: "*/*"
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, mime)
-            targetPackage?.let { setPackage(it) }
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // קו הגנה אחרון, לכל מסלול שפותח קובץ
+        if (com.future.files.logic.FileRules.isAppPackage(file.name, mime)) {
+            false
+        } else {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, mime)
+                targetPackage?.let { setPackage(it) }
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(intent)
+            true
         }
-        startActivity(intent)
-        true
     } catch (e: Exception) {
         false
     }

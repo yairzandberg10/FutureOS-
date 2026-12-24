@@ -200,6 +200,8 @@ class MainActivity : ComponentActivity() {
 
     /** פתיחת קובץ שהתקבל באפליקציה שמתאימה לסוג שלו. null כשנפתח. */
     private fun openFile(file: File): String? {
+        // קובץ התקנה שהתקבל בבלוטות' לא נפתח: ACTION_VIEW עליו פותח את מתקין החבילות
+        if (com.future.bluetooth.data.ReceivedFiles.isAppPackage(file.name)) return "התקנת אפליקציות לא נתמכת"
         return try {
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
             val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "*/*"

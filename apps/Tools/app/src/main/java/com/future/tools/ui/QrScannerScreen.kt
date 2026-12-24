@@ -149,7 +149,8 @@ private fun QrResultView(value: String, theme: FutureTheme, onScanAgain: () -> U
             Toast.makeText(context, tr("הועתק"), Toast.LENGTH_SHORT).show()
         }
         Spacer(modifier = Modifier.height(10.dp))
-        if (isUrl) {
+        // בטלפון שנמכר אין דפדפן: הכתובת מוצגת ואפשר להעתיק אותה, אבל לא לפתוח
+        if (isUrl && !com.future.tools.logic.SoldPhone.isLocked()) {
             QrActionButton(tr("פתח קישור"), theme = theme) {
                 try {
                     // BROWSABLE: קישור מקוד QR זר נפתח רק במה שמוכן לקבל קישורים מהרשת,

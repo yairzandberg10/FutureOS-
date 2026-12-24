@@ -22,6 +22,12 @@ data class ReceivedFile(val file: File, val size: Long, val modified: Long) {
 object ReceivedFiles {
     private const val BLUETOOTH_PACKAGE = "com.android.bluetooth"
 
+    /** קבצי התקנה של אפליקציות, כולל חבילות מפוצלות. */
+    private val APP_PACKAGE_EXTENSIONS = setOf("apk", "apks", "xapk", "apkm")
+
+    fun isAppPackage(name: String): Boolean =
+        name.trim().substringAfterLast('.', "").lowercase(java.util.Locale.ROOT) in APP_PACKAGE_EXTENSIONS
+
     fun hasAccess(): Boolean = Environment.isExternalStorageManager()
 
     fun load(context: Context): List<ReceivedFile> {

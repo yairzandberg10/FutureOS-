@@ -18,6 +18,9 @@ object FileRules {
     private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "3gp", "avi", "mov", "m4v")
     private val SCRIPT_EXTENSIONS = setOf("sh", "bash", "py", "bat", "cmd", "ps1", "js", "rb", "pl")
 
+    /** קבצי התקנה של אפליקציות, כולל חבילות מפוצלות. לא נפתחים בשום דרך. */
+    private val APP_PACKAGE_EXTENSIONS = setOf("apk", "apks", "xapk", "apkm")
+
     /** תיקיות מערכת - מוסתרות תמיד כשמצב מפתח כבוי. */
     private val SYSTEM_FOLDERS = setOf(
         "android", "lost.dir", "backups", "backup", "bugreports", "mtklog", "debuglogger", "data", "obb", "system", "cache", "temp", "tmp",
@@ -25,7 +28,7 @@ object FileRules {
 
     /** סיומות של קבצים טכניים - מוסתרות כשמצב מפתח כבוי. */
     private val TECHNICAL_EXTENSIONS = setOf(
-        "xml", "log", "apk", "apks", "xapk", "dex", "so", "bin", "db", "db-journal", "tmp", "ini", "cfg", "conf",
+        "xml", "log", "apk", "apks", "xapk", "apkm", "dex", "so", "bin", "db", "db-journal", "tmp", "ini", "cfg", "conf",
         "prop", "dat", "lock", "bak", "json", "nomedia",
     )
 
@@ -35,7 +38,7 @@ object FileRules {
     fun categoryOf(extension: String): FileCategory {
         val ext = extension.lowercase()
         return when {
-            ext == "apk" -> FileCategory.APK
+            ext in APP_PACKAGE_EXTENSIONS -> FileCategory.APK
             ext == "pdf" -> FileCategory.PDF
             ext in IMAGE_EXTENSIONS -> FileCategory.IMAGE
             ext in AUDIO_EXTENSIONS -> FileCategory.AUDIO
@@ -44,6 +47,14 @@ object FileRules {
             else -> FileCategory.OTHER
         }
     }
+
+    /**
+     * האם אסור להעביר את הקובץ לאפליקציה אחרת: קובץ התקנה, לפי הסיומת או לפי סוג ה-MIME
+     * (קובץ ששמו שונה). בלי זה "פתח באפליקציה חיצונית" פתח את מתקין החבילות.
+     */
+    fun isAppPackage(name: String, mime: String? = null): Boolean =
+        categoryOf(extensionOf(name.trim())) == FileCategory.APK ||
+            mime?.lowercase() == "application/vnd.android.package-archive"
 
     fun isScriptExtension(extension: String): Boolean = extension.lowercase() in SCRIPT_EXTENSIONS
 

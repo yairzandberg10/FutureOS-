@@ -114,6 +114,12 @@ class SettingsMathTest {
     }
 
     @Test
+    fun `sleep window crosses midnight`() {
+        for (h in listOf(23, 0, 3, 6)) assertEquals("$h", true, SettingsMath.isSleepHour(h))
+        for (h in listOf(7, 12, 22)) assertEquals("$h", false, SettingsMath.isSleepHour(h))
+    }
+
+    @Test
     fun `patch age in days`() {
         val patch = "2026-01-01"
         val start = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(patch)!!.time
