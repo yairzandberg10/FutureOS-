@@ -105,6 +105,14 @@ h1,h2,h3,p{margin:0}
   .feat p.body{font-size:17px}
 }
 
+.shelf{padding:0;flex-direction:column;align-items:center;margin:0}
+.shelf ul{list-style:none;margin:0;padding:36px 40px;width:min(320px,70vw);border-top:3px solid var(--red);background:#fff;border-radius:0 0 18px 18px}
+.shelf li{font:500 22px/1.25 var(--font);padding:14px 0;border-bottom:1px solid #E6E6EA}
+.shelf li:last-child{border-bottom:0}
+.shelf::after{display:none}
+.specs .more{color:var(--soft);font-size:17px;margin-top:40px}
+.specs+.without{padding-top:0}
+.shelf figcaption{font-size:14px;color:var(--soft);margin-top:14px;text-align:center}
 /* keys */
 .keys{padding:120px 0 0;text-align:center;overflow:hidden;background:#E9ECEF}
 .keys h2{font:700 clamp(32px,4.2vw,52px)/1.12 var(--font)}
@@ -191,7 +199,7 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="hero-copy">
       <p class="eyebrow">גרסת בטא · <span class="ltr">FutureOS</span></p>
       <h1 id="h1">כשר. <span class="br">בלי לרדת ברמה.</span></h1>
-      <p class="lede">טלפון מקשים עם מערכת שבנינו בשבילו. אין בו דפדפן ואין חנות אפליקציות, ויש בו מה שצריך ליום רגיל.</p>
+      <p class="lede">טלפון מקשים עם מערכת שבנינו בשבילו. יש בו ניווט, ספרייה תורנית והודעות, וכולם עובדים מהמקשים.</p>
       <div class="acts">
         <a class="btn" href="#join">להצטרף לרשימת ההמתנה</a>
         <a class="link" href="#feats">מה יש בו ›</a>
@@ -200,55 +208,40 @@ form .btn{justify-self:start;margin-top:4px}
     <img class="hero-tall" src="assets/studio/hero-tall-780.webp" srcset="assets/studio/hero-tall-780.webp 780w, assets/studio/hero-tall-1170.webp 1170w" sizes="(max-width: 640px) 100vw, 640px" alt="Future Phone עומד, ועל המסך מסך הבית של FutureOS" width="1170" height="1494">
   </section>
 
-  <section class="specs" aria-labelledby="specs-h">
-    <div class="wrap">
-      <h2 id="specs-h" class="rv">מה יש בו</h2>
-      <dl class="rv">
-        <div><dt><span class="ltr">3.54</span></dt><dd>אינץ׳ מסך, <span class="ltr">640×960</span></dd></div>
-        <div><dt>0</dt><dd>אפליקציות שאפשר להתקין מבחוץ</dd></div>
-        <div><dt><span class="ltr">USB-C</span></dt><dd>טעינה והעברת קבצים</dd></div>
-        <div><dt>בטא</dt><dd>הגרסה של FutureOS בטלפונים הראשונים</dd></div>
-      </dl>
-    </div>
-  </section>
-
   <section class="feats" id="feats" aria-labelledby="feats-h">
     <div class="wrap">
       <div class="intro">
-        <h2 id="feats-h" class="rv">כל מה שצריך, מהמקשים.</h2>
+        <h2 id="feats-h" class="rv">מה אפשר לעשות בו</h2>
         <p class="rv">המסכים כאן הם צילומי מסך של FutureOS בגרסת הבטא, כמו שהם נראים בטלפון.</p>
       </div>
       <div>
         <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-dialer.webp" alt="מסך המקלדת: הוקלד 052, ומתחת מופיעים אנשי הקשר הרב משה ויונתן" width="560" height="1361" loading="lazy"></div>
-          <div class="rv">
-            <p class="eyebrow">שיחות</p>
-            <h3>מקלידים, והשם כבר שם.</h3>
-            <p class="body">מתחילים להקליד מספר במקשים, ואנשי הקשר שמתאימים לו עולים מתחת. בוחרים בחץ ומתקשרים.</p>
-          </div>
-        </article>
-        <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-contact.webp" alt="רשימת אנשי הקשר, עם מסגרת על הרב משה" width="560" height="1361" loading="lazy"></div>
-          <div class="rv">
-            <p class="eyebrow">אנשי קשר</p>
-            <h3>האנשים שלכם, ברשימה אחת.</h3>
-            <p class="body">עוברים בין השמות בחצים. מכל איש קשר אפשר להתקשר, לשלוח הודעה או להוסיף למועדפים.</p>
-          </div>
-        </article>
-        <article class="feat">
           <div class="shot rv"><img src="assets/studio/f-places.webp" alt="מסך המקומות השמורים בניווט, עם מקום לכתובת הבית ולכתובת העבודה" width="560" height="1361" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">ניווט</p>
-            <h3>בית ועבודה, במקום קבוע.</h3>
-            <p class="body">שומרים פעם אחת את הכתובת של הבית ושל העבודה, ומשם יוצאים לדרך בלי להקליד אותה שוב. הניווט צריך חיבור לאינטרנט.</p>
+            <h3>לנווט ברכב, ברגל, באופניים או בתחבורה ציבורית.</h3>
+            <p class="body">שומרים פעם אחת את כתובת הבית ואת כתובת העבודה, ובפעם הבאה בוחרים "בית" ויוצאים לדרך בלי להקליד. המפה והמסלולים צריכים חיבור לאינטרנט.</p>
           </div>
         </article>
         <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-tools.webp" alt="רשימת הכלים ב-FutureOS" width="560" height="1361" loading="lazy"></div>
+          <figure class="shot shelf rv">
+            <ul aria-label="כמה מהספרים בספרייה">
+              <li>תנ״ך</li><li>משנה ברורה</li><li>ערוך השולחן</li><li>בית יוסף</li><li>זוהר</li><li>סידורים ומחזורים</li>
+            </ul>
+            <figcaption>כמה מהספרים שבספרייה</figcaption>
+          </figure>
           <div class="rv">
-            <p class="eyebrow">כלים</p>
-            <h3>הכלים הקטנים של היום.</h3>
-            <p class="body">ממיר יחידות, פלס, מד רעש ומד אור, ועוד כמה כלים קטנים. כולם בתוך הטלפון, בלי להוריד כלום.</p>
+            <p class="eyebrow">ספרים</p>
+            <h3>ללמוד מתוך הטלפון, גם בלי אינטרנט.</h3>
+            <p class="body">ספרייה של אלפי ספרים בעברית שמורה בטלפון עצמו, עם מפרשים. אפשר לחפש מילה בכל הספרייה, לשמור סימניה, להגדיל את האותיות ולחזור למקום שבו הפסקתם.</p>
+          </div>
+        </article>
+        <article class="feat">
+          <div class="shot rv"><img src="assets/studio/f-messages.webp" alt="מסך הודעה חדשה: חיפוש נמען, ומתחת שורת המקלדת עם ניבוי, שפה, פיסוק וקול" width="560" height="1361" loading="lazy"></div>
+          <div class="rv">
+            <p class="eyebrow">הודעות</p>
+            <h3>לכתוב הודעה במקשים, או להכתיב אותה.</h3>
+            <p class="body">המקלדת משלימה מילים תוך כדי הקלדה, ומקש # מחליף בין עברית לאנגלית. אפשר גם להכתיב בקול, והתמלול נעשה בתוך הטלפון. כדי למצוא שיחה מחפשים לפי שם, מספר או מילה מתוך ההודעה.</p>
           </div>
         </article>
       </div>
@@ -257,18 +250,31 @@ form .btn{justify-self:start;margin-top:4px}
 
   <section class="keys" aria-labelledby="keys-h">
     <div class="wrap">
-      <h2 id="keys-h" class="rv">מקשים אמיתיים.<br class="mbr"> לחיצה אמיתית.</h2>
-      <p class="rv">FutureOS נבנתה מההתחלה למקשים: החצים, <span class="ltr">OK</span>, <span class="ltr">*</span> ו-<span class="ltr">#</span>. המסכים תוכננו לעבודה בלי אצבע.</p>
+      <h2 id="keys-h" class="rv">כל הממשק עובד מהמקשים.</h2>
+      <p class="rv">FutureOS נבנתה למקשים. עוברים בין האפליקציות בחצים, פותחים ב-<span class="ltr">OK</span> וחוזרים במקש החזרה. כל המסכים עוצבו בדיוק לגודל של המסך הזה.</p>
     </div>
     <img src="assets/studio/keys-1440.webp" srcset="assets/studio/keys-1440.webp 1440w, assets/studio/keys-2400.webp 2400w" sizes="(max-width: 760px) 170vw, 100vw" alt="תקריב של לוח המקשים של Future Phone" width="2400" height="1500" loading="lazy">
   </section>
 
+  <section class="specs" aria-labelledby="specs-h">
+    <div class="wrap">
+      <h2 id="specs-h" class="rv">החומרה</h2>
+      <dl class="rv">
+        <div><dt><span class="ltr">3.54</span></dt><dd>אינץ׳ מסך, <span class="ltr">640×960</span></dd></div>
+        <div><dt><span class="ltr">8MP</span></dt><dd>מצלמה אחורית עם פוקוס אוטומטי ופלאש</dd></div>
+        <div><dt><span class="ltr">2,950</span></dt><dd><span class="ltr">mAh</span> בסוללה</dd></div>
+        <div><dt><span class="ltr">USB-C</span></dt><dd>טעינה והעברת קבצים</dd></div>
+      </dl>
+      <p class="more rv">ועוד: <span class="ltr">4G</span>, <span class="ltr">Wi-Fi</span>, <span class="ltr">Bluetooth</span> ו-<span class="ltr">GPS</span>, מצלמה קדמית, <span class="ltr">4GB</span> זיכרון ו-<span class="ltr">64GB</span> אחסון.</p>
+    </div>
+  </section>
+
   <section class="without" aria-labelledby="without-h">
     <div class="wrap grid">
-      <div class="rv"><span class="tick"></span><h2 id="without-h">בלי דפדפן.<br>בלי רשתות.<br>בלי חנות אפליקציות.</h2></div>
+      <div class="rv"><span class="tick"></span><h2 id="without-h">אין בו דפדפן ואין בו חנות אפליקציות.</h2></div>
       <div class="rv body">
-        <p>אין בו דרך להתקין עוד אפליקציות. זה לא חסר, זה העיקר.</p>
-        <p>מה כן יש: שיחות והודעות, מקלדת עברית במקשים, אנשי קשר, ניווט, מוזיקה, שעון, מחשבון, כלים, ומדריך למשתמש בתוך הטלפון.</p>
+        <p>כל האפליקציות שבטלפון נבנו בשביל FutureOS, ואי אפשר להתקין עליו אפליקציות אחרות.</p>
+        <p>מה כן יש: שיחות, הודעות, אנשי קשר, ניווט, ספרים, מוזיקה, שעון, מחשבון, כלים, ומדריך למשתמש בתוך הטלפון.</p>
       </div>
     </div>
   </section>
@@ -277,7 +283,7 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="wrap">
       <h2 id="faq-h" class="rv">שאלות</h2>
       <details><summary>אפשר להתקין וואטסאפ?</summary><p>לא, וזה בכוונה. כל האפליקציות בטלפון נבנו למקשים, ואין חנות אפליקציות.</p></details>
-      <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, אנשי קשר, המוזיקה, השעון, המחשבון והכלים. הניווט צריך אינטרנט, ובקו בלי גלישה הוא לא יעבוד.</p></details>
+      <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, אנשי קשר, הספרייה, ההכתבה, המוזיקה, השעון והמחשבון. הניווט צריך אינטרנט, ובקו בלי גלישה הוא לא יעבוד.</p></details>
       <details><summary>זו הגרסה הסופית של FutureOS?</summary><p>עוד לא. הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. אחרי בדיקות עם הטלפונים הראשונים תגיע גרסה 1.</p></details>
       <details><summary>הטלפון לא קטן מדי?</summary><p>הוא קטן במכוון. מי שקורא או קוראת הרבה טקסט ארוך, כדאי לראות אותו לפני שמזמינים.</p></details>
     </div>
@@ -287,8 +293,8 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="wrap grid">
       <div>
         <span class="tick"></span>
-        <h2 id="join-h">להיות בין הראשונים.</h2>
-        <p class="sub">משאירים פרטים, ונעדכן אתכם ברגע <span class="nb">ש-Future Phone</span> זמין להזמנה.</p>
+        <h2 id="join-h">להצטרף לרשימת ההמתנה</h2>
+        <p class="sub">משאירים שם ומספר טלפון, ונעדכן אתכם כשאפשר יהיה להזמין <span class="nb">את Future Phone</span>.</p>
       </div>
       <form id="f" novalidate>
         <div class="fld"><label for="nm">שם מלא</label><input id="nm" name="name" autocomplete="name" required maxlength="80"></div>
