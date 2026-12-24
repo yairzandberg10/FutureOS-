@@ -134,7 +134,15 @@ class AssistantRecognitionService : RecognitionService() {
 
     override fun onDestroy() {
         super.onDestroy()
-        workerThread.shutdownNow()
+        // הלקוח ניתק באמצע הקלטה (המקלדת נסגרה): סוגרים את המיקרופון ואז את ה-thread. shutdownNow
+        // היה זורק מהתור את הביטול שחיכה בו, והמיקרופון והמודל (264MB) נשארו תפוסים.
+        workerThread.execute {
+            if (isRecording) {
+                isRecording = false
+                runCatching { speechEngine.cancelRecording() }
+            }
+        }
+        workerThread.shutdown()
     }
 
     companion object {

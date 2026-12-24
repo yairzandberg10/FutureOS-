@@ -21,6 +21,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- אימון עם GPS ממשיך להימדד כשהמסך כבוי (WorkoutService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <uses-permission android:name="com.future.futureui.permission.SYSTEM_SETTINGS" />
     <uses-permission android:name="com.future.keyboard.permission.SETTINGS" />
     <application
@@ -67,6 +71,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/fitness_last_widget_info" />
         </receiver>
+        <service
+            android:name=".location.WorkoutService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>
