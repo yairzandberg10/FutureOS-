@@ -90,6 +90,53 @@ class SmsRepository(appContext: Context) {
         }
     }
 
+    /**
+     * הודעה שנשארה "שולח..." הרבה אחרי שנשלחה: התהליך נסגר לפני שהגיעה התוצאה, או שאבדה ספירת
+     * החלקים. היא מסומנת "נכשל", ואז אפשר לשלוח אותה שוב. תוצאה שתגיע בכל זאת עדיין מתקנת אותה.
+     */
+    fun failStaleOutgoing(now: Long = System.currentTimeMillis()) {
+        val before = com.future.messages.logic.MessageLogic.staleOutgoingBefore(now)
+        try {
+            context.contentResolver.update(
+                Telephony.Sms.CONTENT_URI,
+                ContentValues().apply { put(Telephony.Sms.TYPE, Telephony.Sms.MESSAGE_TYPE_FAILED) },
+                "${Telephony.Sms.TYPE} IN (?, ?) AND ${Telephony.Sms.DATE} < ?",
+                arrayOf(Telephony.Sms.MESSAGE_TYPE_OUTBOX.toString(), Telephony.Sms.MESSAGE_TYPE_QUEUED.toString(), before.toString()),
+            )
+            // ב-MMS התאריך בשניות
+            context.contentResolver.update(
+                Telephony.Mms.CONTENT_URI,
+                ContentValues().apply { put(Telephony.Mms.MESSAGE_BOX, Telephony.Mms.MESSAGE_BOX_FAILED) },
+                "${Telephony.Mms.MESSAGE_BOX} = ? AND ${Telephony.Mms.DATE} < ?",
+                arrayOf(Telephony.Mms.MESSAGE_BOX_OUTBOX.toString(), (before / 1000).toString()),
+            )
+        } catch (e: Exception) {
+            Log.e("SmsRepository", "Cannot mark stale outgoing messages", e)
+        }
+    }
+
+    /**
+     * בטלפון עם שני כרטיסים: התשובה יוצאת מהכרטיס שאליו הגיעה ההודעה האחרונה בשיחה. בלי זה
+     * הנמען קיבל תשובה ממספר אחר. אין הודעה נכנסת, או שהכרטיס הוצא - כרטיס ברירת המחדל.
+     */
+    private fun smsManagerFor(address: String): SmsManager {
+        val default = context.getSystemService(SmsManager::class.java)
+        val subId = runCatching {
+            val threadId = Telephony.Threads.getOrCreateThreadId(context, address)
+            context.contentResolver.query(
+                Telephony.Sms.CONTENT_URI, arrayOf(Telephony.Sms.SUBSCRIPTION_ID),
+                "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.TYPE} = ?",
+                arrayOf(threadId.toString(), Telephony.Sms.MESSAGE_TYPE_INBOX.toString()),
+                "${Telephony.Sms.DATE} DESC LIMIT 1",
+            )?.use { if (it.moveToFirst() && !it.isNull(0)) it.getInt(0) else -1 }
+        }.getOrNull() ?: -1
+        if (subId < 0) return default
+        return runCatching {
+            if (android.telephony.SubscriptionManager.getSlotIndex(subId) < 0) default
+            else default.createForSubscriptionId(subId)
+        }.getOrDefault(default)
+    }
+
     fun getConversations(): List<Conversation> {
         lastConversationsFailed = false
         val byThread = com.future.messages.logic.ConversationAggregator()
@@ -392,7 +439,7 @@ class SmsRepository(appContext: Context) {
     /** שולח כ-SMS שורה שכבר רשומה ב-OUTBOX. כישלון מסמן אותה FAILED. */
     private fun dispatchSms(messageId: Long, address: String, text: String) {
         try {
-            val smsManager = context.getSystemService(SmsManager::class.java)
+            val smsManager = smsManagerFor(address)
             val parts = smsManager.divideMessage(text)
             val sentIntents = ArrayList(parts.indices.map { index ->
                 sentPendingIntent(messageId, index, parts.size)
@@ -578,7 +625,7 @@ class SmsRepository(appContext: Context) {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val smsManager = context.getSystemService(SmsManager::class.java)
+            val smsManager = smsManagerFor(address)
             try {
                 smsManager.sendMultimediaMessage(context, contentUri, null, null, pendingIntent)
             } catch (e: Exception) {

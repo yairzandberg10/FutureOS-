@@ -75,6 +75,13 @@ class MessageLogicTest {
         assertTrue(MessageLogic.correctedFutureDate(now + 30 * hour + 1, now) <= now)
     }
 
+    @Test fun outgoingMessageIsStaleOnlyAfterAWhile() {
+        val now = 1_000_000_000_000L
+        // נשלחה לפני 5 דקות - עוד יכולה לקבל תוצאה; לפני שעה - כבר לא
+        assertTrue(now - 5 * 60_000L > MessageLogic.staleOutgoingBefore(now))
+        assertTrue(now - hour < MessageLogic.staleOutgoingBefore(now))
+    }
+
     @Test fun formatListTimeTodayVsOtherDays() {
         val tz = TimeZone.getTimeZone("Asia/Jerusalem")
         val cal = Calendar.getInstance(tz).apply { clear(); set(2026, Calendar.DECEMBER, 16, 14, 30) }

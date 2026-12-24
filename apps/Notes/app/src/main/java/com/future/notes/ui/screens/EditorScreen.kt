@@ -185,8 +185,23 @@ fun EditorScreen(
         }
     }
 
+    // פריט שהוקלד בתיבת "פריט חדש" ולא אושר ב-OK: נוסף לרשימה ביציאה, ולא נעלם.
+    var newItemText by remember { mutableStateOf("") }
+    fun commitPendingItem() {
+        if (!isChecklist) return
+        NoteLogic.addItem(Checklist.parse(content), newItemText)?.let {
+            content = Checklist.serialize(it)
+            newItemText = ""
+        }
+    }
+
+    // לחיצה כפולה על BACK: היציאה מחכה לשמירה, והלחיצה השנייה סגרה גם את המסך שמתחת.
+    var exiting by remember { mutableStateOf(false) }
     fun exit() {
+        if (exiting) return
+        exiting = true
         if (recording) stopRecording()
+        commitPendingItem()
         scope.launch {
             // פתק שרוקן עד הסוף לא נשאר ברשימה כ"ללא כותרת / אין תוכן"
             // (onDelete כבר סוגר את העורך).
@@ -207,6 +222,7 @@ fun EditorScreen(
     DisposableEffect(lifecycleOwner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                if (!exiting) commitPendingItem()
                 scope.launch(kotlinx.coroutines.NonCancellable) { saveNow() }
             }
         }
@@ -221,7 +237,6 @@ fun EditorScreen(
     }
     var focusedItem by remember { mutableStateOf<Int?>(null) }
     var editingItem by remember { mutableStateOf<Int?>(null) }
-    var newItemText by remember { mutableStateOf("") }
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }

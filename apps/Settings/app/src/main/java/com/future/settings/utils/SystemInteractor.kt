@@ -122,6 +122,7 @@ class SystemInteractor(private val context: Context) {
         private const val KEYBOARD_IME_ID = "com.future.keyboard/.KeyboardService"
         private const val FLAG_FOCUS_ACTIVE = "silence_focus_active"
         private const val FLAG_SLEEP_ACTIVE = "silence_sleep_active"
+        private const val KEY_FOCUS_UNTIL = "focus_until"
         private const val KEY_RINGER_BEFORE_SILENCE = "ringer_before_silence"
     }
 
@@ -848,11 +849,34 @@ class SystemInteractor(private val context: Context) {
         val succeeded = beginSilence(FLAG_FOCUS_ACTIVE)
         if (!succeeded) return false
         val triggerAt = System.currentTimeMillis() + minutes * 60_000L
+        prefs().edit().putLong(KEY_FOCUS_UNTIL, triggerAt).apply()
+        scheduleFocusEnd(triggerAt)
+        return true
+    }
+
+    private fun scheduleFocusEnd(triggerAt: Long) {
         alarmManager.setAndAllowWhileIdle(
             android.app.AlarmManager.RTC_WAKEUP, triggerAt,
             focusPendingIntent(com.future.settings.receiver.FocusActionReceiver.ACTION_FOCUS_REVERT, 1001)
         )
-        return true
+    }
+
+    /**
+     * אחרי הפעלה מחדש התזמונים נמחקו, אבל מצב הצלצול נשמר. מיקוד או שעות שינה שהסתיימו כשהטלפון
+     * היה כבוי השאירו אותו מושתק בלי הגבלת זמן, ושיחות לא נשמעו.
+     */
+    fun restoreSilenceAfterBoot(now: Long = System.currentTimeMillis()) {
+        if (prefs().getBoolean(FLAG_FOCUS_ACTIVE, false)) {
+            // 0 = מיקוד שהופעל בגרסה קודמת, בלי שעת סיום שמורה: מסיימים אותו
+            val until = prefs().getLong(KEY_FOCUS_UNTIL, 0L)
+            if (until > now) scheduleFocusEnd(until) else endFocusSilence()
+        }
+        if (!isSleepModeEnabled()) return
+        setSleepModeEnabled(true)
+        val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+        val inWindow = com.future.settings.logic.SettingsMath.isSleepHour(hour)
+        val active = prefs().getBoolean(FLAG_SLEEP_ACTIVE, false)
+        if (active && !inWindow) endSleepSilence() else if (!active && inWindow) beginSleepSilence()
     }
 
     fun cancelFocusNow() {
@@ -885,7 +909,10 @@ class SystemInteractor(private val context: Context) {
         if (!setRingerMode(saved)) setRingerMode(AudioManager.RINGER_MODE_NORMAL)
     }
 
-    fun endFocusSilence() = endSilence(FLAG_FOCUS_ACTIVE, FLAG_SLEEP_ACTIVE)
+    fun endFocusSilence() {
+        prefs().edit().remove(KEY_FOCUS_UNTIL).apply()
+        endSilence(FLAG_FOCUS_ACTIVE, FLAG_SLEEP_ACTIVE)
+    }
     fun beginSleepSilence(): Boolean = beginSilence(FLAG_SLEEP_ACTIVE)
     fun endSleepSilence() = endSilence(FLAG_SLEEP_ACTIVE, FLAG_FOCUS_ACTIVE)
 
@@ -896,8 +923,8 @@ class SystemInteractor(private val context: Context) {
         val startPi = focusPendingIntent(com.future.settings.receiver.FocusActionReceiver.ACTION_SLEEP_START, 1002)
         val endPi = focusPendingIntent(com.future.settings.receiver.FocusActionReceiver.ACTION_SLEEP_END, 1003)
         if (enabled) {
-            alarmManager.setRepeating(android.app.AlarmManager.RTC_WAKEUP, nextTriggerFor(23, 0), android.app.AlarmManager.INTERVAL_DAY, startPi)
-            alarmManager.setRepeating(android.app.AlarmManager.RTC_WAKEUP, nextTriggerFor(7, 0), android.app.AlarmManager.INTERVAL_DAY, endPi)
+            alarmManager.setRepeating(android.app.AlarmManager.RTC_WAKEUP, nextTriggerFor(com.future.settings.logic.SettingsMath.SLEEP_START_HOUR, 0), android.app.AlarmManager.INTERVAL_DAY, startPi)
+            alarmManager.setRepeating(android.app.AlarmManager.RTC_WAKEUP, nextTriggerFor(com.future.settings.logic.SettingsMath.SLEEP_END_HOUR, 0), android.app.AlarmManager.INTERVAL_DAY, endPi)
         } else {
             alarmManager.cancel(startPi)
             alarmManager.cancel(endPi)
@@ -1038,14 +1065,33 @@ class SystemInteractor(private val context: Context) {
     fun getDefaultVoiceSubscriptionId(): Int = SubscriptionManager.getDefaultVoiceSubscriptionId()
     fun getDefaultSmsSubscriptionId(): Int = SubscriptionManager.getDefaultSmsSubscriptionId()
 
-    fun setDefaultDataSim(subscriptionId: Int): Boolean =
-        runRootCommand("settings put global multi_sim_data_call $subscriptionId").success
+    fun setDefaultDataSim(subscriptionId: Int): Boolean {
+        val dataWasOn = runCatching { telephonyManager.isDataEnabled }.getOrDefault(false)
+        val ok = setDefaultSubscription("setDefaultDataSubId", "multi_sim_data_call", subscriptionId)
+        // מתג הנתונים נשמר לכל כרטיס בנפרד: בלי זה הנתונים היו נכבים אחרי המעבר
+        if (ok && dataWasOn) runCatching { telephonyManager.createForSubscriptionId(subscriptionId).isDataEnabled = true }
+        return ok
+    }
 
     fun setDefaultVoiceSim(subscriptionId: Int): Boolean =
-        runRootCommand("settings put global multi_sim_voice_call $subscriptionId").success
+        setDefaultSubscription("setDefaultVoiceSubscriptionId", "multi_sim_voice_call", subscriptionId)
 
     fun setDefaultSmsSim(subscriptionId: Int): Boolean =
-        runRootCommand("settings put global multi_sim_sms $subscriptionId").success
+        setDefaultSubscription("setDefaultSmsSubId", "multi_sim_sms", subscriptionId)
+
+    /**
+     * דרך ה-API של המערכת (MODIFY_PHONE_STATE): הוא גם מעביר את החיבור עצמו לכרטיס החדש ומודיע
+     * לאפליקציות. כתיבת ההגדרה לבדה שינתה רק את מה שמוצג, והנתונים נשארו על הכרטיס הקודם עד
+     * הפעלה מחדש. היא נשארת כגיבוי לטלפון פיתוח שבו ההרשאה לא ניתנה.
+     */
+    private fun setDefaultSubscription(method: String, key: String, subscriptionId: Int): Boolean {
+        val viaApi = runCatching {
+            SubscriptionManager::class.java.getMethod(method, Int::class.javaPrimitiveType)
+                .invoke(subscriptionManager, subscriptionId)
+        }.onFailure { android.util.Log.w("SystemInteractor", "$method not available: ${it.javaClass.simpleName}") }
+        if (viaApi.isSuccess) return true
+        return runRootCommand("settings put global $key $subscriptionId").success
+    }
 
     // --- IMEI, מספר טלפון ומידע רגולטורי (מסך "אודות") ---
     // IMEI חסום מ-API 29 ומעלה גם עם READ_PHONE_STATE רגיל (צריך READ_PRIVILEGED_

@@ -10,10 +10,10 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
-import android.os.CombinedVibration
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
@@ -46,6 +46,13 @@ class AlarmRingService : Service() {
     private var ringtone: Ringtone? = null
     private var vibratorManager: VibratorManager? = null
     private var alarmId = -1
+    // בלי זה המעבד יכול להירדם כשאין צליל (רטט בלבד, או שהנגן נכשל), ואז הרטט, ההגברה
+    // ההדרגתית והנודניק האוטומטי נעצרים. עם זמן קצוב - לא נשאר תפוס גם אם משהו השתבש.
+    private val wakeLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FutureClock:ring")
+            .apply { setReferenceCounted(false) }
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val autoSnooze = Runnable { finishRinging(snooze = true) }
     // הגברה הדרגתית: צעד בכל שנייה, מ-1/N ועד העוצמה המלאה.
@@ -88,6 +95,7 @@ class AlarmRingService : Service() {
         val alarm = AlarmLogic.alarmById(this, alarmId)
         startForeground(NOTIFICATION_ID, buildNotification(intent, ringIntent, alarm))
         _ringing.value = true
+        runCatching { wakeLock.acquire(AUTO_SNOOZE_MILLIS + 60_000L) }
         startSound(alarm)
         handler.removeCallbacks(autoSnooze)
         handler.postDelayed(autoSnooze, AUTO_SNOOZE_MILLIS)
@@ -183,7 +191,12 @@ class AlarmRingService : Service() {
         try {
             val manager = getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager
             vibratorManager = manager
-            manager.vibrate(CombinedVibration.createParallel(VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0)))
+            // USAGE_ALARM: בלי ייעוד המערכת משתיקה רטט שרץ ברקע, במצב שקט ובחיסכון בסוללה
+            @Suppress("DEPRECATION") // VibrationAttributes עם ייעוד זמין רק מאנדרואיד 13
+            manager.defaultVibrator.vibrate(
+                VibrationEffect.createWaveform(longArrayOf(0, 800, 400), 0),
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(),
+            )
         } catch (e: Exception) {
             // בלי רטט - צליל והתראה בלבד.
         }
@@ -195,6 +208,7 @@ class AlarmRingService : Service() {
         runCatching { ringtone?.stop() }
         ringtone = null
         runCatching { vibratorManager?.cancel() }
+        runCatching { if (wakeLock.isHeld) wakeLock.release() }
     }
 
     override fun onDestroy() {

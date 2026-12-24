@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.repeatOnLifecycle
 import com.future.messages.data.Conversation
 import com.future.messages.data.SmsRepository
 import com.future.sharednav.theme.ThemeClient
@@ -237,7 +238,10 @@ fun MessagesApp(theme: FutureTheme) {
         conversationsJob = ioScope.launch {
             if (!silent) isLoadingConversations = true
             conversations = withContext(Dispatchers.IO) {
-                if (!silent) repository.repairFutureIncomingDates()
+                if (!silent) {
+                    repository.repairFutureIncomingDates()
+                    repository.failStaleOutgoing()
+                }
                 // רענון חדש ביטל את זה בזמן התיקון - לא מריצים את השאילתה הכבדה לחינם.
                 ensureActive()
                 repository.getConversations()
@@ -251,10 +255,16 @@ fun MessagesApp(theme: FutureTheme) {
     var messagesJob by remember { mutableStateOf<Job?>(null) }
     // שליחה קבוצתית רצה - לחיצה כפולה על "שלח" לא שולחת שוב לכל הנמענים.
     var groupSending by remember { mutableStateOf(false) }
-    fun loadMessages(threadId: Long) {
+    // כל טעינה עוברת כאן, ורק לשיחה שעל המסך: קודם פתיחת שיחה ורענון אחרי שליחה לא היו חלק
+    // מהביטול, וטעינה איטית של שיחה אחת הופיעה בתוך שיחה אחרת שנפתחה אחריה.
+    fun loadMessages(threadId: Long, markRead: Boolean = false) {
+        if ((screen as? MessagesScreen.Thread)?.conversation?.threadId != threadId) return
         messagesJob?.cancel()
         messagesJob = ioScope.launch {
-            messages = withContext(Dispatchers.IO) { repository.getMessages(threadId) }
+            messages = withContext(Dispatchers.IO) {
+                if (markRead) repository.markThreadRead(threadId)
+                repository.getMessages(threadId)
+            }
         }
     }
 
@@ -291,10 +301,7 @@ fun MessagesApp(theme: FutureTheme) {
         lastSelectedThreadId = conversation.threadId
         messages = emptyList()
         screen = MessagesScreen.Thread(conversation, draftText = body)
-        messages = withContext(Dispatchers.IO) {
-            repository.markThreadRead(conversation.threadId)
-            repository.getMessages(conversation.threadId)
-        }
+        loadMessages(conversation.threadId, markRead = true)
     }
 
     when {
@@ -353,12 +360,7 @@ fun MessagesApp(theme: FutureTheme) {
                     lastSelectedThreadId = conversation.threadId
                     messages = emptyList()
                     screen = MessagesScreen.Thread(conversation)
-                    ioScope.launch {
-                        messages = withContext(Dispatchers.IO) {
-                            repository.markThreadRead(conversation.threadId)
-                            repository.getMessages(conversation.threadId)
-                        }
-                    }
+                    loadMessages(conversation.threadId, markRead = true)
                 },
                 onComposeClick = { screen = MessagesScreen.Compose() },
                 onGroupComposeClick = { screen = MessagesScreen.GroupCompose },
@@ -414,9 +416,30 @@ fun MessagesApp(theme: FutureTheme) {
                 // נכנסת יכולה להגיע בזמן שהשיחה פתוחה - בלי ContentObserver על
                 // הספק, ה-UI היה נשאר תקוע על "שולח..." או מפספס הודעות נכנסות
                 // עד חזרה/כניסה מחדש למסך.
+                // השיחה נחשבת "פתוחה" רק כשהמשתמש באמת רואה אותה: האפליקציה בחזית והטלפון לא נעול
+                // (מסך הנעילה הוא חלון מעל, והאפליקציה שמתחתיו נשארת בחזית). קודם מספיק היה שהמסך
+                // נשאר פתוח ברקע - והשולח קיבל "נקרא" על הודעה שאף אחד לא ראה.
+                LaunchedEffect(current.conversation.threadId) {
+                    val threadId = current.conversation.threadId
+                    resumeOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                        while (withContext(Dispatchers.IO) { com.future.messages.data.DeviceLock.isSecured(context) }) {
+                            kotlinx.coroutines.delay(1_000)
+                        }
+                        try {
+                            com.future.messages.chat.FutureChat.openThreadId = threadId
+                            withContext(Dispatchers.IO) {
+                                com.future.messages.receiver.SmsDeliverReceiver.cancelForThread(context, threadId)
+                                if (repository.hasUnreadIncoming(threadId)) repository.markThreadRead(threadId)
+                            }
+                            kotlinx.coroutines.awaitCancellation()
+                        } finally {
+                            if (com.future.messages.chat.FutureChat.openThreadId == threadId) {
+                                com.future.messages.chat.FutureChat.openThreadId = null
+                            }
+                        }
+                    }
+                }
                 DisposableEffect(current.conversation.threadId) {
-                    // השיחה פתוחה: הודעות צ'אט שמגיעות אליה נקראות מיד (ר' FutureChat.openThreadId).
-                    com.future.messages.chat.FutureChat.openThreadId = current.conversation.threadId
                     val handler = android.os.Handler(android.os.Looper.getMainLooper())
                     // debounce כמו ברשימה: רצף שינויים (סטטוס שליחה, חלקי MMS) = טעינה אחת.
                     val reloadRunnable = Runnable {
@@ -424,9 +447,11 @@ fun MessagesApp(theme: FutureTheme) {
                         loadMessages(threadId)
                         // הודעה שהגיעה לשיחה הפתוחה (והמסך בחזית) נקראת מיד, כולל אישור קריאה לשולח.
                         // markThreadRead מעדכן רק READ=0 - אחרי העדכון אין שינוי נוסף ואין לולאה.
-                        if (resumeOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+                        if (com.future.messages.chat.FutureChat.openThreadId == threadId) {
                             ioScope.launch(Dispatchers.IO) {
-                                if (repository.hasUnreadIncoming(threadId)) repository.markThreadRead(threadId)
+                                if (repository.hasUnreadIncoming(threadId) && !com.future.messages.data.DeviceLock.isSecured(context)) {
+                                    repository.markThreadRead(threadId)
+                                }
                             }
                         }
                     }
@@ -439,7 +464,6 @@ fun MessagesApp(theme: FutureTheme) {
                     context.contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, observer)
                     context.contentResolver.registerContentObserver(Telephony.Mms.CONTENT_URI, true, observer)
                     onDispose {
-                        com.future.messages.chat.FutureChat.openThreadId = null
                         handler.removeCallbacks(reloadRunnable)
                         context.contentResolver.unregisterContentObserver(observer)
                     }
@@ -451,30 +475,32 @@ fun MessagesApp(theme: FutureTheme) {
                 initialDraftText = current.draftText,
                 initialDraftImageUri = current.draftImageUri,
                 onResendMessage = { message ->
-                    // שליחה חוזרת של הודעה שנכשלה: השורה הישנה נמחקת, ונשלחת שוב כהודעה חדשה.
+                    // שליחה חוזרת של הודעה שנכשלה: נשלחת כהודעה חדשה, ורק אחרי שהמערכת קיבלה אותה
+                    // השורה הישנה נמחקת. בסדר ההפוך התמונה של ה-MMS נמחקה לפני שנקראה, וכישלון
+                    // נוסף מחק את ההודעה לגמרי.
                     ioScope.launch {
                         val sent = withContext(Dispatchers.IO) {
-                            if (!repository.deleteMessage(message)) return@withContext null
                             val imageUri = message.imageUri
-                            if (imageUri != null) {
+                            val ok = if (imageUri != null) {
                                 repository.sendMmsMessage(current.conversation.contact.phoneNumber, message.text, imageUri)
                             } else {
                                 repository.sendMessage(current.conversation.contact.phoneNumber, message.text) != null
                             }
+                            if (ok && !repository.deleteMessage(message)) null else ok
                         }
                         if (sent == null) {
                             android.widget.Toast.makeText(context, "מחיקת ההודעה הנכשלת נכשלה", android.widget.Toast.LENGTH_SHORT).show()
                         } else if (!sent) {
                             android.widget.Toast.makeText(context, tr("שליחת ההודעה נכשלה"), android.widget.Toast.LENGTH_SHORT).show()
                         }
-                        messages = withContext(Dispatchers.IO) { repository.getMessages(current.conversation.threadId) }
+                        loadMessages(current.conversation.threadId)
                     }
                 },
                 onSendAsSms = { ask ->
                     // המשתמש אישר: ההודעה שנכשלה בצ'אט נשלחת כ-SMS (השורה כבר רשומה כנכשלת).
                     ioScope.launch {
                         withContext(Dispatchers.IO) { repository.sendSmsAfterChatFailure(ask.smsId, ask.address, ask.text) }
-                        messages = withContext(Dispatchers.IO) { repository.getMessages(current.conversation.threadId) }
+                        loadMessages(current.conversation.threadId)
                     }
                 },
                 onBack = {
@@ -497,7 +523,7 @@ fun MessagesApp(theme: FutureTheme) {
                         android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
                     }
                     onDone(dispatchedOk)
-                    messages = withContext(Dispatchers.IO) { repository.getMessages(current.conversation.threadId) }
+                    loadMessages(current.conversation.threadId)
                 } },
                 onCall = {
                     val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", current.conversation.contact.phoneNumber, null))
@@ -509,7 +535,7 @@ fun MessagesApp(theme: FutureTheme) {
                         if (!deleted) {
                             android.widget.Toast.makeText(context, tr("מחיקת ההודעה נכשלה"), android.widget.Toast.LENGTH_SHORT).show()
                         }
-                        messages = withContext(Dispatchers.IO) { repository.getMessages(current.conversation.threadId) }
+                        loadMessages(current.conversation.threadId)
                     }
                 },
                 onForwardMessage = { message ->

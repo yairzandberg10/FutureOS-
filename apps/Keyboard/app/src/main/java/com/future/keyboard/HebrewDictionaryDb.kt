@@ -35,7 +35,12 @@ class HebrewDictionaryDb(context: Context) {
             }
             try {
                 context.assets.open(DB_NAME).use { input ->
-                    tempFile.outputStream().use { output -> input.copyTo(output) }
+                    java.io.FileOutputStream(tempFile).use { output ->
+                        input.copyTo(output, 256 * 1024)
+                        // הנתונים על הדיסק לפני שינוי השם: בלי זה כיבוי מיד אחרי ההעתקה השאיר
+                        // מילון בגודל הנכון אבל עם תוכן חסר, והוא לא הועתק שוב.
+                        output.fd.sync()
+                    }
                 }
                 if (!tempFile.renameTo(dbFile)) {
                     throw IOException("Failed to move dictionary into place: ${dbFile.path}")

@@ -141,7 +141,8 @@ fun MusicNavHost(
             restoredLastQueue = true
             val last = playlistStore.getLastQueue()
             if (last != null) {
-                val songs = last.songIds.mapNotNull { id -> allSongs.find { it.id == id } }
+                val byId = allSongs.associateBy { it.id }
+                val songs = last.songIds.mapNotNull { byId[it] }
                 if (songs.isNotEmpty()) {
                     // האינדקס השמור הוא של התור המקורי: מחפשים את השיר הנוכחי לפי מזהה.
                     // אם הוא נמחק, מתחילים מהשיר הראשון מההתחלה.
@@ -164,7 +165,7 @@ fun MusicNavHost(
             delay(5000)
             playerController.tick()
             val s = playerController.state
-            if (s.queue.isNotEmpty()) playlistStore.saveLastQueue(s.queue.map { it.id }, s.currentIndex, s.positionMs)
+            if (s.queue.isNotEmpty()) playlistStore.saveLastPosition(s.currentIndex, s.positionMs)
         }
     }
 
@@ -325,7 +326,8 @@ fun MusicNavHost(
             var showDeleteConfirm by remember(route.playlistId) { mutableStateOf(false) }
             val playlist = playlists.find { it.id == route.playlistId }
             val songs = remember(allSongs, playlist) {
-                playlist?.songIds?.mapNotNull { id -> allSongs.find { it.id == id } } ?: emptyList()
+                val byId = allSongs.associateBy { it.id }
+                playlist?.songIds?.mapNotNull { byId[it] } ?: emptyList()
             }
             SongListScreen(
                 title = route.name,

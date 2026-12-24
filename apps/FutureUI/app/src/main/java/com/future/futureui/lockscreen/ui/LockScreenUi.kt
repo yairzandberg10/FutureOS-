@@ -640,7 +640,11 @@ private fun PinScreen(state: LockUiState, accent: Color, now: () -> Date, is24: 
             }
         }
         Spacer(Modifier.weight(1f))
-        Text(tr("חזור - מחיקה"), color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+        Text(
+            tr("חזור - מחיקה") + "  ·  " + tr("מקש שיחה - חירום"),
+            color = Color.White.copy(alpha = 0.7f),
+            fontSize = 12.sp,
+        )
     }
 }
 

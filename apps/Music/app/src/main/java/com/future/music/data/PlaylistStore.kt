@@ -11,6 +11,7 @@ data class LastQueueState(val songIds: List<Long>, val index: Int, val positionM
  * קטנים ומובְנים כאלה). */
 class PlaylistStore(context: Context) {
     private val prefs = context.getSharedPreferences("music_store", Context.MODE_PRIVATE)
+    private val positionPrefs = context.getSharedPreferences("music_position", Context.MODE_PRIVATE)
 
     // JSON פגום (כתיבה שנקטעה, דיסק מלא) זרק קודם חריגה בכל פתיחה - האפליקציה
     // קרסה לתמיד עד מחיקת הנתונים. עכשיו רשומה פגומה נקראת כריקה.
@@ -108,9 +109,16 @@ class PlaylistStore(context: Context) {
         songIds.forEach { arr.put(it) }
         prefs.edit()
             .putString(KEY_LAST_QUEUE, arr.toString())
-            .putInt(KEY_LAST_INDEX, index)
-            .putLong(KEY_LAST_POSITION, positionMs)
             .apply()
+        saveLastPosition(index, positionMs)
+    }
+
+    /**
+     * רק המיקום, בקובץ נפרד: הוא נשמר כל כמה שניות, וכתיבה ל-SharedPreferences כותבת את כל
+     * הקובץ - התור וכל הפלייליסטים (אלפי מזהים) נכתבו לזיכרון הפנימי שוב ושוב בזמן ניגון.
+     */
+    fun saveLastPosition(index: Int, positionMs: Long) {
+        positionPrefs.edit().putInt(KEY_LAST_INDEX, index).putLong(KEY_LAST_POSITION, positionMs).apply()
     }
 
     fun getLastQueue(): LastQueueState? {
@@ -122,8 +130,9 @@ class PlaylistStore(context: Context) {
         if (songIds.isEmpty()) return null
         return LastQueueState(
             songIds = songIds,
-            index = prefs.getInt(KEY_LAST_INDEX, 0),
-            positionMs = prefs.getLong(KEY_LAST_POSITION, 0L),
+            // ברירת המחדל: מה שנשמר בגרסה הקודמת, לפני שהמיקום עבר לקובץ משלו
+            index = positionPrefs.getInt(KEY_LAST_INDEX, prefs.getInt(KEY_LAST_INDEX, 0)),
+            positionMs = positionPrefs.getLong(KEY_LAST_POSITION, prefs.getLong(KEY_LAST_POSITION, 0L)),
         )
     }
 

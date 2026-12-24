@@ -35,6 +35,12 @@ object SettingsMath {
 
     val SCREEN_TIMEOUT_PRESETS = listOf(15000, 30000, 60000, 120000, 300000, 600000)
 
+    /** שעות השינה הקבועות: מ-23:00 עד 07:00. */
+    const val SLEEP_START_HOUR = 23
+    const val SLEEP_END_HOUR = 7
+
+    fun isSleepHour(hour: Int): Boolean = hour >= SLEEP_START_HOUR || hour < SLEEP_END_HOUR
+
     /** הלחיצה הבאה על "כיבוי מסך": הערך הבא ברשימה במעגל; ערך שאינו ברשימה מתנהג כמו 30 שניות. */
     fun nextScreenTimeout(current: Int, presets: List<Int> = SCREEN_TIMEOUT_PRESETS): Int {
         val currentIndex = presets.indexOf(current).let { if (it < 0) 1 else it }

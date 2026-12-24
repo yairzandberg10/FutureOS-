@@ -24,6 +24,8 @@ object ClosedPhoneLock {
         UserManager.DISALLOW_DEBUGGING_FEATURES,
         UserManager.DISALLOW_SAFE_BOOT,
         UserManager.DISALLOW_ADD_USER,
+        // פרופיל עבודה הוא "משתמש" נוסף עם מנהל מכשיר משלו, שיכול להתקין בו אפליקציות
+        UserManager.DISALLOW_ADD_MANAGED_PROFILE,
         // אין תעודות CA/פרטי גישה ידניים ואין VPN: שתי הדרכים לפענח או להפנות את התעבורה
         UserManager.DISALLOW_CONFIG_CREDENTIALS,
         UserManager.DISALLOW_CONFIG_VPN,

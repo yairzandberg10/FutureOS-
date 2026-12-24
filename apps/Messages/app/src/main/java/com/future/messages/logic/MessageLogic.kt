@@ -15,6 +15,10 @@ import java.util.TimeZone
 object MessageLogic {
 
     private const val HOUR_MS = 3_600_000L
+    private const val STALE_OUTGOING_MS = 15 * 60_000L
+
+    /** הודעה יוצאת שעדיין "שולח..." ונוצרה לפני הזמן הזה כבר לא תקבל תוצאה. */
+    fun staleOutgoingBefore(now: Long): Long = now - STALE_OUTGOING_MS
 
     /** מספר טלפון "סביר" - ספרות, ואולי + בהתחלה ורווחים/מקפים. */
     fun looksLikePhoneNumber(text: String): Boolean {

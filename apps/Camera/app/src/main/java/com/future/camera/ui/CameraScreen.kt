@@ -172,6 +172,7 @@ fun CameraScreen(theme: FutureTheme, onExit: () -> Unit) {
     // rememberSaveable: סיבוב/הריגה ברקע לא מחזירים למצלמה ולמצב צילום ברירת מחדל.
     var lensFacing by rememberSaveable { mutableStateOf(CameraSelector.LENS_FACING_BACK) }
     var cameraAvailable by remember { mutableStateOf(true) }
+    var bindAttempt by remember { mutableIntStateOf(0) }
     var camera by remember { mutableStateOf<Camera?>(null) }
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
@@ -239,7 +240,7 @@ fun CameraScreen(theme: FutureTheme, onExit: () -> Unit) {
     DisposableEffect(Unit) { onDispose { currentRecording?.stop() } }
 
     // ספק המצלמה ו-Extensions - פעם אחת לכל המסך.
-    LaunchedEffect(hasCameraPermission) {
+    LaunchedEffect(hasCameraPermission, bindAttempt) {
         if (!hasCameraPermission) return@LaunchedEffect
         val provider = ProcessCameraProvider.getInstance(context).await() ?: run { cameraAvailable = false; return@LaunchedEffect }
         cameraProvider = provider
@@ -259,7 +260,7 @@ fun CameraScreen(theme: FutureTheme, onExit: () -> Unit) {
     // ב-update של ה-AndroidView, ורץ מחדש (unbindAll + bind, כמה מאות ms של
     // מסך שחור) בכל recomposition: כל שנייה של הקלטה, כל צעד זום, כל מיקוד.
     val sceneForBind = if (!isVideo && extensionsManager != null) options.scene else SceneOption.NONE
-    LaunchedEffect(cameraProvider, previewView, lensFacing, isVideo, options.aspect, sceneForBind, imageCapture, videoCapture) {
+    LaunchedEffect(cameraProvider, bindAttempt, previewView, lensFacing, isVideo, options.aspect, sceneForBind, imageCapture, videoCapture) {
         val provider = cameraProvider ?: return@LaunchedEffect
         val view = previewView ?: return@LaunchedEffect
         try {
@@ -279,8 +280,28 @@ fun CameraScreen(theme: FutureTheme, onExit: () -> Unit) {
             zoomRatio = 1f
             focusPoint = null
         } catch (e: Exception) {
-            cameraAvailable = false
+            android.util.Log.w("CameraScreen", "bind failed", e)
+            camera = null
+            if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
+                // אין מצלמה קדמית (או שהיא תפוסה): חוזרים לאחורית ולא נתקעים על "אין מצלמה"
+                lensFacing = CameraSelector.LENS_FACING_BACK
+                snackbar.show("המצלמה הקדמית לא זמינה")
+            } else {
+                cameraAvailable = false
+            }
         }
+    }
+    // כישלון יכול להיות זמני (שיחת וידאו או אפליקציה אחרת החזיקה את המצלמה): מנסים שוב בכל
+    // חזרה למסך. קודם "אין מצלמה זמינה" נשאר עד שסגרו את האפליקציה לגמרי.
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !cameraAvailable) {
+                cameraAvailable = true
+                bindAttempt++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(options.flashMode, imageCapture) { imageCapture.flashMode = options.flashMode }

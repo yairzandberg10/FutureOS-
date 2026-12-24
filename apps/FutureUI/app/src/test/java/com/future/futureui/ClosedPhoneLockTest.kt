@@ -25,6 +25,7 @@ class ClosedPhoneLockTest {
         assertTrue("no_install_unknown_sources_globally" in r)
         assertTrue("no_debugging_features" in r)
         assertTrue("no_add_user" in r)
+        assertTrue("no_add_managed_profile" in r)
     }
 
     @Test

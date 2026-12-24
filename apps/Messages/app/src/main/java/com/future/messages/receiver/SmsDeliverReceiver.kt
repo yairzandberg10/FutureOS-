@@ -105,9 +105,12 @@ class SmsDeliverReceiver : BroadcastReceiver() {
             )
 
             // תשובה מהירה וסימון כנקרא מתוך ההתראה, בלי לפתוח את האפליקציה.
-            // מזהה ההתראה נשאר hashCode של המספר - כך היא מתבטלת גם כשנכנסים לשיחה.
             val notificationId = address.hashCode()
             val threadId = runCatching { Telephony.Threads.getOrCreateThreadId(context, address) }.getOrDefault(-1L)
+            // השיחה פתוחה מול העיניים (ולא מתחת למסך הנעילה): ההודעה כבר מופיעה בה
+            if (threadId >= 0 && com.future.messages.chat.FutureChat.openThreadId == threadId &&
+                !com.future.messages.data.DeviceLock.isSecured(context)
+            ) return
             fun action(action: String, requestOffset: Int) = PendingIntent.getBroadcast(
                 context, notificationId * 4 + requestOffset,
                 Intent(context, NotificationActionReceiver::class.java).setAction(action)
@@ -137,9 +140,21 @@ class SmsDeliverReceiver : BroadcastReceiver() {
                 .setContentIntent(pendingIntent)
                 .addAction(replyAction)
                 .addAction(readAction)
+                .addExtras(android.os.Bundle().apply { putLong(NotificationActionReceiver.EXTRA_THREAD_ID, threadId) })
                 .build()
 
             manager.notify(notificationId, notification)
+        }
+
+        /** השיחה נפתחה באפליקציה: ההתראות עליה כבר לא חדשות. */
+        fun cancelForThread(context: Context, threadId: Long) {
+            if (threadId < 0) return
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            runCatching {
+                manager.activeNotifications
+                    .filter { it.notification.extras.getLong(NotificationActionReceiver.EXTRA_THREAD_ID, -1L) == threadId }
+                    .forEach { manager.cancel(it.tag, it.id) }
+            }
         }
     }
 }
