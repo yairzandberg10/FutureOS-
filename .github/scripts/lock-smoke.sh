@@ -33,13 +33,13 @@ expect() { # שם, ואז התנאי. עד 15 שניות.
   return 1
 }
 # מקלדת וירטואלית ב-uinput: מקש "אמיתי" מבחינת המערכת. input keyevent לא עובר במסנן המקשים של
-# שירות הנגישות, ומסך הנעילה מקבל מקשים רק משם. קודים של לינוקס (Generic.kl): 231 = CALL.
-declare -A CODE=([1]=2 [2]=3 [3]=4 [4]=5 [9]=10 [CALL]=231)
+# שירות הנגישות, ומסך הנעילה מקבל מקשים רק משם. קודים של לינוקס (Generic.kl): 169 = CALL.
+declare -A CODE=([1]=2 [2]=3 [3]=4 [4]=5 [9]=10 [CALL]=169)
 start_keypad() {
   rm -f /tmp/keypad; mkfifo /tmp/keypad
   adb shell uinput - < /tmp/keypad > "$OUT/uinput.txt" 2>&1 &
   exec 3> /tmp/keypad
-  echo '{"id":1,"command":"register","name":"Smoke keypad","vid":6353,"pid":11330,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[2,3,4,5,6,7,8,9,10,11,28,102,103,105,106,108,139,158,231]}]}' >&3
+  echo '{"id":1,"command":"register","name":"Smoke keypad","vid":6353,"pid":11330,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[2,3,4,5,6,7,8,9,10,11,28,102,103,105,106,108,139,158,169]}]}' >&3
   sleep 4
   adb shell getevent -pl | grep -A3 "Smoke keypad" || { echo "::error::lock smoke: no virtual keypad"; cat "$OUT/uinput.txt"; }
 }
