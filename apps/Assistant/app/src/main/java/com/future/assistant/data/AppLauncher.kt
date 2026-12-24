@@ -16,8 +16,12 @@ object AppLauncher {
         } catch (e: Exception) {
             emptyList()
         }
+        val developerMode = android.provider.Settings.Global.getInt(
+            context.contentResolver, android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0
+        ) == 1
         return resolveInfos
             .filter { it.activityInfo.packageName != context.packageName }
+            .filter { AllowedApps.isAllowed(it.activityInfo.packageName, developerMode) }
             .mapNotNull { info ->
                 val label = try {
                     info.loadLabel(context.packageManager).toString()
