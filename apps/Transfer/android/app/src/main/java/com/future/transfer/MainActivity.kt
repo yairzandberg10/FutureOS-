@@ -224,7 +224,7 @@ private fun Choose(off: List<String>, onOff: (List<String>) -> Unit, onNext: () 
                             part == null -> stringResource(R.string.counting)
                             part.count == 0 -> stringResource(R.string.nothing_here)
                             kind == Kinds.SETTINGS -> stringResource(R.string.kind_settings_note)
-                            part.bytes > 0 -> "${part.count} · ${size(part.bytes)}"
+                            part.bytes > 0 -> "${part.count} · \u2066${size(part.bytes)}\u2069"
                             else -> "${part.count}"
                         },
                         style = Type.Small,
