@@ -27,4 +27,5 @@ for port in 5554 5556; do
   timeout 300 adb -s emulator-$port wait-for-device
   for _ in $(seq 150); do [ "$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 done
+sleep 45  # the first minutes after a first start are busy ones
 python3 -u -I "$HERE/${PAIR//-/_}.py" "$APKS" "$OUT"

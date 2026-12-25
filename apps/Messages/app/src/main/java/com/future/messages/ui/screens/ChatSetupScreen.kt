@@ -36,6 +36,7 @@ import com.future.sharednav.components.FutureButtonVariant
 import com.future.sharednav.components.FutureSpinner
 import com.future.sharednav.components.FutureTextField
 import com.future.sharednav.components.ScreenTopBar
+import com.future.sharednav.focus.escapeTextFieldFocusTrap
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.FutureTheme
 import com.future.sharednav.theme.FutureTypography
@@ -71,7 +72,10 @@ fun ChatSetupScreen(theme: FutureTheme, onBack: () -> Unit) {
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides com.future.sharednav.i18n.Tr.layoutDirection) {
-        Column(Modifier.fillMaxSize().background(theme.backgroundColor).padding(top = StatusBarInset.TITLE_GAP_DP.dp)) {
+        // בלי escapeTextFieldFocusTrap החץ למטה נבלע בשדה המספר, ואי אפשר להגיע ל"אמת מספר" במקשים
+        Column(
+            Modifier.fillMaxSize().background(theme.backgroundColor).escapeTextFieldFocusTrap().padding(top = StatusBarInset.TITLE_GAP_DP.dp),
+        ) {
             ScreenTopBar(title = tr("צ'אט FutureOS"), textColor = theme.textColor, accentColor = theme.accentColor, onBack = onBack)
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = FutureDimens.spacingLg),

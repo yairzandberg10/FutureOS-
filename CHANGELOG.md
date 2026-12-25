@@ -10,6 +10,7 @@ Checked in CI between two emulators, not yet on real phones.
 
 - **No permanent notification:** FutureOS has no Google services, so Messages has to hold a connection open for the chat. That was a foreground service, which must show a notification. Now FutureUI (or FutureSystemUI), which always runs, holds it. Messages also pulls its queue every 30 minutes, in case the connection dropped silently.
 - **Update both apps:** the old FutureUI does not hold the connection. The ROM needs `aosp/tree/vendor/futureos/config/futureos-power.xml`, which the build scripts now add, so the chat works in deep sleep without root.
+- **Turning the chat on with keys:** the down key was swallowed by the number field, so "verify" could not be reached. Fixed.
 - **Touch build:** `apps/Messages/touch` is the same chat for an ordinary Android 12+ phone, for trying it between two devices (see [its README](apps/Messages/touch/README.md)). It is never part of the sold phone, the ROM or the phones' update list.
 - **Finding a contact who joined later:** a number that was not in the chat was asked about again only after a day. Now it is 6 hours, as intended.
 

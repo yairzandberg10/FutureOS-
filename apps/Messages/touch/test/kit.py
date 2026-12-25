@@ -122,7 +122,8 @@ class Phone:
         return False
 
     def ready(self):
-        self.sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put system screen_off_timeout 1800000")
+        # a slow machine: Android's own "isn't responding" windows would cover the app
+        self.sh("settings put global hide_error_dialogs 1; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put system screen_off_timeout 1800000")
         for s in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
             self.sh(f"settings put global {s} 0")
         self.sh("settings put secure immersive_mode_confirmations confirmed; settings put system time_12_24 24")
@@ -189,6 +190,8 @@ class Network(threading.Thread):
                         if (p.name, key) in self.seen:
                             continue
                         self.seen.add((p.name, key))
+                        if p.default_sms and not body.startswith("FOS1 "):  # another modem command that looks like one
+                            continue
                         print(f"SMS {p.name} -> {to}: {body}", flush=True)
                         if to in self.phones:
                             self.phones[to].adb("emu", "sms", "send", p.number, body)
