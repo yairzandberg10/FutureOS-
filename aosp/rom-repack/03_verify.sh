@@ -24,7 +24,7 @@ for apkdir in $(debugfs -R "ls -p $A" "$I" 2>/dev/null | awk -F/ '{print $6}' | 
   printf '%-4s %-22s file=%s dir=%s uid=%s src=%s\n' "$status" "$apkdir" "$mode" "$dmode" "$uid" "$(basename "$(dirname "$src")")"
 done
 echo "== system files"
-for rel in etc/permissions/privapp-permissions-futureos.xml etc/excluded-input-devices.xml; do
+for rel in etc/permissions/privapp-permissions-futureos.xml etc/excluded-input-devices.xml etc/sysconfig/futureos-power.xml; do
   debugfs -R "dump /system/$rel /tmp/s.xml" "$I" >/dev/null 2>&1
   if cmp -s /tmp/s.xml "$W/sysfiles/$rel" && debugfs -R "ea_get /system/$rel security.selinux" "$I" 2>/dev/null | grep -q system_file; then
     echo "OK   /system/$rel"; else echo "BAD  /system/$rel"; ok=0; fi

@@ -12,7 +12,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * וספר הכתובות של מי שרשום לצ'אט, כולל המפתחות המוצמדים שלו (TOFU).
  */
 internal class ChatStore private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "chat.db", null, 2) {
+    SQLiteOpenHelper(context.applicationContext, "chat.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -39,6 +39,7 @@ internal class ChatStore private constructor(context: Context) :
             )"""
         )
         createHandshakeTables(db)
+        createWakeTables(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -48,6 +49,15 @@ internal class ChatStore private constructor(context: Context) :
             // מוכיחה מספר, אז מה שנשמר קודם לא נחשב מאומת.
             db.delete("peers", null, null)
         }
+        if (oldVersion < 3) createWakeTables(db)
+    }
+
+    /**
+     * השכמה (ChatWake): wake - הכתובת שאיש קשר מסר לנו, ו-wake_sent - למי כבר מסרנו את שלנו.
+     */
+    private fun createWakeTables(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS wake (uid TEXT PRIMARY KEY, token TEXT NOT NULL, private_key TEXT NOT NULL, public_key TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS wake_sent (uid TEXT PRIMARY KEY, token TEXT NOT NULL)")
     }
 
     /**
@@ -169,10 +179,40 @@ internal class ChatStore private constructor(context: Context) :
         writableDatabase.delete("peers", null, null)
         writableDatabase.delete("hs_out", null, null)
         writableDatabase.delete("hs_in", null, null)
+        writableDatabase.delete("wake", null, null)
+        writableDatabase.delete("wake_sent", null, null)
     }
 
     fun removePeer(phone: String) {
         writableDatabase.delete("peers", "phone = ?", arrayOf(phone))
+    }
+
+    // ---------------------------------------------------------------- השכמה
+
+    fun putWake(uid: String, address: ChatWake.Address) {
+        writableDatabase.insertWithOnConflict("wake", null, ContentValues().apply {
+            put("uid", uid); put("token", address.token); put("private_key", address.privateKey); put("public_key", address.publicKey)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun wake(uid: String): ChatWake.Address? =
+        readableDatabase.rawQuery("SELECT token, private_key, public_key FROM wake WHERE uid = ?", arrayOf(uid)).use {
+            if (it.moveToFirst()) ChatWake.Address(it.getString(0), it.getString(1), it.getString(2)) else null
+        }
+
+    fun removeWake(uid: String) {
+        writableDatabase.delete("wake", "uid = ?", arrayOf(uid))
+    }
+
+    /** אנשי קשר מאומתים שעוד לא קיבלו את כתובת ההשכמה הנוכחית שלנו. */
+    fun peersWithoutMyWake(token: String): List<Peer> =
+        readableDatabase.rawQuery(
+            "SELECT phone, uid, agree_key, sign_key, checked_at FROM peers WHERE uid IS NOT NULL AND agree_key IS NOT NULL AND sign_key IS NOT NULL " +
+                "AND uid NOT IN (SELECT uid FROM wake_sent WHERE token = ?)", arrayOf(token)
+        ).use { c -> buildList { while (c.moveToNext()) add(Peer(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getLong(4))) } }
+
+    fun markMyWakeSent(uid: String, token: String) {
+        writableDatabase.insertWithOnConflict("wake_sent", null, ContentValues().apply { put("uid", uid); put("token", token) }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     // ---------------------------------------------------------------- לחיצת יד
@@ -189,6 +229,10 @@ internal class ChatStore private constructor(context: Context) :
 
     fun handshakeOutNonce(phone: String): String? =
         readableDatabase.rawQuery("SELECT nonce FROM hs_out WHERE phone = ?", arrayOf(phone)).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    /** המספר שאליו שלחנו את ה-nonce הזה (ורק הוא), או null. */
+    fun handshakeOutPhone(nonce: String): String? =
+        readableDatabase.rawQuery("SELECT phone FROM hs_out WHERE nonce = ?", arrayOf(nonce)).use { if (it.moveToFirst()) it.getString(0) else null }
 
     fun removeHandshakeOut(phone: String) {
         writableDatabase.delete("hs_out", "phone = ?", arrayOf(phone))

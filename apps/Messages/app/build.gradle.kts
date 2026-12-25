@@ -42,6 +42,11 @@ android {
         buildConfigField("boolean", "FIREBASE_CONFIGURED", googleServicesJson.exists().toString())
     }
 
+    // הצ'אט עצמו משותף לאפליקציה הזו ולגרסת הניסיון במגע (apps/Messages/touch)
+    sourceSets {
+        getByName("main").kotlin.directories.add("../chatcore/java")
+    }
+
     signingConfigs {
         if (keystoreProperties.getProperty("storeFile") != null) {
             create("release") {

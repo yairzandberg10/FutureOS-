@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FutureOS has no Google push: Messages holds an open connection for the chat (no permanent
+     notification). In deep sleep Android cuts the network of every app that is not listed here. -->
+<config>
+    <allow-in-power-save package="com.future.messages" />
+</config>

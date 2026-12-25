@@ -14,6 +14,10 @@ include vendor/futureos/apps/futureos_apps.mk
 PRODUCT_COPY_FILES += \
     vendor/futureos/permissions/privapp-permissions-futureos.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-futureos.xml
 
+# Messages keeps its chat connection in deep sleep (no Google push in FutureOS).
+PRODUCT_COPY_FILES += \
+    vendor/futureos/config/futureos-power.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/sysconfig/futureos-power.xml
+
 # --- System roles: FutureSystemUI is the SystemUI, Future Dialer/Messages are the defaults ---
 PRODUCT_PACKAGES += FutureOSSystemOverlay
 

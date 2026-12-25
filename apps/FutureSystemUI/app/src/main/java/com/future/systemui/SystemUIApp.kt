@@ -24,6 +24,7 @@ class SystemUIApp : Application() {
             com.future.systemui.volume.VolumeFeature(),
             com.future.systemui.power.PowerMenuFeature(),
             com.future.systemui.power.ToastFeature(),
+            com.future.systemui.messages.ChatKeeperFeature(),
         )
     }
 }

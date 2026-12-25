@@ -15,10 +15,8 @@ import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
 import android.util.Log
-import com.future.messages.receiver.SmsDeliverReceiver
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,13 +45,17 @@ import java.util.UUID
  * מופיעות באותה שיחה לצד ה-SMS.
  *
  * זרימה: אנשי קשר מאומתים בלחיצת יד ב-SMS (ר' למטה). השולח מצפין לנמען
- * (ChatCrypto) וכותב ל-inbox/{uid} של הנמען. ChatService מחזיק האזנה פתוחה,
- * והנמען מאמת, מפענח, שומר, מוחק מהשרת ושולח קבלת "נמסר".
+ * (ChatCrypto) וכותב ל-inbox/{uid} של הנמען. הנמען מאמת, מפענח, שומר, מוחק
+ * מהשרת ושולח קבלת "נמסר".
+ *
+ * הקוד כאן (chatcore) משותף לשתי אפליקציות: Messages של FutureOS, וגרסת הניסיון
+ * במגע לאנדרואיד רגיל (apps/Messages/touch). כל מה ששונה ביניהן - איפה ההודעות
+ * נשמרות, איך נשלח SMS ואיך מתעוררים כשהאפליקציה סגורה - נמצא ב-ChatPlatform של
+ * כל אחת.
  */
 object FutureChat {
     private const val TAG = "FutureChat"
     private const val PEER_TTL_MS = 24 * 60 * 60 * 1000L
-    private const val NOT_REGISTERED_TTL_MS = 6 * 60 * 60 * 1000L
     private const val TYPING_SHOW_MS = 6_000L
     private const val TYPING_SEND_INTERVAL_MS = 4_000L
     private const val IMAGE_MAX_SIDE = 2048
@@ -116,7 +118,7 @@ object FutureChat {
                 ChatCrypto.ensureIdentity()
                 val nonce = newNonce()
                 prefs().edit().putString("pending_phone", phone).putString("pending_nonce", nonce).commit()
-                sendControlSms(appContext, phone, "$PREFIX V $nonce")
+                sendControlSms(appContext, phone, "$PREFIX V $nonce" + (ChatPlatform.smsTag(appContext)?.let { " $it" } ?: ""))
                 launch(Dispatchers.Main) { listener.onCodeSent() }
                 setupTimeout?.cancel()
                 setupTimeout = scope.launch {
@@ -143,11 +145,11 @@ object FutureChat {
         val phone = myPhone() ?: return
         ChatBackend.signIn()
         val (agree, sign) = ChatCrypto.ensureIdentity()
-        val token = runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull()
-        ChatBackend.publishIdentity(agree, sign, token, phoneHash(phone))
+        ChatBackend.publishIdentity(agree, sign, ChatPlatform.fcmToken(), phoneHash(phone))
         _state.value = State.ACTIVE
-        ChatService.start(appContext)
+        ChatPlatform.onChatActive(appContext)
         sync(appContext)
+        shareWakeAddress(appContext)
     }
 
     fun refreshRegistration(context: Context) {
@@ -162,13 +164,13 @@ object FutureChat {
     }
 
     fun signOut(context: Context) {
-        ChatService.stop(context)
         keepListening = false
         detach()
         ChatBackend.signOut()
         ChatStore.get(context).clearAll()
         prefs(context).edit().clear().commit()
         _state.value = State.SIGNED_OUT
+        ChatPlatform.onChatSignedOut(context)
     }
 
     // ---------------------------------------------------------------- לחיצת יד ב-SMS
@@ -179,6 +181,12 @@ object FutureChat {
     //  א' → ב' (SMS):  FOS1 H <uid-א> <טביעת מפתחות-א> <nonce-א>
     //  ב' → א' (SMS):  FOS1 A <uid-ב> <טביעת מפתחות-ב> <nonce-א> <nonce-ב>
     //  א' → ב' (צ'אט): הודעה חתומה מסוג "v" שמחזירה את nonce-ב.
+    //
+    // טלפון אנדרואיד רגיל (גרסת המגע) לא מבקש הרשאה לקרוא SMS. הוא מקבל את הודעות
+    // הבקרה דרך SMS Retriever של Google: המערכת מוסרת לאפליקציה רק SMS שיש בסופו את
+    // קוד הזיהוי שלה, ובלי מספר השולח. לכן הוא מוסיף ל-H את המספר שלו ואת הקוד, ומי
+    // שעונה לו מחזיר את הקוד בסוף ה-A. האימות לא נחלש: התשובה (עם ה-nonce) נשלחת רק
+    // למספר שנטען, ורק מי שמחזיק בו יכול להחזיר אותה.
     //
     // א' מאמת את ב' רק אם nonce-א חזר בתשובה מהמספר שאליו שלח - כלומר מי שענה
     // קיבל את ה-SMS במספר הזה. ב' מאמת את א' רק כשהודעה חתומה במפתח של א' מחזירה
@@ -191,20 +199,30 @@ object FutureChat {
 
     private const val PREFIX = "FOS1"
     private val CONTROL_SMS = Regex(
-        "^FOS1 (?:H [A-Za-z0-9]{10,64} [0-9a-f]{32} [0-9a-f]{16}|A [A-Za-z0-9]{10,64} [0-9a-f]{32} [0-9a-f]{16} [0-9a-f]{16}|V [0-9a-f]{16})$"
+        "^FOS1 (?:H [A-Za-z0-9]{10,64} [0-9a-f]{32} [0-9a-f]{16}(?: \\+[0-9]{8,15} [A-Za-z0-9+/]{11})?|" +
+            "A [A-Za-z0-9]{10,64} [0-9a-f]{32} [0-9a-f]{16} [0-9a-f]{16}(?: [A-Za-z0-9+/]{11})?|" +
+            "V [0-9a-f]{16}(?: [A-Za-z0-9+/]{11})?)$"
     )
-    private const val HANDSHAKE_INTERVAL_MS = 24 * 60 * 60 * 1000L
     private const val SETUP_TIMEOUT_MS = 90_000L
 
     /** הודעת בקרה של הצ'אט (לא מוצגת בשיחות). פירוש קפדני: הודעה רגילה שמתחילה ב-"FOS1" לא נבלעת. */
     fun isControlSms(body: String): Boolean = CONTROL_SMS.matches(body.trim())
 
-    /** נקרא מ-SmsDeliverReceiver (ב-thread רקע) על הודעת בקרה. */
-    suspend fun onControlSms(context: Context, address: String, body: String) {
+    /**
+     * נקרא (ב-thread רקע) על הודעת בקרה. [address] הוא null כשהמערכת לא מוסרת את מספר
+     * השולח (SMS Retriever). אז המספר נלקח ממה שאנחנו יודעים: ב-V מה שהוקלד, ב-A המספר
+     * שאליו נשלח ה-nonce שחזר, וב-H המספר שהשולח טוען - הוא מוכח רק כשהתשובה חוזרת.
+     */
+    suspend fun onControlSms(context: Context, address: String?, body: String) {
         init(context)
         if (!ChatBackend.configured) return
         val parts = body.trim().split(' ')
-        val from = e164(context, address) ?: return
+        val from = when {
+            address != null -> e164(context, address)
+            parts[1] == "V" -> prefs(context).getString("pending_phone", null)
+            parts[1] == "H" -> parts.getOrNull(5)
+            else -> ChatStore.get(context).handshakeOutPhone(parts[4])
+        } ?: return
         try {
             when (parts[1]) {
                 "V" -> {
@@ -222,7 +240,7 @@ object FutureChat {
                         }
                     }
                 }
-                "H" -> onHello(context, from, uid = parts[2], fp = parts[3], theirNonce = parts[4])
+                "H" -> onHello(context, from, uid = parts[2], fp = parts[3], theirNonce = parts[4], replyTag = parts.getOrNull(6))
                 "A" -> onAnswer(context, from, uid = parts[2], fp = parts[3], echoed = parts[4], theirNonce = parts[5])
             }
         } catch (e: Exception) {
@@ -232,7 +250,7 @@ object FutureChat {
     }
 
     /** קיבלנו "שלום": עונים עם nonce משלנו. השולח עוד לא מאומת (ר' handle, סוג "v"). */
-    private suspend fun onHello(context: Context, from: String, uid: String, fp: String, theirNonce: String) {
+    private suspend fun onHello(context: Context, from: String, uid: String, fp: String, theirNonce: String, replyTag: String?) {
         if (!isActive || uid == ChatBackend.uid()) return
         val keys = ChatBackend.lookupKeys(uid) ?: return
         if (keysFingerprint(keys.agreeKey, keys.signKey) != fp) return
@@ -240,7 +258,7 @@ object FutureChat {
         ChatStore.get(context).putHandshakeIn(ChatStore.Incoming(from, nonce, uid, keys.agreeKey, keys.signKey))
         val (agree, sign) = ChatCrypto.ensureIdentity()
         val me = ChatBackend.uid() ?: return
-        sendControlSms(context, from, "$PREFIX A $me ${keysFingerprint(agree, sign)} $theirNonce $nonce")
+        sendControlSms(context, from, "$PREFIX A $me ${keysFingerprint(agree, sign)} $theirNonce $nonce" + (replyTag?.let { " $it" } ?: ""))
     }
 
     /** קיבלנו תשובה: אם היא מחזירה את ה-nonce ששלחנו למספר הזה - המספר מאומת. */
@@ -253,25 +271,28 @@ object FutureChat {
         store.removeHandshakeOut(from)
         checkPinnedKey(context, from, keys.signKey)
         store.putPeer(from, uid, keys.agreeKey, keys.signKey)
+        _peersChanged.value++
         // סוגר את הלחיצה אצל הצד השני: הודעה חתומה שמחזירה את ה-nonce שלו
         sendPayload(Peer(uid, from, keys.agreeKey), UUID.randomUUID().toString(), "v", JSONObject().put("t", "v").put("n", theirNonce))
+        shareWakeAddress(context)
     }
 
     /** שולח "שלום" למספר שיש לו רמז בספר הכתובות - לכל היותר פעם ביום. */
     private suspend fun startHandshake(context: Context, phone: String) {
         val store = ChatStore.get(context)
-        if (System.currentTimeMillis() - store.handshakeSentAt(phone) < HANDSHAKE_INTERVAL_MS) return
+        if (System.currentTimeMillis() - store.handshakeSentAt(phone) < ChatPlatform.HANDSHAKE_INTERVAL_MS) return
         val me = ChatBackend.uid() ?: return
         val (agree, sign) = ChatCrypto.ensureIdentity()
         val nonce = newNonce()
         store.putHandshakeOut(phone, nonce)
-        sendControlSms(context, phone, "$PREFIX H $me ${keysFingerprint(agree, sign)} $nonce")
+        val tag = ChatPlatform.smsTag(context)?.let { " ${myPhone() ?: return} $it" } ?: ""
+        sendControlSms(context, phone, "$PREFIX H $me ${keysFingerprint(agree, sign)} $nonce$tag")
     }
 
-    /** SMS בקרה: לא נרשם בשיחות (האפליקציה היא אפליקציית ה-SMS, והמערכת לא רושמת בעצמה). */
-    private fun sendControlSms(context: Context, phone: String, text: String) {
-        context.getSystemService(android.telephony.SmsManager::class.java).sendTextMessage(phone, null, text, null, null)
-    }
+    private fun sendControlSms(context: Context, phone: String, text: String) = ChatPlatform.sendControlSms(context, phone, text)
+
+    /** ה-SMS של האימות לא יצא מהטלפון (אין קליטה, אין יתרה) - לא מחכים סתם עד הסוף. */
+    fun onControlSmsFailed(message: String) = finishSetup(error = message)
 
     private fun newNonce(): String = ByteArray(8).also(java.security.SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
 
@@ -314,6 +335,7 @@ object FutureChat {
                 ChatStore.get(context).putOutgoing(smsId, id, phone, threadIdOf(context, smsId))
                 val ok = sendPayload(peer, id, "m", JSONObject().put("t", "m").put("b", text))
                 if (ok) markSmsSent(context, smsId) else ChatStore.get(context).remove(smsId)
+                if (ok) wake(context, peer)
                 ok
             } catch (e: Exception) {
                 Log.w(TAG, "Chat send failed", e)
@@ -372,9 +394,10 @@ object FutureChat {
             }
             if (ok) {
                 markSmsSent(context, smsId)
+                wake(context, peer)
             } else {
                 ChatStore.get(context).remove(smsId)
-                runCatching { context.contentResolver.delete(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, smsId), null, null) }
+                runCatching { context.contentResolver.delete(ContentUris.withAppendedId(ChatPlatform.messagesUri(context), smsId), null, null) }
                 file.delete()
                 mmsFallback()
             }
@@ -405,7 +428,7 @@ object FutureChat {
     private fun markThreadReadNow(context: Context, threadId: Long) {
         runCatching {
             context.contentResolver.update(
-                Telephony.Sms.CONTENT_URI,
+                ChatPlatform.messagesUri(context),
                 ContentValues().apply { put(Telephony.Sms.READ, 1) },
                 "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0",
                 arrayOf(threadId.toString()),
@@ -426,7 +449,7 @@ object FutureChat {
 
     private fun knownNotRegistered(context: Context, phone: String): Boolean {
         val cached = ChatStore.get(context).peer(phone) ?: return false
-        return !cached.registered && System.currentTimeMillis() - cached.checkedAt < NOT_REGISTERED_TTL_MS
+        return !cached.registered && System.currentTimeMillis() - cached.checkedAt < ChatPlatform.NOT_REGISTERED_TTL_MS
     }
 
     /**
@@ -437,7 +460,8 @@ object FutureChat {
     private suspend fun resolvePeer(context: Context, phone: String): Peer? {
         val store = ChatStore.get(context)
         val cached = store.peer(phone)
-        val fresh = cached != null && System.currentTimeMillis() - cached.checkedAt < PEER_TTL_MS
+        val ttl = if (cached?.registered == true) PEER_TTL_MS else ChatPlatform.NOT_REGISTERED_TTL_MS
+        val fresh = cached != null && System.currentTimeMillis() - cached.checkedAt < ttl
         if (fresh && cached!!.registered) return Peer(cached.uid!!, phone, cached.agreeKey!!)
         if (fresh) return null
         val hint = withTimeout(8_000) { ChatBackend.lookupHint(phoneHash(phone)) }
@@ -473,6 +497,53 @@ object FutureChat {
         sendPayload(peer, UUID.randomUUID().toString(), "r", JSONObject().put("t", "r").put("k", kind).put("ids", JSONArray(ids)))
     }
 
+    // ---------------------------------------------------------------- מצב איש קשר והשכמה
+
+    /** איש קשר מול הצ'אט: מאומת, באמצע לחיצת יד, או שהמספר עוד לא רשום. */
+    enum class PeerState { CHAT, CONNECTING, NOT_FOUND, OFFLINE }
+
+    private val _peersChanged = MutableStateFlow(0)
+    /** גדל בכל פעם שאיש קשר חדש מאומת. */
+    val peersChanged: StateFlow<Int> = _peersChanged
+
+    /** בודק את המספר, ואם הוא רשום ועוד לא אומת - מתחיל לחיצת יד (SMS אחד). */
+    suspend fun connect(context: Context, address: String): PeerState {
+        init(context)
+        if (!isActive || !isOnline(context)) return PeerState.OFFLINE
+        val phone = e164(context, address) ?: return PeerState.NOT_FOUND
+        val peer = try { resolvePeer(context, phone) } catch (e: Exception) {
+            Log.w(TAG, "Connect failed", e)
+            return PeerState.OFFLINE
+        }
+        if (peer != null) return PeerState.CHAT
+        return if (ChatStore.get(context).handshakeSentAt(phone) > 0) PeerState.CONNECTING else PeerState.NOT_FOUND
+    }
+
+    /** מעיר את הטלפון של הנמען, אם הוא מסר כתובת השכמה. כישלון כאן לא משנה כלום: ההודעה כבר בתור. */
+    private fun wake(context: Context, peer: Peer) {
+        val address = ChatStore.get(context).wake(peer.uid) ?: return
+        scope.launch {
+            when (runCatching { ChatWake.send(address) }.onFailure { Log.w(TAG, "Wake failed", it) }.getOrNull()) {
+                ChatWake.Result.GONE -> ChatStore.get(context).removeWake(peer.uid)
+                else -> Unit
+            }
+        }
+    }
+
+    /**
+     * מוסר לאנשי הקשר המאומתים את כתובת ההשכמה של הטלפון הזה, מוצפנת כמו כל הודעה.
+     * נשלח רק למי שעוד לא קיבל את הכתובת הנוכחית. בטלפון FutureOS אין כתובת כזו.
+     */
+    suspend fun shareWakeAddress(context: Context) {
+        if (!isActive) return
+        val address = runCatching { ChatPlatform.wakeAddress(context) }.getOrNull() ?: return
+        val store = ChatStore.get(context)
+        store.peersWithoutMyWake(address.token).forEach { p ->
+            val ok = sendPayload(Peer(p.uid!!, p.phone, p.agreeKey!!), UUID.randomUUID().toString(), "r", address.toJson().put("t", "p"))
+            if (ok) store.markMyWakeSent(p.uid, address.token)
+        }
+    }
+
     // ---------------------------------------------------------------- קבלה
 
     /** האזנה חיה בזמן שהאפליקציה פתוחה - "מקליד..." וקבלות מגיעים מיד. */
@@ -502,7 +573,15 @@ object FutureChat {
     fun syncBlocking(context: Context) = runBlocking { withTimeoutOrNull(18_000) { sync(context) } }
 
     private suspend fun process(context: Context, docs: List<DocumentSnapshot>) = inboxLock.withLock {
-        val me = ChatBackend.uid() ?: return@withLock
+        // המסך כבוי: בלי זה המעבד יכול להירדם באמצע פענוח ושמירה
+        val awake = context.getSystemService(android.os.PowerManager::class.java)
+            .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "future:chat-inbox")
+        awake.acquire(30_000)
+        try { processLocked(context, docs) } finally { runCatching { if (awake.isHeld) awake.release() } }
+    }
+
+    private suspend fun processLocked(context: Context, docs: List<DocumentSnapshot>) {
+        val me = ChatBackend.uid() ?: return
         val delivered = HashMap<String, MutableList<String>>()
         // סגירות לחיצת יד קודם, כדי שהודעה ראשונה מאיש קשר חדש לא תיזרק כ"לא מוכר"
         for (doc in docs.sortedBy { if (it.getString("kind") == "v") 0 else 1 }) {
@@ -542,6 +621,8 @@ object FutureChat {
             store.removeHandshakeIn(pending.phone)
             checkPinnedKey(context, pending.phone, pending.signKey)
             store.putPeer(pending.phone, from, pending.agreeKey, pending.signKey)
+            _peersChanged.value++
+            shareWakeAddress(context)
             return
         }
         val plaintext = ChatCrypto.open(sealed, peer.signKey!!, contextString)
@@ -579,8 +660,8 @@ object FutureChat {
                 delivered.getOrPut(phone) { mutableListOf() }.add(id)
                 clearTyping(phone)
                 // השיחה פתוחה על המסך - ההודעה נקראת מיד, והשולח מקבל "נקרא" (M17).
-                if (openThreadId == threadId && !com.future.messages.data.DeviceLock.isSecured(context)) markThreadReadNow(context, threadId)
-                SmsDeliverReceiver.notifyIncoming(context, phone, body)
+                if (openThreadId == threadId && !ChatPlatform.isLocked(context)) markThreadReadNow(context, threadId)
+                ChatPlatform.notifyIncoming(context, phone, body)
             }
             "r" -> {
                 val ids = json.optJSONArray("ids") ?: return
@@ -591,6 +672,10 @@ object FutureChat {
                     if (read) store.markRead(smsId)
                     updateSms(context, smsId) { put(Telephony.Sms.STATUS, Telephony.Sms.STATUS_COMPLETE) }
                 }
+            }
+            // כתובת ההשכמה של איש הקשר (ר' ChatWake)
+            "p" -> ChatWake.Address.parse(json).let { address ->
+                if (address == null) store.removeWake(from) else store.putWake(from, address)
             }
             "y" -> {
                 val sentAt = doc.getTimestamp("sentAt")?.toDate()?.time ?: System.currentTimeMillis()
@@ -631,7 +716,7 @@ object FutureChat {
 
     private fun insertSms(context: Context, address: String, body: String, incoming: Boolean): Long? = try {
         val values = ContentValues().apply {
-            if (!incoming) put(Telephony.Sms.THREAD_ID, Telephony.Threads.getOrCreateThreadId(context, address))
+            if (!incoming) put(Telephony.Sms.THREAD_ID, ChatPlatform.threadIdFor(context, address))
             put(Telephony.Sms.ADDRESS, address)
             put(Telephony.Sms.BODY, body)
             put(Telephony.Sms.DATE, System.currentTimeMillis())
@@ -639,7 +724,7 @@ object FutureChat {
             put(Telephony.Sms.TYPE, if (incoming) Telephony.Sms.MESSAGE_TYPE_INBOX else Telephony.Sms.MESSAGE_TYPE_OUTBOX)
         }
         // כשהאפליקציה לא ברירת המחדל הספק לא זורק שגיאה - הוא מחזיר מזהה 0 ולא שומר כלום
-        context.contentResolver.insert(Telephony.Sms.CONTENT_URI, values)?.let { ContentUris.parseId(it) }?.takeIf { it > 0 }
+        context.contentResolver.insert(ChatPlatform.messagesUri(context), values)?.let { ContentUris.parseId(it) }?.takeIf { it > 0 }
     } catch (e: Exception) {
         Log.e(TAG, "Cannot store chat message", e)
         null
@@ -650,7 +735,7 @@ object FutureChat {
 
     private fun updateSms(context: Context, smsId: Long, block: ContentValues.() -> Unit) {
         try {
-            context.contentResolver.update(ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, smsId), ContentValues().apply(block), null, null)
+            context.contentResolver.update(ContentUris.withAppendedId(ChatPlatform.messagesUri(context), smsId), ContentValues().apply(block), null, null)
         } catch (e: Exception) {
             Log.e(TAG, "Cannot update sms $smsId", e)
         }
@@ -658,7 +743,7 @@ object FutureChat {
 
     private fun threadIdOf(context: Context, smsId: Long): Long = try {
         context.contentResolver.query(
-            ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, smsId), arrayOf(Telephony.Sms.THREAD_ID), null, null, null
+            ContentUris.withAppendedId(ChatPlatform.messagesUri(context), smsId), arrayOf(Telephony.Sms.THREAD_ID), null, null, null
         )?.use { if (it.moveToFirst()) it.getLong(0) else 0L } ?: 0L
     } catch (e: Exception) {
         0L
