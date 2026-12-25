@@ -121,9 +121,10 @@ fun ReadPage(
             },
         ) {
             top()
+            // With the keyboard open there's room for the question and the field, not for the explanation.
+            if (!focusButtons) Heading(theme, title, if (WindowInsets.isImeVisible) null else subtitle)
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
-                // With the keyboard open there's room for the question and the field, not for the explanation.
-                Heading(theme, title, if (!focusButtons && WindowInsets.isImeVisible) null else subtitle)
+                if (focusButtons) Heading(theme, title, subtitle)
                 content()
                 Spacer(Modifier.height(FutureDimens.spacingMd))
             }
