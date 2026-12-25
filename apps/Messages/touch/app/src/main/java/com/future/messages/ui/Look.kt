@@ -125,9 +125,9 @@ fun Field(
 ) {
     BasicTextField(
         value, onChange, modifier.semantics { contentDescription = hint },
-        // מספר נכתב משמאל לימין, אבל יושב בצד ימין כמו שאר השורה
+        // מספר (וגם אנגלית) נכתב משמאל לימין, אבל יושב בצד ימין כמו שאר השורה
         textStyle = Type.Body.copy(
-            textDirection = if (number) TextDirection.Ltr else TextDirection.Content, textAlign = if (number) TextAlign.Right else TextAlign.Start,
+            textDirection = if (number) TextDirection.Ltr else TextDirection.Content, textAlign = TextAlign.Right,
         ),
         cursorBrush = SolidColor(Ink.Red), keyboardOptions = keyboard, keyboardActions = actions, maxLines = lines, singleLine = lines == 1,
     ) { inner ->
@@ -136,7 +136,7 @@ fun Field(
             contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isEmpty()) Text(hint, style = Type.Body.copy(color = Ink.Muted), maxLines = 1)
-            inner()
+            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() }
         }
     }
 }

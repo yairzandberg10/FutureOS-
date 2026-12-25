@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -283,6 +284,9 @@ private fun Picture(uri: Uri, modifier: Modifier, scale: ContentScale, maxSide: 
 /** תמונה במסך מלא: צביטה מגדילה, הכפתור או מקש החזרה סוגרים. */
 @Composable
 private fun Viewer(path: String, onClose: () -> Unit) {
+    // המקלדת לא מכסה את התמונה
+    val focus = LocalFocusManager.current
+    LaunchedEffect(Unit) { focus.clearFocus() }
     var zoom by remember { mutableFloatStateOf(1f) }
     var shift by remember { mutableStateOf(Offset.Zero) }
     BackHandler(onBack = onClose)
