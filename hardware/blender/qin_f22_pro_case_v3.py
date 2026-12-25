@@ -44,7 +44,7 @@ from mathutils.bvhtree import BVHTree
 # 1. הגוף המקורי (נמדד)
 # ---------------------------------------------------------------------
 BODY_L = 147.0
-BODY_W = 57.5
+BODY_W = 59.5         # 24.12 (3.4, המשתמש: "תוסיף 2 מילימטר ... מרוחב"). המקור 57.5. התוספת כולה בדפנות הצד
 BODY_T = 9.0
 BODY_R = 7.5          # פינות עגולות יותר (במקור ~5)
 BACK_EDGE_R = 3.5     # (ישן, עד 1.12) קצה הגב: רבע עיגול. ב-A1 mini חציו היה שיפוע 45°
@@ -71,7 +71,8 @@ KEY_LABELS = [
     ["7", "8", "9"],
     ["*", "0", "#"],
 ]
-SELFIE = dict(from_left=49.8, from_top=138.0, d=6.5)
+SELFIE = dict(x=21.85, from_top=138.0, d=6.5)     # x ממרכז הטלפון. 24.12 (3.4): היה 21.05, 0.8 פנימה מדי
+HASH_WRAP_X = 21.05         # מרכז הקשת של מקש #. נשאר, כדי שהמקשים לא ישתנו
 # 18.11 (המשתמש, תמונה של ערכת ההתאמה על הטלפון): המקשים וחור הסלפי יצאו גבוהים בכ-2 מ"מ מהמקשים
 # והעדשה האמיתיים. כל המקלדת (מקשים, כיפות, טבעת החצים) והסלפי יורדים יחד; המסך לא זז.
 KEYPAD_DROP = 2.0
@@ -97,7 +98,6 @@ HASH_WEB = 1.2              # גשר החזית בין חלון # לחלון ה�
 HASH_NUB_D = 2.4            # המקש # צר: פין קטן יותר כדי שייכנס לחלל שלו
 KEY_TOP_CHAMFER = 0.8       # רדיוס הקצה העליון: המקש מעוגל ורך, לא "קופסה"
 OK_SIZE = 9.4               # OK עגול
-DPAD_NUB_OFFSET = 6.4
 SELFIE_HOLE = 6.9           # (לא בשימוש: האריח הוסר)
 SELFIE_WIN = 7.3            # 22.10: אין מקש # בחומרה. במקומו רק חלון עגול לעדשת הסלפי (Ø6.5 + 0.4 מכל צד)
 KEY_WINDOW_CLEAR = 0.4     # TPU: מרווח קצת גדול יותר מ-PLA
@@ -105,6 +105,12 @@ FLANGE_H = 0.8
 FLANGE_MARGIN = 1.2
 KEY_PROTRUDE = 1.2          # 23.12 (המשתמש): היה 0.6, "לא כל כך לחיץ". רק הגובה, הצורה לא השתנתה
 KEY_NUB_H = 0.8             # לאמת בפירוק
+# 24.12 (3.4): מרכזי הכיפות שעל לוח המקשים המקורי, נמדדו מתמונה (0.5±), יחסית ל-OK, מבט מהחזית
+DOME_X = (-19.6, 0.0, 19.6)
+DOME_Y = (4.1, -4.6, -13.95, -23.75, -33.5, -42.7)
+DOME_STAR_X, DOME_HASH_X, DOME_ARROW = -15.6, 14.1, 5.4
+KEY_PIN_Z = float(os.environ.get("V3_KEY_PIN_Z", "6.2"))   # גובה קצה הפין מהגב. נקבע אחרי בדיקת המקשים (key-test: 7.0 / 6.6 / 6.2)
+KEY_RIM_Z = 7.4             # תחתית המקש עצמו: רק הפין יורד מתחתיה
 LABEL_DEPTH = 0.6          # חריטה עמוקה: ב-TPU שקוף למחצה הספרה דקה יותר ולכן מוארת יותר
 KEY_TOP_SKIN = 1.0          # המקש חלול מלמטה: נשאר 1.0 מ"מ למעלה (0.4 מתחת לספרה) - לתאורה האחורית
 
@@ -115,7 +121,7 @@ SCREEN_RECESS = 0.8         # 30.10 (המשתמש): המסך שקוע - הזכו
 # מידות הזכוכית וה-LCD נמדדו מתמונות של מסך חלופי ומסרטון פירוק (0.7±), לא מהטלפון.
 GLASS = dict(w=float(os.environ.get("V3_GLASS_W", "55.4")), h=float(os.environ.get("V3_GLASS_H", "86.4")),
              t=0.7, top=1.05, r_top=6.2, r_bot=0.5)     # top = מרחק מהקצה העליון של הטלפון
-GLASS_GAP = 0.15            # מרווח סביב הזכוכית
+GLASS_GAP = 0.25            # מרווח סביב הזכוכית (0.15 עד 3.3): הרוחב הנוסף נותן מקום לטעות במדידה
 GLASS_TAPE = 0.1            # דבק בין הזכוכית לשפה
 LCD = dict(w=53.7, top=3.5, bottom=1.0)     # המודול שמאחורי הזכוכית: רוחב, וכמה הוא מתחיל/נגמר בתוך הזכוכית
 LCD_GAP = 0.15
@@ -245,6 +251,12 @@ TOP_WINDOW = dict(x=15.5, w=11.0, h=4.4)
 # כל הדופן ואין צורך בחור נפרד לסיכה. ההערכה: פנים 14.4 (±0.5) × 2.4 (±0.4), מרכז בגובה 4.2 (±0.5) מהגב.
 # המידה הסופית: לפי מד ההתאמה (V3_SIM_L / V3_SIM_H = המספרים שהמגירה נכנסת בהם).
 SIM = dict(y=from_top(34.8), l=float(os.environ.get("V3_SIM_L", "15.2")), h=float(os.environ.get("V3_SIM_H", "3.0")), z=4.2)
+SIM_FACE_X = -28.75         # פני המגירה כשהיא סגורה (דופן המקור). הדופן שלנו 1 מ"מ החוצה מזה, ולכן הפתח מתרחב כלפי חוץ
+SIM_FLARE = 0.8
+SIM_IN_X = 27.5             # הצד הפנימי של הדופן ליד המגירה: עבה יותר, כדי להנחות אותה
+# 3.4: גב לכבל של מקש העוצמה. שפה שיורדת מקצה הלוחית; הכבל נדבק עליה עם הפנים החוצה, מול הפינים של המקש.
+# איש לא ראה איך זה בנוי במקור: gap (מתג וכבל יחד) והגובה הם הנחה.
+SIDE_FLEX = dict(gap=0.8, t=1.0, z0=3.6, l=23.0)
 SIM_BLADE_IN = 19.0         # כמה המגירה נכנסת מהדופן (תמונה של מגירת Qin: 17.5) + מרווח
 VOLUME = dict(y=from_top(43.0), l=21.0, h=3.2)
 # 23.12 (המשתמש): המצלמה בדיוק באמצע (היה x=-1.5), ושני החורים קטנים ב-1 מ"מ (היו 10.7 ו-6.5).
@@ -273,10 +285,11 @@ SKIRT_IN_L = SKIRT_OUT_L - 2 * SKIRT_T
 # 3.3: קו החיבור יורד ב-1 מ"מ. SPLIT_Z נשאר הפנים של לוח החזית (שם יושבים המקשים), SEAM_Z הוא התפר עצמו.
 # למטה מהתפר החזית נכנסת לתוך הגב כשרוול, ודופן הגב מולו דקה יותר (LAP_T). LAP_Z: שם הדופן חוזרת לעובי מלא.
 SEAM_Z = 6.8
-SLEEVE_T, LAP_T = 0.8, 0.8
-LAP_IN_W, LAP_IN_L, LAP_IN_R = BODY_W - 2 * LAP_T, BODY_L - 2 * LAP_T, BODY_R - LAP_T
+SLEEVE_T, LAP_T = 0.8, 0.8             # למעלה ולמטה
+SLEEVE_TX, LAP_TX = 1.2, 1.2           # בצדדים (3.4: היו 0.8)
+LAP_IN_W, LAP_IN_L, LAP_IN_R = BODY_W - 2 * LAP_TX, BODY_L - 2 * LAP_T, BODY_R - 1.1
 SLV_OUT_W, SLV_OUT_L, SLV_OUT_R = [v - k * SKIRT_GAP for v, k in ((LAP_IN_W, 2), (LAP_IN_L, 2), (LAP_IN_R, 1))]
-SLV_IN_W, SLV_IN_L, SLV_IN_R = SLV_OUT_W - 2 * SLEEVE_T, SLV_OUT_L - 2 * SLEEVE_T, SLV_OUT_R - SLEEVE_T
+SLV_IN_W, SLV_IN_L, SLV_IN_R = SLV_OUT_W - 2 * SLEEVE_TX, SLV_OUT_L - 2 * SLEEVE_T, SLV_OUT_R - 0.9
 LCD_BACK_Z = BODY_T - SCREEN_RECESS - SCREEN_MODULE_T
 PLATE_Z1 = LCD_BACK_Z - PLATE_GAP
 PLATE_Z0 = PLATE_Z1 - PLATE_T
@@ -295,7 +308,7 @@ ROCKER_POCKET = 0.5         # הפלנג' של מקש העוצמה שקוע בד
 screen_cy = from_top(SCREEN_FROM_TOP) - SCREEN_H / 2
 keypad_top = from_top(SCREEN_FROM_TOP + SCREEN_H + SCREEN_GAP_TO_KEYS + KEYPAD_DROP)
 keypad_x0 = -KEY_COL_W[1] / 2 - KEY_COL_W[0]
-selfie_x = SELFIE["from_left"] - BODY_W / 2
+selfie_x = SELFIE["x"]
 selfie_y = from_top(SELFIE["from_top"] + KEYPAD_DROP)
 
 # קבוע לפי הסובלנות הנומינלית: גרסאות הסובלנות לא משנות את המקשים
@@ -313,7 +326,7 @@ def cell_cx(c):
 # עמודות: 3 מקשים ברוחב שווה, רווח KEY_GAP, הקצה החיצוני ב-KEY_RIGHT.
 # 18.11 (המשתמש): בגלולה של # (פיגמה) כל המקשים באותה מידה וסימטריים: הקצה הימני של העמודה הימנית
 # הוא הקצה העגול של # סביב העדשה, וכל העמודות מצטמצמות אליו (גם בצד שמאל).
-KEY_RIGHT = min(KEY_LIMIT_X, selfie_x + KEY_H / 2) if HASH["mode"] == "pill" else KEY_LIMIT_X
+KEY_RIGHT = min(KEY_LIMIT_X, HASH_WRAP_X + KEY_H / 2) if HASH["mode"] == "pill" else KEY_LIMIT_X
 KEY_W = (KEY_RIGHT - KEY_GAP_X) / 1.5
 COL_X = [-(KEY_W + KEY_GAP_X), 0.0, KEY_W + KEY_GAP_X]
 KEY_R = KEY_H / 2           # גלולה
@@ -351,16 +364,13 @@ for r in range(6):
         kh, kr = KEY_H, KEY_R
         if r < 2:           # מקשי הניווט: כמעט ריבועיים, ממורכזים על העמודה (מתחתם בדיוק מקשי המספרים)
             kw, kh, kr = NAV_W, NAV_H, NAV_R
-        nub = (cell_cx(c) - x, cell_cy(r) - y)
-        # הפין לא יוצא מתחת למקש
-        nub = (max(min(nub[0], kw / 2 - 2.0), -(kw / 2 - 2.0)), nub[1])
+        nub = (DOME_X[c] - x, dpad_y + DOME_Y[r] - y)      # הפין על מרכז הכיפה
+        if lab == "*":
+            nub = (DOME_STAR_X - x, nub[1])
         if lab == "#":
             # בטלפון המקורי # יושב משמאל לעדשת הסלפי (תמונה 5.10). חלון עגול לעדשה, ומקש # צר
-            # שהצד הימני שלו קשת סביב החלון. הכיפה של # כנראה משמאל לעדשה - לאמת בפירוק.
-            # מיקום הכיפה קבוע (לפי העיצוב המקורי, גשר 1.2), כדי שעיצוב חדש לא יזיז את הפין
-            r0 = SELFIE_WIN / 2 + 1.2 + KEY_WINDOW_CLEAR
-            reach0 = KEY_H / 2 + abs(y - selfie_y)
-            dome = ((x - kw / 2 + selfie_x - math.sqrt(max(r0 ** 2 - reach0 ** 2, 0.0))) / 2 - 0.8, cell_cy(r))
+            # שהצד הימני שלו קשת סביב החלון.
+            dome = (DOME_HASH_X, dpad_y + DOME_Y[r])
             kh = float(HASH["height"])
             kr = min(float(HASH["corner_r"]), kh / 2)
             sw = (PILL_H if HASH["mode"] == "pill" else SELFIE_WIN) - 2 * KEY_WINDOW_CLEAR
@@ -370,7 +380,7 @@ for r in range(6):
                 # בדיוק בגודל ובמקום של שאר המקשים בעמודה (סימטרי); הקצה הימני מרוכז על העדשה
                 hx0, hx1 = x - kw / 2, x + kw / 2
                 hx = (hx0 + hx1) / 2
-                PILL_LEGEND_SHIFT = (hx0 + selfie_x - HASH_ARC_R) / 2 - hx
+                PILL_LEGEND_SHIFT = (hx0 + HASH_WRAP_X - HASH_ARC_R) / 2 - hx
                 KEYS.append([lab, hx, selfie_y, hx1 - hx0, KEY_H, KEY_H / 2, "key", (dome[0] - hx, dome[1] - selfie_y)])
                 continue
             hx0 = x - kw / 2 + float(HASH["left_inset"])
@@ -393,7 +403,7 @@ for r in range(6):
         KEYS.append([lab, x, y, kw, kh, kr, "key", nub])
 # ציר # למעלה: ארוך ככל שיש מקום עד החריץ של 9, ומשאיר פס רשת 0.5 (0.9-1.5 מ"מ)
 _hk, _k9 = next(k for k in KEYS if k[0] == "#"), next(k for k in KEYS if k[0] == "9")
-HASH_HINGE_L = min(1.5, max(0.9, (_k9[2] - _k9[4] / 2 - 0.4) - (_hk[2] + _hk[4] / 2) - 0.5))
+HASH_HINGE_L = min(1.5, max(0.9, (_k9[2] - _k9[4] / 2 - 0.4) - (_hk[2] + _hk[4] / 2) - 0.42))
 KEYS.append(["", 0.0, dpad_y, DPAD_D, DPAD_D, DPAD_R, "dpad", (0, 0)])
 KEYS.append(["", 0.0, dpad_y, OK_SIZE, OK_SIZE, OK_R, "ok", (0, 0)])
 
@@ -691,6 +701,20 @@ def ftr_logo_cutters():
 # =====================================================================
 # החלקים
 # =====================================================================
+def sim_cutter():
+    return stadium_cutter("sim", SIM["l"], SIM["h"], 2 * (BODY_W / 2 - SIM_IN_X) + 1.6, (-BODY_W / 2, SIM["y"], SIM["z"]), "X")
+
+
+def sim_flare():
+    """הפתח מתרחב כלפי חוץ, כדי שהאצבע תגיע לפני המגירה, שיושבים 1 מ"מ בתוך הדופן."""
+    w, h, f, d = SIM["l"], SIM["h"], SIM_FLARE, SIM_FACE_X + BODY_W / 2
+    o = loft_rings("sim_flare", [rr_ring(h + 2 * f, w + 2 * f, h / 2 + f, -1.0), rr_ring(h + 2 * f, w + 2 * f, h / 2 + f, 0.0),
+                                 rr_ring(h, w, h / 2, d)])
+    o.rotation_euler = (0, math.radians(90), 0)
+    o.location = (-BODY_W / 2, SIM["y"], SIM["z"])
+    return o
+
+
 def port_cutters():
     """הפתחים בדופן הגב. 3.3: השרוול של החזית לא מגיע אליהם (THICK), ולכן החזית לא צריכה חיתוכים."""
     depth = 2 * WALL + 1.6
@@ -701,7 +725,7 @@ def port_cutters():
         stadium_cutter("top_window", tw, th, depth, (TOP_WINDOW["x"], BODY_L / 2, PORT_Z), "Y"),
         # מעל החלון היה נשאר פס של 0.1: פותחים אותו עד התפר
         rr_prism("top_window_up", tw - th + 4.0, depth, 0.05, PORT_Z + 1.0, SEAM_Z + 1, loc=(TOP_WINDOW["x"], BODY_L / 2, 0)),
-        stadium_cutter("sim", SIM["l"], SIM["h"], depth, (-BODY_W / 2, SIM["y"], SIM["z"]), "X"),
+        sim_cutter(), sim_flare(),
         stadium_cutter("volume", VOLUME["l"], VOLUME["h"], depth, (BODY_W / 2, VOLUME["y"], PORT_Z), "X"),
         usb_chamfer(),
     ]
@@ -746,6 +770,9 @@ def build_back_housing(grab=None):
         ly = -IN_L / 2 + LANYARD["post_in"]
         adds.append(rr_prism("lanyard_post", LANYARD["post_d"], LANYARD["post_d"], LANYARD["post_d"] / 2, BACK - 0.01,
                              SPLIT_Z - SKIRT_H - 0.3, loc=(LANYARD["x"], ly, 0)))
+    block = slab("sim_block", -IN_W / 2 - 0.15, -SIM_IN_X, THICK["sim"][1], THICK["sim"][2], 2.2, SEAM_Z)
+    boolean(block, [sim_cutter()], "DIFFERENCE")
+    adds.append(block)
     if SOC_ZONE:
         adds.append(rr_prism("soc_pad", SOC_ZONE["w"], SOC_ZONE["l"], 1.0, BACK - 0.01, BACK_SOC,
                              loc=(SOC_ZONE["x"], SOC_ZONE["y"], 0)))
@@ -790,7 +817,7 @@ def lcd_pocket():
 def triangle_ring(z):
     """מעבר הכבל בלוחית: משולש ישר זווית עם פינות מעוגלות; הזווית הישרה למעלה, בצד החיצוני."""
     t = CABLE_TRI
-    x = SKIRT_IN_W / 2 - 0.3 - t["edge"]
+    x = 26.1 - t["edge"]
     y = from_top(t["top"])
     v = [(x, y), (x - t["w"], y), (x, y - t["l"])]
     pts = []
@@ -818,7 +845,8 @@ def thick_zones(grow=0.0):
     for name, (side, a, b) in THICK.items():
         a, b = a - grow, b + grow
         if side in (-1, 1):
-            x = sorted((side * (IN_W / 2 - 0.05 - grow / 2), side * (BODY_W / 2 + 2)))
+            inner = SIM_IN_X if name == "sim" else IN_W / 2
+            x = sorted((side * (inner - 0.05 - grow / 2), side * (BODY_W / 2 + 2)))
             out.append(slab("thick_" + name, x[0], x[1], a, b, -1, SEAM_Z + (0 if grow else 2)))
         else:
             k = 1 if side == "y+" else -1
@@ -905,12 +933,8 @@ def seam_vents():
 def sleeve_gaps():
     """איפה לשרוול אסור להיות: מול הדופן העבה, ובקצה העליון (הלוחית עצמה נשארת)."""
     out = []
-    for z in thick_zones(0.3):
-        o = z
-        if "sim" in o.name:         # כאן הלוחית ממשיכה עד הדופן
-            boolean(o, [slab("keep", -IN_W / 2 + 0.15, 0, -99, 99, PLATE_Z0 - 1, PLATE_Z1)], "DIFFERENCE")
-        out.append(o)
-    out.append(slab("sim_side", -BODY_W / 2 - 1, -SLV_IN_W / 2, THICK["sim"][1] - 0.3, THICK["sim"][2] + 0.3, PLATE_Z1, SEAM_Z))
+    out += thick_zones(0.3)
+    out.append(slab("sim_side", -BODY_W / 2 - 1, 0.05 - lcd_pocket()[0] / 2, THICK["sim"][1] - 0.3, THICK["sim"][2] + 0.3, PLATE_Z1, SEAM_Z))
     out.append(slab("top_free", -BODY_W, BODY_W, from_top(TOP_FREE), BODY_L, PLATE_Z1, SEAM_Z))
     return out
 
@@ -937,6 +961,9 @@ def build_front_housing(grab=None):
     adds, cutters = build_bosses()
     for i, rx in enumerate((-19.0, -10.8, 19.0)):       # צלעות בין הלוחית לשפה העליונה
         adds.append(slab(f"rib{i}", rx - 0.6, rx + 0.6, ly1 - 0.05, from_top(1.65), PLATE_Z1 - 0.1, SEAM_Z + 0.1))
+    F = SIDE_FLEX
+    flex_x = IN_W / 2 - 1.4 - F["gap"]      # קצה הפינים של מקש העוצמה, פחות עובי הכבל והמתג
+    adds.append(slab("flex_lip", flex_x - F["t"], flex_x, VOLUME["y"] - F["l"] / 2, VOLUME["y"] + F["l"] / 2, F["z0"], PLATE_Z0 + 0.1))
     boolean(plate, adds + clip_bumps(grab), "UNION")
 
     cutters.append(tray_loft("glass_seat", sw, sy0, sy1, GLASS["r_top"] + GLASS_GAP, GLASS["r_bot"], [(0, LEDGE_Z), (0, BODY_T + 1)]))
@@ -945,10 +972,10 @@ def build_front_housing(grab=None):
     cutters.append(slab("sound", s["x0"], s["x1"], from_top(s["t1"]), from_top(s["t0"]), PLATE_Z0 - 1, PLATE_Z1 + 0.5, 0.6))
     cutters.append(loft_rings("cable_tri", [triangle_ring(PLATE_Z0 - 1), triangle_ring(PLATE_Z1 + 0.5)]))
     # מקום למגירת הסים מתחת ללוחית, ולפינים של מקש העוצמה לידה
-    sx0 = -BODY_W / 2
+    sx0 = SIM_FACE_X
     cutters.append(slab("sim_room", sx0 - 1, sx0 + SIM_BLADE_IN, SIM["y"] - SIM["l"] / 2 - 2, SIM["y"] + SIM["l"] / 2 + 2,
                         PLATE_Z0 - 1, PLATE_Z1 - PLATE_SIM_T, 0.5))
-    cutters.append(slab("rocker_room", IN_W / 2 - 2.0, IN_W / 2 + 4, VOLUME["y"] - VOLUME["l"] / 2 - 1.7,
+    cutters.append(slab("rocker_room", flex_x, IN_W / 2 + 4, VOLUME["y"] - VOLUME["l"] / 2 - 1.7,
                         VOLUME["y"] + VOLUME["l"] / 2 + 1.7, 0, SEAM_Z, 0.3))
     # בין הזכוכית לחלונות הניווט נשאר פס של פחות מ-0.1: מוותרים עליו, כמו במקור שבו המקשים מתחילים מיד אחרי הזכוכית
     for lab, x, y, w, h, r, kind, _ in KEYS:
@@ -962,6 +989,9 @@ def build_front_housing(grab=None):
         if kind == "open" and HASH["mode"] == "pill":
             continue        # החלון של העדשה הוא הקצה הימני של חלון הגלולה של #
         c = KEY_WINDOW_CLEAR
+        if lab == "#" and HASH["mode"] == "pill":       # החלון נמשך עד העדשה, המקש נשאר במקומו
+            x0, x1 = x - w / 2, selfie_x + h / 2
+            x, w = (x0 + x1) / 2, x1 - x0
         win = rr_prism(f"win_{kind}", w + 2 * c, h + 2 * c, r + c, SPLIT_Z - 1, BODY_T + 1, loc=(x, y, 0))
         # שיפוע 0.3 בשפת החלון: הגשרים בין המקשים נראים כמו מסגרת מדויקת ולא כמו חיתוך
         wch = chamfer_cutter(f"win_ch_{kind}", w + 2 * c, h + 2 * c, r + c, BODY_T, -1, 0.3, loc=(x, y, 0))
@@ -1167,7 +1197,10 @@ def build_keycap(lab, w, h, r, nub_xy, wrap=None):
         boolean(pocket, [rr_prism("arc_pocket", 2 * rp, 2 * rp, rp, zf - 2, zt + 1, loc=(wrap[0], wrap[1], 0))],
                 "DIFFERENCE")
     boolean(cap, [pocket], "DIFFERENCE")
-    boolean(cap, [rr_prism("nub_post", nd, nd, nd / 2, 0.0, zt - KEY_TOP_SKIN + 0.01, loc=(nub_xy[0], nub_xy[1], 0))],
+    z_nub = SPLIT_Z - FLANGE_H - KEY_NUB_H
+    if A1MINI:          # תחתית המקש עולה ל-KEY_RIM_Z, ורק הפין יורד אל הכיפה
+        boolean(cap, [rr_prism("rim", 60, 60, 1, -5, KEY_RIM_Z - z_nub)], "DIFFERENCE")
+    boolean(cap, [rr_prism("nub_post", nd, nd, nd / 2, KEY_PIN_Z - z_nub, zt - KEY_TOP_SKIN + 0.01, loc=(nub_xy[0], nub_xy[1], 0))],
             "UNION")
     dished = not is_icon(lab) and KEY_DISH > 0
     if dished:
@@ -1199,28 +1232,44 @@ def build_selfie_tile(x, y, w, h, r):
     return tile
 
 
+def sector(name, r0, r1, a0, a1, z0, z1, k=12):
+    """גזרת טבעת."""
+    pts = [(r1 * math.cos(math.radians(a0 + (a1 - a0) * i / k)), r1 * math.sin(math.radians(a0 + (a1 - a0) * i / k))) for i in range(k + 1)]
+    pts += [(r0 * math.cos(math.radians(a1 - (a1 - a0) * i / k)), r0 * math.sin(math.radians(a1 - (a1 - a0) * i / k))) for i in range(k + 1)]
+    return poly_prism(name, pts, z0, z1)
+
+
 def build_dpad_ring():
-    zf, zb, zt = key_heights()
-    ring = chamfered_cap("dpad_ring", DPAD_D, DPAD_D, DPAD_R, zb - 0.01, zt)
-    flange = rr_prism("flange", DPAD_D + FLANGE_MARGIN, DPAD_D + FLANGE_MARGIN, DPAD_R + FLANGE_MARGIN / 2,
-                      zf - 0.01, zb)
-    nubs = [rr_prism(f"nub{i}", 1.6, 1.6, 0.8, 0.0, zf, loc=(dx * DPAD_NUB_OFFSET, dy * DPAD_NUB_OFFSET, 0))
-            for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1)))]
-    boolean(ring, [flange] + nubs, "UNION")
-    boolean(ring, [rr_prism("ok_hole", dpad_hole, dpad_hole, OK_R + KEY_WINDOW_CLEAR, -1, zt + 1),
-                   chamfer_cutter("ok_hole_ch", dpad_hole, dpad_hole, OK_R + KEY_WINDOW_CLEAR, zt, -1, 0.3)],
-            "DIFFERENCE")
-    clean_degenerate(ring)
-    return ring
+    """טבעת החצים. 3.4: רגל מעל כל כיפה (DOME_ARROW), וכיסים מלמטה ללשוניות של ה-OK. נבנה בגובה האמיתי ואז יורד ל-0."""
+    zt = BODY_T + KEY_PROTRUDE
+    o = chamfered_cap("dpad_ring", DPAD_D, DPAD_D, DPAD_R, SPLIT_Z - 0.01, zt)
+    boolean(o, [rr_prism("flange", DPAD_D + FLANGE_MARGIN, DPAD_D + FLANGE_MARGIN, DPAD_R + FLANGE_MARGIN / 2, KEY_RIM_Z, SPLIT_Z)], "UNION")
+    a = DOME_ARROW + 0.25
+    boolean(o, [rr_prism(f"foot{i}", 2.4, 2.4, 0.6, KEY_PIN_Z, KEY_RIM_Z + 0.3, loc=(dx * a, dy * a, 0))
+                for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1)))], "UNION")
+    clean_degenerate(o)
+    for t in (45, 135, 225, 315):
+        boolean(o, [sector(f"pocket{t}", 3.0, 5.85, t - 30, t + 30, -1, 8.6)], "DIFFERENCE")
+        clean_degenerate(o)
+    boolean(o, [rr_prism("ok_hole", dpad_hole, dpad_hole, dpad_hole / 2, KEY_RIM_Z + 0.06, 20)], "DIFFERENCE")
+    clean_degenerate(o)
+    boolean(o, [rr_prism("mid", 9.9, 9.9, 4.95, 0, 20)], "DIFFERENCE")
+    clean_degenerate(o)
+    boolean(o, [chamfer_cutter("ok_hole_ch", dpad_hole, dpad_hole, OK_R + KEY_WINDOW_CLEAR, zt, -1, 0.3)], "DIFFERENCE")
+    clean_degenerate(o)
+    o.data.transform(Matrix.Translation((0, 0, -(SPLIT_Z - FLANGE_H - KEY_NUB_H))))
+    return o
 
 
 def build_ok_key():
-    zf, zb, zt = key_heights()
-    ok = chamfered_cap("ok_key", OK_SIZE, OK_SIZE, OK_R, FLANGE_H - 0.01, zt)
-    flange = rr_prism("flange", dpad_hole + 0.5, dpad_hole + 0.5, OK_R + 0.6, 0.0, FLANGE_H)
-    boolean(ok, [flange], "UNION")
-    clean_degenerate(ok)
-    return ok
+    """מקש OK. 3.4: בליטה במרכז במקום תחתית שטוחה שלחצה גם על כיפות החצים; ארבע לשוניות מחזיקות אותו מתחת לטבעת."""
+    zt = BODY_T + KEY_PROTRUDE
+    o = chamfered_cap("ok_key", OK_SIZE, OK_SIZE, OK_R, 7.75, zt)
+    boolean(o, [sector(f"tab{t}", 2.0, 5.5, t - 24, t + 24, 7.75, 8.2) for t in (45, 135, 225, 315)], "UNION")
+    boolean(o, [rr_prism("bump", 2.6, 2.6, 1.3, KEY_PIN_Z, 8.5)], "UNION")
+    clean_degenerate(o)
+    o.data.transform(Matrix.Translation((0, 0, -(SPLIT_Z - FLANGE_H - KEY_NUB_H))))
+    return o
 
 
 def build_volume_rocker():
@@ -1244,7 +1293,7 @@ def build_keys_in_place():
             continue
         if kind == "key":
             is_hash = lab == "#"
-            wrap = (selfie_x - x, selfie_y - y) if is_hash and HASH["mode"] in ("arc", "pill") else None
+            wrap = (HASH_WRAP_X - x, selfie_y - y) if is_hash and HASH["mode"] in ("arc", "pill") else None
             cap = build_keycap(lab, w, h, r, nub, wrap)
         elif kind == "open":
             continue        # #: חלון גלולה פתוח מעל מצלמת הסלפי
@@ -1385,16 +1434,18 @@ def check_design():
         issues.append(f"ה-LCD רחב מהחלל שבין השרוולים ({SLV_IN_W:.2f})")
     if (BOSS["od"] - BOSS["pilot"]) / 2 < 0.8:
         issues.append("הדופן של התושבות דקה מדי סביב הבורג")
-    if LAP_T - CLIP["grab"] - 0.05 < 0.4:
+    if LAP_TX - CLIP["grab"] - 0.05 < 0.4:
         issues.append("השקע של התפס משאיר דופן דקה מדי בגב")
     for name, h in (("USB", USB["h"]), ("top_window", TOP_WINDOW["h"]), ("SIM", SIM["h"]), ("volume", VOLUME["h"])):
         pz = SIM["z"] if name == "SIM" else PORT_Z
         m = min(pz - h / 2 - BACK, SEAM_Z - (pz + h / 2))
         if m < 0.5 and name != "top_window":     # החלון העליון נפתח עד התפר
             issues.append(f"פתח {name} קרוב מדי לגב או לחזית ({m:.2f} מ\"מ)")
-    ok_flange_half = (dpad_hole + 0.5) / 2
-    if DPAD_NUB_OFFSET - 0.8 - ok_flange_half < 0.2:
-        issues.append("פיני החצים נוגעים בפלנג' של ה-OK")
+    for k in KEYS:
+        if k[6] == "key" and max(abs(k[7][0]) - k[3] / 2, abs(k[7][1]) - k[4] / 2) > -1.9:
+            issues.append(f"הפין של {k[0]} יוצא מהמקש")
+    if BODY_W / 2 - (selfie_x + PILL_H / 2) < 1.5:
+        issues.append("חלון המצלמה הקדמית קרוב מדי לדופן")
     keys = [k for k in KEYS if k[6] in ("key", "open", "dpad")]
     r_cap, r_fl, r_win, _ = nav_arc_radii()
     if r_fl - (DPAD_R + FLANGE_MARGIN / 2) < 0.3:
@@ -1418,10 +1469,10 @@ def check_design():
     h = next(k for k in KEYS if k[0] == "#")
     if HASH["mode"] == "pill":
         hx_left = h[1] - h[3] / 2
-        vis = selfie_x - HASH_ARC_R - hx_left        # רוחב המקש בקו האמצע (עד הקשת)
+        vis = HASH_WRAP_X - HASH_ARC_R - hx_left        # רוחב המקש בקו האמצע (עד הקשת)
         if vis < 6.0:
             issues.append(f"מקש # (הגלולה) קצר מדי ({vis:.2f})")
-        if selfie_x - HASH_ARC_R - (h[1] + h[7][0]) < HASH_NUB_D / 2 + 0.4:
+        if HASH_WRAP_X - HASH_ARC_R - (h[1] + h[7][0]) < HASH_NUB_D / 2 + 0.4:
             issues.append("הפין של # קרוב מדי לקשת של העדשה")
     elif HASH["mode"] == "arc":
         r_cap, r_fl, r_win, _ = HASH_ARC
@@ -1778,13 +1829,18 @@ def drop_small_islands(obj, max_mm3):
     bm.free()
 
 
+def selfie_room(name, z):
+    """המקום של גוף המצלמה הקדמית (key-test/pin-positions.csv): x > 17.0, y < -61.2, מתחת ל-z."""
+    return slab(name, 17.0, 40, -90, selfie_y + 5.3, -1, z)
+
+
 def build_keymat(caps):
     """כל המקשים (מספרים, ניווט, #) גוף אחד: רשת בעובי WEB_T צמודה לתחתית החזית, וכל מקש
     מחובר אליה ברצועה אחת - ציר. המקש מסתובב סביב הרצועה כשלוחצים, והכיפה שמתחתיו דוחפת אותו חזרה.
     טבעת החצים, OK ומקש העוצמה נשארים נפרדים: הטבעת צריכה להתנדנד ל-4 כיוונים, ה-OK יושב בתוכה,
     ומקש העוצמה בדופן הצד. מחזיר (מקלדת, ספרות, [נפרדים], עומסים)."""
     z0, z1, zh = SPLIT_Z - WEB_T, SPLIT_Z, SPLIT_Z - HINGE_T
-    x1 = SKIRT_IN_W / 2 - 0.25
+    x1 = 26.15
     y_lo = -SKIRT_IN_L / 2 + 0.25
     # השורה התחתונה קרובה לקצה (KEYPAD_DROP): אם החריצים משאירים מתחתיהם פס דק מ-0.6, הרשת
     # נגמרת 0.3 מעל תחתית החריצים במקום להשאיר שבב
@@ -1820,6 +1876,8 @@ def build_keymat(caps):
         elif kind == "dpad":
             rr = DPAD_R + FLANGE_MARGIN / 2 + 0.3
             cutters.append(rr_prism("dpad_slot", 2 * rr, 2 * rr, rr, z0 - 1, z1 + 1, loc=(x, y, 0)))
+    # גוף המצלמה הקדמית יושב בפינה, מתחת לרשת: שם היא פתוחה
+    cutters.append(selfie_room("web_room", z1 + 1))
     boolean(web, cutters, "DIFFERENCE")
     drop_small_islands(web, 20.0)
     keys, loose, legends = [], [], []
@@ -1831,6 +1889,7 @@ def build_keymat(caps):
             legends.append(ch)
         (keys if c.name.startswith("key_") else loose).append(c)
     boolean(web, tabs + keys, "UNION")
+    boolean(web, [selfie_room("key_room", z1)], "DIFFERENCE")     # גם קצות הקשת של # לא יורדים אל גוף המצלמה
     clean_degenerate(web)
     for o in legends:
         bake(o)
@@ -1976,12 +2035,14 @@ def main_a1():
     parts = [
         ("back_housing", back, not BACK_FLAT, 0, []),     # הפתח למטה: העיגול והסמל למעלה, נקיים מתמיכות
         ("front_housing", front, True, 1, []),
-        ("keymat", keymat, True, 2, [legends] if legends else []),
-        ("dpad_ring", ring, True, 2, []),
-        ("ok_key", ok, True, 2, []),
-        ("volume_rocker", rocker, True, 2, []),
+        ("keymat", keymat, True, 0, [legends] if legends else []),
+        ("dpad_ring", ring, True, 1, []),
+        ("ok_key", ok, True, 1, []),
+        ("volume_rocker", rocker, True, 1, []),
     ]
-    layout = a1_plate(parts)
+    # 3.4: ברוחב 59.5 הכול כבר לא נכנס למגש אחד. מגש לגוף ומגש למקשים
+    plates = dict(housing=parts[:2], keys=parts[2:])
+    layout = {k: a1_plate(ps) for k, ps in plates.items()}
     report = dict(dims=dict(outer=[BODY_W, BODY_L, BODY_T], split_z=round(SEAM_Z, 2)),
                   hash_key=HASH, grid=grid_report(), layout=layout,
                   keymat_islands=islands, housing_islands=solid, hinge_strain_pct=strain,
@@ -1997,20 +2058,22 @@ def main_a1():
     if legends:
         stl["keymat_legends"] = os.path.join(out, "a1_keymat_legends.stl")
         export_stl(legends, stl["keymat_legends"])
-    # STL אחד לכל המגש (בלי מילוי הספרות - החריטה נשארת ריקה, צבע אחד)
-    copies = []
-    for name, obj, *_ in parts:
-        c = obj.copy()
-        c.data = obj.data.copy()
-        bpy.context.scene.collection.objects.link(c)
-        copies.append(c)
-    allp = join_objs(copies, "a1_plate_all")
-    stl["plate_all"] = os.path.join(out, "a1_mini_plate_all.stl")
-    export_stl(allp, stl["plate_all"])
-    bpy.data.objects.remove(allp, do_unlink=True)
-    tmf = os.path.join(out, "a1_mini_plate.3mf")
-    write_3mf(tmf, [(n, o, legends if n == "keymat" else None) for n, o, *_ in parts])
-    report["stl"], report["3mf"] = stl, tmf
+    # STL אחד לכל מגש (בלי מילוי הספרות - החריטה נשארת ריקה, צבע אחד), ו-3MF
+    report["3mf"] = {}
+    for k, ps in plates.items():
+        copies = []
+        for name, obj, *_ in ps:
+            c = obj.copy()
+            c.data = obj.data.copy()
+            bpy.context.scene.collection.objects.link(c)
+            copies.append(c)
+        allp = join_objs(copies, f"a1_{k}_all")
+        stl[f"{k}_all"] = os.path.join(out, f"a1_mini_{k}_plate_all.stl")
+        export_stl(allp, stl[f"{k}_all"])
+        bpy.data.objects.remove(allp, do_unlink=True)
+        report["3mf"][k] = os.path.join(out, f"a1_mini_{k}_plate.3mf")
+        write_3mf(report["3mf"][k], [(n, o, legends if n == "keymat" else None) for n, o, *_ in ps])
+    report["stl"] = stl
     keys_ok = all(report[n]["ok"] for n, *_ in parts)
     report["ok"] = keys_ok and islands == 1 and set(solid.values()) == {1} and not report["design_issues"] and max(strain.values()) < 1.2
     with open(os.path.join(out, "report.json"), "w", encoding="utf-8") as f:
