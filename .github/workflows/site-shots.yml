@@ -57,7 +57,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@62dbb605bba737720e10b196cb4220d374026a6d # v2.33.0
         with:
           api-level: 31
-          target: default
+          target: google_apis # מריץ גם אפליקציות עם ספריות ARM (Sfarim)
           arch: x86_64
           profile: pixel_2
           force-avd-creation: true

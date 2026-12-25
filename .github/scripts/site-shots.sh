@@ -56,19 +56,16 @@ add_contact "נועה כהן" 0545550101
 add_contact "יונתן לוי" 0525550102
 add_contact "אמא" 0505550103
 add_contact "הרב משה" 0525550104
-# שיחה עם נועה: הודעות נכנסות (inbox) ויוצאות (sent), מהישנה לחדשה
-now=$(( $(date +%s) * 1000 ))
-sms() { # box number minutes-ago text
-  local t=$(( now - $3 * 60000 ))
-  adb shell "content insert --uri content://sms/$1 --bind address:s:$2 --bind body:s:'$4' --bind date:l:$t --bind read:i:1" || echo "::warning::sms insert failed"
-}
-sms inbox 0505550103 300 "תזכור לקנות חלות לשבת"
-sms inbox 0525550102 140 "השיעור מתחיל בשמונה וחצי"
-sms inbox 0545550101 42 "היי, אתה מגיע היום לשיעור?"
-sms sent 0545550101 40 "כן, אני יוצא בעוד חצי שעה"
-sms inbox 0545550101 38 "מעולה. תביא את הספר של אבא?"
-sms sent 0545550101 35 "מביא. נתראה שם"
-sms inbox 0545550101 12 "שמרתי לך מקום בשורה השנייה"
+# הודעות נכנסות דרך המודם של האמולטור (כמו SMS אמיתי), כך ש-Messages כאפליקציית ברירת המחדל שומרת אותן בעצמה.
+# (content insert ל-content://sms לא נשמר באמולטור הזה.)
+sms_in() { adb emu sms send "$1" "$2" || echo "::warning::sms send failed"; sleep 4; }
+sms_in 0505550103 "תזכור לקנות חלות לשבת"
+sms_in 0525550102 "השיעור מתחיל בשמונה וחצי"
+sms_in 0525550104 "שבוע טוב. ניפגש ביום שלישי אחרי מנחה"
+sms_in 0545550101 "היי, אתה מגיע היום לשיעור?"
+sms_in 0545550101 "תביא את הספר של אבא"
+sms_in 0545550101 "שמרתי לך מקום בשורה השנייה"
+sleep 5
 adb shell "content query --uri content://sms --projection address:body:thread_id" | head -20
 echo "::endgroup::"
 
