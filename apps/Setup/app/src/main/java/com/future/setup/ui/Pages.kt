@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -90,6 +93,7 @@ fun StepBar(theme: FutureTheme, step: Int, of: Int) {
  * A screen to read and answer: the text scrolls with up and down, and the buttons stay in view, side by
  * side, so left and right are only for them.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReadPage(
     theme: FutureTheme,
@@ -116,7 +120,8 @@ fun ReadPage(
         ) {
             top()
             Column(Modifier.weight(1f).verticalScroll(scroll)) {
-                Heading(theme, title, subtitle)
+                // With the keyboard open there's room for the question and the field, not for the explanation.
+                Heading(theme, title, if (!focusButtons && WindowInsets.isImeVisible) null else subtitle)
                 content()
                 Spacer(Modifier.height(FutureDimens.spacingMd))
             }
