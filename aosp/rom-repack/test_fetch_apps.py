@@ -59,6 +59,14 @@ class FetchApps(unittest.TestCase):
                     {"pkg": "com.future.clock2"}, {"version": 208}):
             self.stops(f.check_apk, APP, pick, facts(**bad), KEY)
 
+    def test_signers_in_every_wording(self):
+        for line in ("Signer #1", "V2 Signer:", "V3 Signer: (minSdkVersion=28, maxSdkVersion=2147483647)"):
+            self.assertEqual(f.signers(f"{line} certificate DN: CN=x\n{line} certificate SHA-256 digest: {KEY}\r\n"
+                                       f"{line} public key SHA-256 digest: {B}\n"), [KEY])
+        self.assertEqual(f.signers(f"Signer #1 certificate SHA-256 digest: {KEY}\nSigner #2 certificate SHA-256 digest: {A}"), [A, KEY])
+        self.assertEqual(f.signers(f"Signer #1 certificate SHA-256 digest: {KEY}\nSigner #1 in lineage certificate SHA-256 digest: {A}"), [KEY])
+        self.assertEqual(f.signers("DOES NOT VERIFY"), [])
+
     def test_real_app_list(self):
         rows = f.read_tsv((f.HERE.parent / "tree/apps.tsv").read_text(encoding="utf-8"))
         self.assertIn("com.future.setup", {r["pkg"] for r in rows})

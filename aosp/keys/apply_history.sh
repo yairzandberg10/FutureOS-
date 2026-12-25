@@ -23,8 +23,9 @@ extra=(); "$SIGNER" sign --help 2>&1 | grep -q rotation-min-sdk-version && extra
 rm -f "$APK.idsig"
 
 # Android 12 must see the release key as the signer, or phones refuse the update
-got="$("$SIGNER" verify --print-certs --min-sdk-version 31 --max-sdk-version 32 "$APK" | grep -E '^Signer #[0-9]+ certificate SHA-256' | awk '{print $NF}')"
-[ "$got" = "$(awk '{print $1}' "$RELEASE_CERT")" ] || { echo "::error::$APP: signer for Android 12 is '$got', not the release key"; exit 1; }
+printed="$("$SIGNER" verify --print-certs --min-sdk-version 31 --max-sdk-version 32 "$APK")"
+got="$(printf '%s\n' "$printed" | grep 'certificate SHA-256 digest:' | grep -viE 'lineage|stamp' | awk '{print $NF}' | sort -u || true)"
+[ "$got" = "$(awk '{print $1}' "$RELEASE_CERT")" ] || { echo "::error::$APP: signer for Android 12 is '$got', not the release key"; printf '%s\n' "$printed"; exit 1; }
 "$SIGNER" lineage --in "$APK" --print-certs | grep -q "certificate SHA-256 digest: $(awk '{print $1}' "$CERT")" \
   || { echo "::error::$APP: the platform key is not in the signing history"; exit 1; }
 echo "$APP: release signature with platform history"

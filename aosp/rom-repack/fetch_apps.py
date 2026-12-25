@@ -103,6 +103,15 @@ def check_apk(app, pick, facts, release_cert):
         raise Stop(f"גרסה {facts['version']} בקובץ, {pick['version']} ברשימת העדכונים")
 
 
+def signers(printed):
+    """The distinct signing certificates in `apksigner verify --print-certs`. Each version of the tool words
+    the line differently (Signer #1, V2 Signer, Signer (minSdkVersion=31...)), and may repeat it per scheme.
+    Earlier keys of a rotated signature ("in lineage") and the source stamp do not sign the app."""
+    found = [line for line in printed.splitlines() if "certificate SHA-256 digest:" in line
+             and "lineage" not in line.lower() and "stamp" not in line.lower()]
+    return sorted({line.rsplit(":", 1)[1].strip().lower() for line in found})
+
+
 # ---- GitHub ----
 
 GH = shutil.which("gh")
@@ -167,7 +176,7 @@ def inspect(path, apksigner, aapt):
     v = subprocess.run([apksigner, "verify", "--print-certs", "--min-sdk-version", "31", str(path)], capture_output=True)
     certs = []
     if v.returncode == 0:
-        certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})", v.stdout.decode(errors="replace"), re.M)
+        certs = signers(v.stdout.decode(errors="replace"))
     b = subprocess.run([aapt, "dump", "badging", str(path)], capture_output=True).stdout.decode(errors="replace")
     m = re.search(r"^package: name='([^']+)' versionCode='([0-9]+)'", b, re.M)
     asks = set(re.findall(r"^uses-permission: name='([^']+)'", b, re.M))

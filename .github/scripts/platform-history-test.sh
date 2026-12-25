@@ -31,6 +31,7 @@ for a in Settings FutureUI; do
     bash aosp/keys/apply_history.sh "$a" "$W/$a.apk" || exit 1
 done
 
+"$APKSIGNER" verify --print-certs --min-sdk-version 31 --max-sdk-version 32 "$W/Settings.apk"
 S=com.future.settings; F=com.future.futureui
 adb install -r -g "$W/Settings-plain.apk"; ok "release signature only: installs" $?
 not granted $S android.permission.INSTALL_PACKAGES; ok "release signature only: no platform permissions" $?
