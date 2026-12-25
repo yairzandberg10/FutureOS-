@@ -121,3 +121,30 @@ jobs:
           path: iphone-screens/
           if-no-files-found: ignore
           retention-days: 14
+
+  # הצילומים וה-APK לטיוטת גרסה (draft) בשם "transfer-test": רואים אותה רק מי שיש להם הרשאת כתיבה לריפו.
+  collect:
+    name: Keep the screens and the app in a draft release
+    needs: [android, two-phones, iphone]
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # יצירת הטיוטה "transfer-test" והעלאה אליה בלבד
+      actions: read
+    steps:
+      - name: Upload to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download ${{ github.run_id }} -D got
+          for d in got/*/; do (cd "$d" && zip -qr "$GITHUB_WORKSPACE/$(basename "$d").zip" .); done
+          ls -la *.zip
+          ID=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[]|select(.draft and .name=="transfer-test")|.id' | head -1)
+          [ -n "$ID" ] || ID=$(gh api "repos/$GH_REPO/releases" -f tag_name=transfer-test -f name=transfer-test -F draft=true -f body="צילומי בדיקה של ההעברה מהטלפון הישן. טיוטה, לא לפרסום." --jq .id)
+          for f in *.zip; do
+            OLD=$(gh api "repos/$GH_REPO/releases/$ID/assets?per_page=100" --jq ".[]|select(.name==\"$f\")|.id")
+            [ -z "$OLD" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$OLD"
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" --data-binary "@$f" "https://uploads.github.com/repos/$GH_REPO/releases/$ID/assets?name=$f" >/dev/null
+          done
