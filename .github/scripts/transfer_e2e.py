@@ -214,7 +214,7 @@ def first_boot():
     adb(NEW, "reboot"); time.sleep(10); adb(NEW, "wait-for-device"); boot(NEW)
     # The phone has real keys and no navigation bar.
     root()
-    sh(NEW, "setprop qemu.hw.mainkeys 1; setprop sys.boot_completed 0; stop; start"); time.sleep(8); boot(NEW)
+    sh(NEW, "setprop qemu.hw.mainkeys 1; setprop sys.boot_completed 0; stop; start", check=False); time.sleep(8); boot(NEW)
     adb(NEW, "install", "-r", "-g", LAUNCHER)
     P = "com.future.setup"
     for p in "READ_CONTACTS WRITE_CONTACTS READ_CALL_LOG WRITE_CALL_LOG READ_SMS READ_CALENDAR WRITE_CALENDAR READ_EXTERNAL_STORAGE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION BLUETOOTH_CONNECT BLUETOOTH_SCAN WRITE_SECURE_SETTINGS".split():
