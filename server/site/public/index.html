@@ -96,6 +96,8 @@ h1,h2,h3,p{margin:0}
 .shot img{width:min(280px,56vw);position:relative;z-index:1}
 .shot::after{content:"";position:absolute;bottom:20px;left:50%;width:min(240px,50vw);height:24px;transform:translateX(-50%);
   background:radial-gradient(closest-side,rgba(0,0,0,.2),rgba(0,0,0,0))}
+.shot.pair{align-items:flex-start}
+.shot.pair img.back{width:min(230px,44vw);margin-top:min(40px,6vw);margin-inline-end:calc(-1 * min(70px,13vw));z-index:0;filter:brightness(.96)}
 .feat h3{font:700 clamp(28px,3.2vw,40px)/1.18 var(--font);margin-top:10px}
 .feat p.body{color:var(--soft);font-size:19px;margin-top:16px;max-width:26em}
 .feat p.body+p.body{margin-top:12px}
@@ -220,7 +222,7 @@ form .btn{justify-self:start;margin-top:4px}
           </div>
         </article>
         <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-books.webp" alt="אפליקציית הספרים פתוחה במשנה ברכות, פרק א׳, והמשנה השנייה מסומנת" width="560" height="1317" loading="lazy"></div>
+          <div class="shot pair rv"><img class="back" src="assets/studio/f-sfhome.webp" alt="מסך הבית של אפליקציית הספרים, בלכתך בדרך: חיפוש, סימניות והקטגוריות תנ״ך, משנה ותלמוד" width="560" height="1317" loading="lazy"><img src="assets/studio/f-books.webp" alt="אפליקציית הספרים פתוחה במשנה ברכות, פרק א׳, והמשנה השנייה מסומנת" width="560" height="1317" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">ספרים</p>
             <h3>ללמוד מתוך הטלפון, גם בלי קליטה.</h3>
