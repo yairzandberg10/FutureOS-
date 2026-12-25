@@ -111,6 +111,12 @@ def expect(what, got, want):
         problems.append(f"{what}: {got}, expected {want}")
 
 
+def insert(uri, *binds):
+    out = sh(OLD, f"content insert --uri '{uri}' " + " ".join(f"--bind {b}" for b in binds), check=False)
+    if "rror" in out or "xception" in out:
+        raise RuntimeError(f"{uri}: {out[:800]}")
+
+
 def rows(serial, uri, projection, where=None):
     out = sh(serial, f"content query --uri {uri} --projection {projection}" + (f" --where \"{where}\"" if where else ""))
     return [l for l in out.splitlines() if l.startswith("Row:")]
@@ -120,8 +126,8 @@ def hebrew(serial):
     adb(serial, "root", check=False)
     time.sleep(3)
     adb(serial, "wait-for-device")
-    sh(serial, "setprop persist.sys.locale he-IL; stop; start")
-    time.sleep(5)
+    sh(serial, "setprop persist.sys.locale he-IL; setprop sys.boot_completed 0; stop; start")
+    time.sleep(8)
     boot(serial)
 
 
@@ -144,10 +150,10 @@ def fill_old():
     raw = "content://com.android.contacts/raw_contacts"
     data = "content://com.android.contacts/data"
     for i, (name, number) in enumerate(NAMES):
-        sh(OLD, f"content insert --uri {raw} --bind account_type:n: --bind account_name:n:")
+        insert(raw, f"account_type:s:com.old", f"account_name:s:old")
         rid = max(int(re.search(r"_id=(\d+)", r).group(1)) for r in rows(OLD, raw, "_id"))
-        sh(OLD, f"content insert --uri {data} --bind raw_contact_id:i:{rid} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'{name}'")
-        sh(OLD, f"content insert --uri {data} --bind raw_contact_id:i:{rid} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'{number}' --bind data2:i:2")
+        insert(data, f"raw_contact_id:i:{rid}", f"mimetype:s:vnd.android.cursor.item/name", f"data1:s:'{name}'")
+        insert(data, f"raw_contact_id:i:{rid}", f"mimetype:s:vnd.android.cursor.item/phone_v2", f"data1:s:'{number}'", f"data2:i:2")
     now = int(time.time()) * 1000
     for i, (_, number) in enumerate(NAMES[:4]):
         sh(OLD, f"content insert --uri content://call_log/calls --bind number:s:'{number}' --bind date:l:{now - (i + 1) * 3600_000} --bind duration:l:{30 * i} --bind type:i:{i % 3 + 1}")
