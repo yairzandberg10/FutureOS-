@@ -49,15 +49,17 @@ p.sh(f"dumpsys deviceidle whitelist +{MSG}")
 p.sh(f"settings put secure enabled_accessibility_services {BAR}; settings put secure accessibility_enabled 1")
 time.sleep(6)
 p.shot("01-home")
-check("chat off: nothing of Messages runs", not p.pid(MSG), p.pid(MSG))
+check("chat off: FutureUI does not hold Messages", not held()[0])
+p.default_sms = True
+Network(p, t)
 
 p.sh(f"am start -W -n {MSG}/.MainActivity")
 time.sleep(5)
 p.shot("02-messages")
 reach(p, "צ'אט FutureOS", "DPAD_UP", "DPAD_UP", "DPAD_LEFT", "DPAD_LEFT", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_RIGHT", "DPAD_RIGHT", "DPAD_RIGHT", "DPAD_UP", "DPAD_DOWN")
 p.see("אמת מספר")
-for _ in range(16):
-    p.key("DEL")
+p.key("MOVE_END")  # the emulator fills in a number of its own
+p.sh("input keyevent " + " ".join(["KEYCODE_DEL"] * 16))
 p.type(p.number)
 p.shot("03-number")
 reach(p, "אמת מספר", "DPAD_DOWN", "DPAD_DOWN")

@@ -10,6 +10,7 @@ a, b = Phone(5554, "a", OUT), Phone(5556, "b", OUT)
 apk = f"{APKS}/apk-touch/touch.apk"
 for p in (a, b):
     p.ready()
+Network(a, b)
 for p in (a, b):
     set_up_touch(p, apk, check)
     p.shot("05-empty")

@@ -1,5 +1,5 @@
 """Driving two emulators: taps and keys, screenshots, and what the notifications say."""
-import os, re, subprocess, sys, time
+import os, re, subprocess, sys, threading, time
 import xml.etree.ElementTree as ET
 
 PKG = "com.future.messages.touch"
@@ -8,8 +8,8 @@ PKG = "com.future.messages.touch"
 class Phone:
     def __init__(self, port, name, out):
         self.serial, self.name, self.out = f"emulator-{port}", name, out
-        # an emulator's own number, and the network between emulators on one machine, are built in
         self.number = f"+1555521{port}"
+        self.default_sms = False  # our Messages is the SMS app of this phone
 
     def adb(self, *args, check=True, binary=False, timeout=120):
         r = subprocess.run(["adb", "-s", self.serial, *args], capture_output=True, timeout=timeout)
@@ -139,6 +139,62 @@ class Phone:
             time.sleep(2)
         time.sleep(6)
         self.ready()
+
+
+    def sent_sms(self):
+        """Every SMS this phone sent: (id, to, body)."""
+        if not self.default_sms:  # Android files what other apps send in the phone's own "sent" box
+            rows = self.sh("content query --uri content://sms/sent --projection _id:address:body")
+            return [(m[1], m[2], m[3].strip()) for m in re.finditer(r"_id=(\d+), address=([^,]*), body=(.*)", rows)]
+        # the chat's own SMS are not filed anywhere, by design: read them where they leave for the modem
+        log = self.sh("logcat -b radio -d -v epoch")
+        return [(m[1] + m[2][:16], *submit(m[2])) for m in re.finditer(r"^\s*([\d.]+).*?AT> ?([0-9A-Fa-f]{24,})", log, re.M)]
+
+
+def submit(pdu):
+    """An SMS-SUBMIT PDU as (to, text). 7-bit text, which is all the chat's own SMS use."""
+    b = bytes.fromhex(pdu)
+    i = 1 + b[0]
+    first = b[i]
+    digits = b[i + 2]
+    number = "".join(f"{x & 15:x}{x >> 4:x}" for x in b[i + 4:i + 4 + (digits + 1) // 2])[:digits]
+    plus = "+" if b[i + 3] & 0x70 == 0x10 else ""
+    i += 4 + (digits + 1) // 2
+    dcs, i = b[i + 1], i + 2
+    i += {0: 0, 2: 1}.get((first >> 3) & 3, 7)
+    length, data = b[i], b[i + 1:]
+    if dcs & 0x0C == 0x08:
+        return plus + number, data.decode("utf-16-be", "replace")
+    bits = int.from_bytes(data, "little")
+    # letters, digits, + and / are the same in the GSM alphabet and in ASCII
+    return plus + number, "".join(chr(bits >> (7 * n) & 127) for n in range(length))
+
+
+class Network(threading.Thread):
+    """The phone company. An emulator's modem does not pass SMS on, so this does: what one phone
+    sends arrives on the phone with that number, itself included."""
+
+    def __init__(self, *phones):
+        super().__init__(daemon=True)
+        self.phones, self.seen, self.up = {p.number: p for p in phones}, set(), True
+        for p in phones:
+            p.adb("logcat", "-G", "8M", check=False)
+        self.start()
+
+    def run(self):
+        while True:
+            for p in self.phones.values():
+                try:
+                    for key, to, body in p.sent_sms():
+                        if (p.name, key) in self.seen:
+                            continue
+                        self.seen.add((p.name, key))
+                        print(f"SMS {p.name} -> {to}: {body}", flush=True)
+                        if to in self.phones:
+                            self.phones[to].adb("emu", "sms", "send", p.number, body)
+                except Exception as e:  # a phone that is restarting
+                    print("network:", str(e)[:200], flush=True)
+            time.sleep(1)
 
 
 class Report:
