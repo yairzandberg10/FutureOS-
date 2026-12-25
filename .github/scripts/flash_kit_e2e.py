@@ -200,6 +200,8 @@ def main():
 
     code, out = install_kit()
     expect("the kit installs", code == 0, f"exit {code}")
+    if code:
+        print(sh("dumpsys role")[:4000])
     expect(f"all {len(pkgs)} apps are on the phone", installed() == pkgs, str(pkgs ^ installed()))
     expect("the versions are the kit's", all(version(r[1]) == int(r[2]) for r in rows))
     for app, perm in (("com.future.settings", "com.future.futureui.permission.SYSTEM_SETTINGS"),

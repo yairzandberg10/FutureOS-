@@ -59,14 +59,11 @@ Phone "settings put secure enabled_accessibility_services $a11y" | Out-Null
 Phone 'settings put secure accessibility_enabled 1' | Out-Null
 
 $wrong = @()
-# Android 12 has no command that prints a role, so each default is read where the system uses it
-$now = @{
-    HOME   = Phone 'cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME'
-    DIALER = Phone 'cmd telecom get-default-dialer'
-    SMS    = Phone 'settings get secure sms_default_application'
-}
+# Android 12 has no command that prints one role: each stands in this dump with its name, then its holders
+$state = Phone 'dumpsys role'
 foreach ($r in $roles.Keys) {
-    if ($now[$r] -notmatch [regex]::Escape($roles[$r])) { $wrong += "role $r (is '$($now[$r])', $($said[$r]))" }
+    $part = [regex]::Match($state, "name=android\.app\.role\.$r\s(?:(?!name=).)*", 'Singleline').Value
+    if ($part -notmatch [regex]::Escape($roles[$r])) { $wrong += "role $r ($($part -replace '\s+', ' ') $($said[$r]))" }
 }
 if ((Phone 'settings get secure default_input_method') -ne $ime) { $wrong += 'keyboard' }
 if ((Phone 'settings get secure enabled_accessibility_services') -notmatch 'StatusBarAccessibilityService') { $wrong += 'status bar' }
