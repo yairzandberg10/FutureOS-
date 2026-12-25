@@ -304,6 +304,7 @@ def old_until_connected(code):
 
 def connect(code, shoot=False):
     tap("code"); sh(OLD, f"input text {code}")
+    key("BACK", serial=OLD)  # the keyboard covers the second field
     tap("address"); sh(OLD, "input text 10.0.2.2:47800")
     key("BACK", serial=OLD)
     if shoot:
