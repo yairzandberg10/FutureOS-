@@ -88,6 +88,8 @@ b.tap("סגירה", exact=True)
 
 # ---- the app is closed: no permanent notification, and messages still come at once
 b.key("BACK")
+if not b.see("שיחה חדשה", seconds=6, fail=False):  # the first BACK only closed the keyboard
+    b.key("BACK")
 b.see("שיחה חדשה")
 b.tap("הגדרות", exact=True)
 b.see("הגרסה")

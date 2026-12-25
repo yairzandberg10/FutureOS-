@@ -84,6 +84,20 @@ start = time.time()
 t.see("צ'אט מוצפן", seconds=70)
 check("the touch phone and the Future Phone verify each other, Messages closed", True)
 
+# ---- a long while with nothing happening: the connection has to survive it. A run of its own, because it is long
+quiet = int(os.environ.get("QUIET_MINUTES", "0"))
+if quiet:
+    p.key("SLEEP")
+    time.sleep(quiet * 60)
+    t.shot("40-before-sending")
+    for text in ("after a quiet while", "and one more"):
+        s = send(t, text)
+        delay = p.alert_after(text, s, 60)
+        check(f"after {quiet} quiet minutes, screen off: {text}", delay is not None, "-" if delay is None else f"{delay:.1f}s")
+        t.shot("41-sent")
+    check("still no permanent notification", not [x for x in p.alerts() if x[0] == MSG and x[1]])
+    check.end()
+
 delays = []
 for i in range(5):
     p.sh(f"am kill {MSG}")
@@ -110,15 +124,6 @@ check("Messages closed, phone in deep sleep", delay is not None, "-" if delay is
 p.sh("dumpsys deviceidle unforce; dumpsys battery reset")
 p.key("WAKEUP"); p.sh("wm dismiss-keyguard")
 
-# ---- half an hour with nothing happening: the connection has to survive it
-quiet = int(os.environ.get("QUIET_MINUTES", "12"))
-p.key("SLEEP")
-time.sleep(quiet * 60)
-s = send(t, "after a quiet while")
-delay = p.alert_after("after a quiet while", s, 120)
-check(f"after {quiet} quiet minutes, screen off", delay is not None, "-" if delay is None else f"{delay:.1f}s")
-p.key("WAKEUP"); p.sh("wm dismiss-keyguard")
-
 # ---- an update of Messages kills it: FutureUI connects again
 p.adb("install", "-r", f"{APKS}/apk-phone/phone.apk")
 time.sleep(15)
@@ -129,7 +134,7 @@ delay = p.alert_after("after the update", s, 60)
 check("message after the update", delay is not None, "-" if delay is None else f"{delay:.1f}s")
 
 # ---- the Future Phone answers, with keys, while the touch app is closed
-p.sh(f"am start -W -a android.intent.action.SENDTO -d smsto:{t.number} -p {MSG}")
+print(p.sh(f"am start -W -a android.intent.action.SENDTO -d smsto:{t.number} -p {MSG}; dumpsys power | grep mWakefulness=; dumpsys window | grep -E 'mCurrentFocus|mDreamingLockscreen'"))
 time.sleep(5)
 p.shot("20-thread")
 t.close_app()

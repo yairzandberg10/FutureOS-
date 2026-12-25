@@ -71,7 +71,7 @@ internal object ChatWake {
             connection.setFixedLengthStreamingMode(0)
             connection.outputStream.close()
             when (val code = connection.responseCode) {
-                in 200..299 -> Result.SENT
+                in 200..299 -> { android.util.Log.i("ChatWake", "Wake sent"); Result.SENT }
                 HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_GONE -> Result.GONE
                 else -> { android.util.Log.w("ChatWake", "Wake refused: $code"); Result.FAILED }
             }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Two emulators and the chat between them.  two-phones.sh <touch-touch|phone-touch> <apks dir> <out dir>
+# Two emulators and the chat between them.  two-phones.sh <touch-touch|phone-touch|phone-quiet> <apks dir> <out dir>
 # "touch" = Android 14 with Google Play services, "phone" = Android 12 without them, 640x960, like the Future Phone.
 set -euo pipefail
 PAIR="$1"; APKS="$2"; OUT="$3"
+[ "$PAIR" != phone-quiet ] || { PAIR=phone-touch; export QUIET_MINUTES=20; }
 SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"; HERE="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$SDK/platform-tools:$PATH"
 SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"

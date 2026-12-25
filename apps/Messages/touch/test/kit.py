@@ -63,10 +63,14 @@ class Phone:
 
     def stuck(self, why):
         self.shot("stuck")
+        Phone.logs()
+        raise SystemExit("STUCK: " + why)
+
+    @staticmethod
+    def logs():
         for q in Phone.all:
             print("log of", q.name)
             print(q.sh("logcat -d FutureChat:V GooglePush:V SmsInbox:V SmsOut:V ChatWake:V ChatKeeper:V AndroidRuntime:E *:S")[-9000:])
-        raise SystemExit("STUCK: " + why)
 
     def tap(self, part, seconds=20, exact=False, long=False):
         end = time.time() + seconds
@@ -218,6 +222,10 @@ class Report:
             f.write(line + "\n")
         if not ok:
             self.bad += 1
+            for q in Phone.all:
+                q.shot(f"fail-{self.bad}")
+                print("on the screen of", q.name, q.texts())
+            Phone.logs()
 
     def end(self):
         print(open(self.path).read())

@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pair: [touch-touch, phone-touch]
+        pair: [touch-touch, phone-touch, phone-quiet] # quiet: עשרים דקות בלי הודעות, ואז הודעה
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Get the APKs
