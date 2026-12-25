@@ -98,6 +98,7 @@ h1,h2,h3,p{margin:0}
   background:radial-gradient(closest-side,rgba(0,0,0,.2),rgba(0,0,0,0))}
 .feat h3{font:700 clamp(28px,3.2vw,40px)/1.18 var(--font);margin-top:10px}
 .feat p.body{color:var(--soft);font-size:19px;margin-top:16px;max-width:26em}
+.feat p.body+p.body{margin-top:12px}
 @media (max-width:760px){
   .feats{padding:88px 0 8px}
   .feat{grid-template-columns:1fr;gap:28px;padding:56px 0}
@@ -105,14 +106,8 @@ h1,h2,h3,p{margin:0}
   .feat p.body{font-size:17px}
 }
 
-.shelf{padding:0;flex-direction:column;align-items:center;margin:0}
-.shelf ul{list-style:none;margin:0;padding:36px 40px;width:min(320px,70vw);border-top:3px solid var(--red);background:#fff;border-radius:0 0 18px 18px}
-.shelf li{font:500 22px/1.25 var(--font);padding:14px 0;border-bottom:1px solid #E6E6EA}
-.shelf li:last-child{border-bottom:0}
-.shelf::after{display:none}
 .specs .more{color:var(--soft);font-size:17px;margin-top:40px}
 .specs+.without{padding-top:0}
-.shelf figcaption{font-size:14px;color:var(--soft);margin-top:14px;text-align:center}
 /* keys */
 .keys{padding:120px 0 0;text-align:center;overflow:hidden;background:#E9ECEF}
 .keys h2{font:700 clamp(32px,4.2vw,52px)/1.12 var(--font)}
@@ -212,36 +207,33 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="wrap">
       <div class="intro">
         <h2 id="feats-h" class="rv">מה אפשר לעשות בו</h2>
-        <p class="rv">המסכים כאן הם צילומי מסך של FutureOS בגרסת הבטא, כמו שהם נראים בטלפון.</p>
+        <p class="rv">המסכים כאן הם צילומי מסך של FutureOS בגרסת הבטא, כמו שהם נראים בטלפון. השמות, המספרים והכתובות שבהם הם לדוגמה.</p>
       </div>
       <div>
         <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-places.webp" alt="מסך המקומות השמורים בניווט, עם מקום לכתובת הבית ולכתובת העבודה" width="560" height="1361" loading="lazy"></div>
+          <div class="shot rv"><img src="assets/studio/f-navhome.webp" alt="מסך הניווט: מפה, חיפוש יעד, בחירה בין נהיגה, תחבורה, הליכה ואופניים, והכתובות השמורות של הבית והעבודה" width="560" height="1317" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">ניווט</p>
-            <h3>לנווט ברכב, ברגל, באופניים או בתחבורה ציבורית.</h3>
-            <p class="body">שומרים פעם אחת את כתובת הבית ואת כתובת העבודה, ובפעם הבאה בוחרים "בית" ויוצאים לדרך בלי להקליד. המפה והמסלולים צריכים חיבור לאינטרנט.</p>
+            <h3>בוחרים "בית", ויוצאים לדרך.</h3>
+            <p class="body">שומרים פעם אחת את כתובת הבית ואת כתובת העבודה, ובפעם הבאה לא צריך להקליד אותן. אפשר לנסוע ברכב, ללכת ברגל, לרכוב על אופניים או לנסוע בתחבורה ציבורית. בדרך הטלפון אומר בקול מתי לפנות, ובאוטובוס אפשר לבקש תזכורת כשמגיעים לתחנה שבה יורדים.</p>
+            <p class="body">המפה והמסלולים צריכים חיבור לאינטרנט.</p>
           </div>
         </article>
         <article class="feat">
-          <figure class="shot shelf rv">
-            <ul aria-label="כמה מהספרים בספרייה">
-              <li>תנ״ך</li><li>משנה ברורה</li><li>ערוך השולחן</li><li>בית יוסף</li><li>זוהר</li><li>סידורים ומחזורים</li>
-            </ul>
-            <figcaption>כמה מהספרים שבספרייה</figcaption>
-          </figure>
+          <div class="shot rv"><img src="assets/studio/f-books.webp" alt="אפליקציית הספרים פתוחה במשנה ברכות, פרק א׳, והמשנה השנייה מסומנת" width="560" height="1317" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">ספרים</p>
-            <h3>ללמוד מתוך הטלפון, גם בלי אינטרנט.</h3>
-            <p class="body">ספרייה של אלפי ספרים בעברית שמורה בטלפון עצמו, עם מפרשים. אפשר לחפש מילה בכל הספרייה, לשמור סימניה, להגדיל את האותיות ולחזור למקום שבו הפסקתם.</p>
+            <h3>ללמוד מתוך הטלפון, גם בלי קליטה.</h3>
+            <p class="body">בספרייה יש יותר מ-5,000 ספרים בעברית, לפי הסדר של תנ״ך, משנה, תלמוד, מדרש, הלכה, קבלה, סדר התפילה ועוד. הספרייה שמורה בטלפון עצמו, ולכן היא עובדת גם בלי אינטרנט.</p>
+            <p class="body">על כל משנה או פסוק אפשר לפתוח את המפרשים, לשמור סימנייה ולהגדיל את האותיות. אפשר לחפש מילה בכל הספרייה, וכשחוזרים לספר הוא נפתח במקום שבו הפסקתם.</p>
           </div>
         </article>
         <article class="feat">
-          <div class="shot rv"><img src="assets/studio/f-messages.webp" alt="מסך הודעה חדשה: חיפוש נמען, ומתחת שורת המקלדת עם ניבוי, שפה, פיסוק וקול" width="560" height="1361" loading="lazy"></div>
+          <div class="shot rv"><img src="assets/studio/f-msgthread.webp" alt="שיחת הודעות עם נועה כהן: שלוש הודעות ושורת כתיבה" width="560" height="1317" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">הודעות</p>
             <h3>לכתוב הודעה במקשים, או להכתיב אותה.</h3>
-            <p class="body">המקלדת משלימה מילים תוך כדי הקלדה, ומקש # מחליף בין עברית לאנגלית. אפשר גם להכתיב בקול, והתמלול נעשה בתוך הטלפון. כדי למצוא שיחה מחפשים לפי שם, מספר או מילה מתוך ההודעה.</p>
+            <p class="body">המקלדת משלימה מילים תוך כדי הקלדה, ומקש # מחליף בין עברית לאנגלית. אפשר גם להכתיב בקול, והתמלול נעשה בתוך הטלפון. כדי למצוא הודעה ישנה מחפשים לפי שם, מספר או מילה מתוך ההודעה.</p>
             <p class="body">בין טלפונים של FutureOS אפשר לשלוח גם הודעות דרך האינטרנט. הן מוצפנות מקצה לקצה, רואים מתי הן נמסרו ומתי נקראו, ואפשר לצרף תמונות. למי שאין FutureOS, או כשאין חיבור לאינטרנט, ההודעה יוצאת כ-SMS רגיל, באותה שיחה.</p>
           </div>
         </article>
