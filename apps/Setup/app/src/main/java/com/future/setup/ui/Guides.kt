@@ -74,13 +74,13 @@ object Guides {
     )
 
     private fun keypadCable() = Route(
-        Route.Kind.FILES_CABLE, s("כבל USB"), s("תמונות ומוזיקה, אם הוא משתף קבצים"), Link.CABLE,
+        Route.Kind.FILES_CABLE, s("כבל USB"), s("תמונות ומוזיקה"), Link.CABLE,
         listOf(Step(s("בחרו בו העברת קבצים"), s("או MTP. בתור כונן אחסון זה לא יעבוד"), Shown.Phones(Link.CABLE))),
     )
 
     // ---------- Bluetooth ----------
 
-    private fun bluetooth(steps: List<Step>) = Route(Route.Kind.BLUETOOTH, s("בלוטות'"), s("בלי אפליקציה: אנשי קשר, שיחות והודעות"), Link.DOTS, steps)
+    private fun bluetooth(steps: List<Step>) = Route(Route.Kind.BLUETOOTH, s("בלוטות'"), s("בלי אפליקציה, גם שיחות והודעות"), Link.DOTS, steps)
 
     private fun number(note: String) = Step(s("אשרו את אותו המספר"), note, Shown.Phones(Link.DOTS, new = Display.NUMBER))
 

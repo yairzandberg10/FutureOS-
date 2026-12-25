@@ -139,7 +139,9 @@ def wizard():
         wait_text(then)
         time.sleep(1.5)
 
-    wait_text("המקש האמצעי|middle key")
+    # The kit takes the released setup, which may still be the one before the new design.
+    if any("בחרו שפה" in t for t in wait_text("המקש האמצעי|middle key|בחרו שפה")):
+        return wizard_of_lists()
     time.sleep(1.5)
     shot("01-setup-opened")
     ok("בחרו שפה|Choose a language")
@@ -159,6 +161,25 @@ def wizard():
     shot("03-ready")
     key("DPAD_CENTER")
     time.sleep(8)
+
+
+def wizard_of_lists():
+    key("DPAD_DOWN", "DPAD_UP")
+    shot("01-setup-opened")
+    pick("עברית")
+    wait_text("איך קוראים לכם")
+    time.sleep(2)
+    sh("input text Yair")
+    key("ENTER")
+    wait_text("שום דבר לא נמחק")
+    shot("02-which-phone")
+    pick("בלי להעביר")
+    wait_text("איך זה ייראה")
+    pick("המשך")
+    wait_text("הכול מוכן")
+    shot("03-ready")
+    pick("להתחיל")
+    time.sleep(6)
 
 
 def update_through_settings():

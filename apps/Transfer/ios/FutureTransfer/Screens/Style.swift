@@ -47,9 +47,9 @@ struct Room: View {
 
 /// One big line at the top, what belongs to it, and the actions always in reach at the bottom.
 struct Page<Content: View, Actions: View>: View {
-    let title: LocalizedStringKey
+    let title: String
     var picture = "StudioBack"
-    var titleFont = Font.pageTitle
+    var titleSize: CGFloat = 44
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
@@ -57,8 +57,13 @@ struct Page<Content: View, Actions: View>: View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).font(titleFont).tracking(-0.9).lineSpacing(-4).foregroundColor(Ink.text).fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 28).padding(.bottom, 18).accessibilityAddTraits(.isHeader).arrive()
+                    // Heebo's own lines stand far apart, so a title of two lines is two texts pulled together.
+                    VStack(alignment: .leading, spacing: -0.4 * titleSize) {
+                        ForEach(NSLocalizedString(title, comment: "").components(separatedBy: "\n"), id: \.self) {
+                            Text(verbatim: $0).font(.heavy(titleSize)).tracking(-0.02 * titleSize).lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    }
+                    .foregroundColor(Ink.text).padding(.top, 20).padding(.bottom, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).arrive()
                     content
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -67,7 +67,7 @@ private struct Choose: View {
             ForEach(0 ..< (Kind.shown.count + 1) / 2, id: \.self) { row in
                 HStack(alignment: .top, spacing: 12) {
                     tile(Kind.shown[row * 2])
-                    if row * 2 + 1 < Kind.shown.count { tile(Kind.shown[row * 2 + 1]) } else { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    if row * 2 + 1 < Kind.shown.count { tile(Kind.shown[row * 2 + 1]) }
                 }.fixedSize(horizontal: false, vertical: true).padding(.bottom, 12).arrive(row + 1)
             }
             if !off.contains(.docs) { Button("pick_files") { picking = true }.light().padding(.bottom, 8) }
@@ -294,7 +294,7 @@ private struct Finished: View {
     @EnvironmentObject private var move: Move
     let close: () -> Void
     var body: some View {
-        Page(title: move.result.values.allSatisfy { $0.failed + $0.refused == 0 } ? "done_title" : "done_partial", titleFont: .heavy(68)) {
+        Page(title: move.result.values.allSatisfy { $0.failed + $0.refused == 0 } ? "done_title" : "done_partial", titleSize: 68) {
             Results(result: move.result)
             Text("done_calls").font(.small).lineSpacing(3).foregroundColor(Ink.muted).padding(.vertical, 16)
         } actions: {
@@ -314,7 +314,7 @@ private struct Failed: View {
         default: page("failed_disconnected", "failed_disconnected_body")
         }
     }
-    private func page(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+    private func page(_ title: String, _ text: LocalizedStringKey) -> some View {
         Page(title: title) { Para(text) } actions: { Button("try_again", action: again).primary() }
     }
 }

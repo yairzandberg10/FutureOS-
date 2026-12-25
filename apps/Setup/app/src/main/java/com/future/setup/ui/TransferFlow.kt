@@ -151,8 +151,8 @@ fun TransferFlow(first: Boolean, onDone: (Boolean) -> Unit, onBack: () -> Unit) 
         // The scene that leaves keeps its own words, whatever the state is by now.
         when (a) {
             Spot.PICK -> PickScene(sources, first, kind, room, onBack, onPick = { i ->
-                if (i == sources.size) onDone(false) else { if (i != kind) way = 0; kind = i; inside = Spot.WAY }
-            }, onMove = { kind = it })
+                if (i == sources.size) onDone(false) else inside = Spot.WAY
+            }, onMove = { if (it != kind) { kind = it; way = 0 } })
             Spot.WAY -> { Backdrop(room); WayScene(source, way, { way = it }, { inside = Spot.PICK }) { step = 0; inside = Spot.STEPS } }
             Spot.STEPS -> { Backdrop(room); StepsScene(source, route, step, { step = it }, { inside = Spot.WAY }, ::begin) }
             Spot.FIND -> { Backdrop(room); FindScene({ inside = Spot.STEPS }) { d, name -> Receiver.fromBluetooth(context, d, name) } }
@@ -303,7 +303,7 @@ private fun WayScene(source: Source, at: Int, onMove: (Int) -> Unit, onBack: () 
     }
     Box(Modifier.fillMaxSize()) {
         Title(s("איך מחברים?"))
-        At(748, Modifier.arrive(200), side = 72) { Swap(at, dir) { i -> source.routes.getOrNull(i)?.let { Answer(it.title, it.note, 62, 2) } } }
+        At(748, Modifier.arrive(200), side = 72) { Swap(at, dir) { i -> source.routes.getOrNull(i)?.let { Answer(it.title, it.note, 62, 1) } } }
         Arrow(Side.START, at > 0, 22, 780, behind)
         Arrow(Side.END, at < source.routes.lastIndex, 578, 780, ahead)
         Dots(source.routes.size, at)
@@ -329,12 +329,12 @@ private fun StepsScene(source: Source, route: Route, at: Int, onMove: (Int) -> U
         val menu = route.steps.getOrNull(at)?.shown as? Shown.Menu
         CloseUp(source.id, menu)
         if (route.steps.getOrNull(at)?.shown == Shown.Sim) SimCard()
-        At(650, Modifier.arrive(100)) {
+        At(636, Modifier.arrive(100)) {
             Swap(at, dir) { i ->
                 val step = route.steps.getOrNull(i) ?: return@Swap
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     FromLeft { Words(if (route.steps.size > 1) "${i + 1}" else "", 40, FontWeight.Bold, color = Red) }
-                    Words(step.text, 58, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
+                    Words(step.text, 54, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
                     if (step.note != null) Small(step.note, Modifier.padding(top = 10.u), 2)
                 }
             }

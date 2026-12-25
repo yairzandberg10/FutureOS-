@@ -24,6 +24,17 @@ final class MoveTests: XCTestCase {
         }
     }
 
+    /// The page moves up for the keyboard, and a tap in that moment misses the field.
+    private func write(_ text: String, in id: String) {
+        let field = app.textFields[id]
+        for _ in 0 ..< 4 {
+            field.tap()
+            let focused = NSPredicate { _, _ in (field.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+            if XCTWaiter.wait(for: [expectation(for: focused, evaluatedWith: nil)], timeout: 4) == .completed { break }
+        }
+        field.typeText(text)
+    }
+
     func testMove() throws {
         let code = try XCTUnwrap(ProcessInfo.processInfo.environment["TRANSFER_CODE"], "run through transfer-iphone.sh")
         continueAfterFailure = false
@@ -43,8 +54,8 @@ final class MoveTests: XCTestCase {
         allow(until: nil)
         shot("iphone-03-scan")
         app.buttons["הקלדת הקוד"].tap()
-        app.textFields["code"].tap(); app.textFields["code"].typeText(code)
-        app.textFields["address"].tap(); app.textFields["address"].typeText("127.0.0.1:47800\n")
+        write(code, in: "code")
+        write("127.0.0.1:47800\n", in: "address")
         shot("iphone-04-code")
         app.buttons["התחברות"].tap()
         allow(until: nil)

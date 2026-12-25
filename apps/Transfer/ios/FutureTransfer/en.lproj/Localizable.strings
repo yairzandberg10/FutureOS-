@@ -1,4 +1,4 @@
-"welcome_title" = "Moving to Future Phone";
+"welcome_title" = "Moving to\nFuture Phone";
 "welcome_note" = "Nothing is deleted here.";
 "start" = "Start";
 "choose_title" = "What comes along?";
@@ -26,7 +26,7 @@
 "address_label" = "Address (only if the phone isn't found by itself)";
 "connect" = "Connect";
 "code_invalid" = "The code has 16 letters and digits";
-"join_title" = "Join the new phone's network";
+"join_title" = "Join the new\nphone's network";
 "join_body" = "Open Settings > Wi-Fi, choose this network, paste the password and come back here.";
 "copy_password" = "Copy the password";
 "copied" = "Password copied";
@@ -40,14 +40,14 @@
 "n_existing %lld" = "%lld already there";
 "n_failed %lld" = "%lld didn't move";
 "done_title" = "All moved.";
-"done_partial" = "Almost all of it moved.";
+"done_partial" = "Almost all\nof it moved.";
 "done_calls" = "Calls and messages move over Bluetooth, from the new phone.";
 "finish" = "Done";
-"failed_not_found" = "The new phone wasn't found";
+"failed_not_found" = "The new phone\nwasn't found";
 "failed_not_found_body" = "Check that the transfer screen is open on the Future Phone and that both phones are on the same network, then try again.";
-"failed_code" = "The code doesn't match";
+"failed_code" = "The code\ndoesn't match";
 "failed_code_body" = "The code on the new phone changes. Scan the one that shows there now.";
-"failed_disconnected" = "The connection was lost";
+"failed_disconnected" = "The connection\nwas lost";
 "failed_disconnected_body" = "What moved is saved. Connect again and it goes on from the same place.";
 "try_again" = "Try again";
 "settings_moved" = "The settings moved";

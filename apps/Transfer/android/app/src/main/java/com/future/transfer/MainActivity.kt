@@ -246,7 +246,6 @@ private fun Choose(off: List<String>, onOff: (List<String>) -> Unit, onNext: () 
                     val on = kind !in off
                     Tile(kind, on, Permissions.granted(context, kind), counts[kind], asked, Modifier.weight(1f)) { onOff(if (on) off + kind else off - kind) }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
