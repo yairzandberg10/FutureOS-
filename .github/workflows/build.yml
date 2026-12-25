@@ -52,6 +52,8 @@ jobs:
       # (XML תקין, אין משאב שמוגדר פעמיים בערכים שונים, apps.tsv תואם ל-apps/). בלי בנייה של אנדרואיד.
       - name: Assemble and check aosp/tree
         run: bash aosp/tree/assemble.sh --check
+      - name: Rules of the flash kit (which APKs may enter it)
+        run: python3 aosp/rom-repack/test_fetch_apps.py
       # ה-RRO שהופך את FutureSystemUI ל-SystemUI, בשביל מצב ה-GSI של rom-repack (GSI_SYSTEMUI=future).
       # נבנה כאן ולא במחשב. לא חתום: gsi_prepare.sh חותם אותו במפתח הבדיקה של AOSP.
       - name: Build FutureOSSystemOverlay.apk (aapt2)

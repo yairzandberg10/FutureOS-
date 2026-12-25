@@ -1,7 +1,10 @@
 # FutureOS apps baked into the AOSP/LineageOS 19.1 build. One row per app under apps/.
 # dir	module	package	cert	overrides
-#   cert: platform = re-signed with the platform key (needs signature-level system permissions)
-#         default  = PRODUCT_DEFAULT_DEV_CERTIFICATE (releasekey after sign_target_files_apks)
+#   cert: platform = needs signature-level system permissions: its release carries the platform key
+#                    in the signing history (aosp/keys/README.md)
+#         default  = privileged permissions are enough
+#         Every app keeps the release signature in the image. No app is signed again for a ROM, or the
+#         phone would refuse all of its updates.
 #   overrides: LineageOS 19.1 module names this app replaces (comma separated, - for none).
 #              Names are from memory of the 19.1 tree: verify with `m nothing` + grep before M1.
 # Every app is privileged (/system_ext/priv-app), the same as rom-repack puts them in priv-app.

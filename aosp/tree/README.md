@@ -12,7 +12,7 @@
 | `device/qin/f22pro/BoardConfig.mk` | MT6768, קרנל prebuilt, A/B + Virtual A/B, super, vendor כתמונה מוכנה של היצרן. כל ערך שמסומן `TODO(M0)` חייב לבוא מה-dump |
 | `vendor/futureos/config/futureos.mk` | נקודת הכניסה של FutureOS: כל קובצי ה-mk, האפליקציות, ה-allowlist וה-overlay של התפקידים |
 | `vendor/futureos/overlay/FutureOSSystemOverlay` | FutureSystemUI הוא ה-SystemUI, והחייגן וה-SMS של FutureOS הם ברירת המחדל |
-| `apps.tsv` | כל אפליקציה: שם מודול, חבילה, מפתח (platform או ברירת מחדל), ואילו אפליקציות של Lineage היא מחליפה (`overrides`) |
+| `apps.tsv` | כל אפליקציה: שם מודול, חבילה, האם היא צריכה הרשאות platform, ואילו אפליקציות של Lineage היא מחליפה (`overrides`) |
 | `tree.py` | מייצר את `apps/Android.bp` מ-`apps.tsv`, מעתיק APK-ים, כותב את ה-allowlist של priv-app ובודק את העץ |
 | `assemble.sh` | מרכיב את הכול לתוך checkout של Lineage, או לתיקייה זמנית עם `--check` |
 
@@ -29,7 +29,7 @@ cd ~/lineage && source build/envsetup.sh && lunch lineage_f22pro-userdebug && m
 
 ## החלטות בעץ
 - **vendor נשאר תמונה של היצרן** (`BOARD_PREBUILT_VENDORIMAGE`). כך המקלדת, הפאנל, המצלמה, המודם ו-VoLTE עובדים בלי לבנות HAL מחדש (סיכונים 1 ו-3 בתוכנית).
-- **אפליקציות FutureOS הן priv-app ב-`system_ext`.** שש אפליקציות נחתמות ב-platform: FutureSystemUI, ‏FutureUI, ‏FutureLauncher, ‏Settings, ‏Dialer ו-Messages. כל השאר נחתמות במפתח ברירת המחדל.
+- **אפליקציות FutureOS הן priv-app ב-`system_ext`.** כולן נכנסות חתומות כמו שפורסמו (`presigned`), כי אחרת הטלפון היה דוחה כל עדכון שלהן. שבע אפליקציות צריכות הרשאות platform (FutureSystemUI, ‏FutureUI, ‏FutureLauncher, ‏Settings, ‏Dialer, ‏Messages ו-Setup), ומקבלות אותן מהיסטוריית החתימה (`aosp/keys/README.md`). בלי מפתח פלטפורמה FutureSystemUI לא תעלה.
 - **החלפת אפליקציות של Lineage נעשית ב-`overrides`** ולא רק ב-filter-out של `futureos_lifecycle.mk`, כי filter-out על `PRODUCT_PACKAGES` לא תמיד תופס חבילות שנכנסו דרך inherit-product.
 - **בהירות אוטומטית מוגדרת במקום אחד** (ui-a11y-l10n) וכבויה עד הכיול. היא הייתה מוגדרת פעמיים, פעם `true` ופעם `false`. הבדיקה של העץ נכשלת אם משאב מוגדר פעמיים עם ערכים שונים.
 
