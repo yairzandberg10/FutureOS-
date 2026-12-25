@@ -1,0 +1,7 @@
+"NSContactsUsageDescription" = "כדי להעביר את אנשי הקשר לטלפון החדש.";
+"NSCalendarsUsageDescription" = "כדי להעביר את היומן לטלפון החדש.";
+"NSCalendarsFullAccessUsageDescription" = "כדי להעביר את היומן לטלפון החדש.";
+"NSPhotoLibraryUsageDescription" = "כדי להעביר את התמונות והסרטונים לטלפון החדש.";
+"NSAppleMusicUsageDescription" = "כדי להעביר שירים ששמורים באייפון.";
+"NSCameraUsageDescription" = "כדי לסרוק את הקוד שעל המסך של הטלפון החדש.";
+"NSLocalNetworkUsageDescription" = "כדי למצוא את הטלפון החדש ולהעביר אליו ישירות.";

@@ -1,0 +1,7 @@
+"NSContactsUsageDescription" = "To move your contacts to the new phone.";
+"NSCalendarsUsageDescription" = "To move your calendar to the new phone.";
+"NSCalendarsFullAccessUsageDescription" = "To move your calendar to the new phone.";
+"NSPhotoLibraryUsageDescription" = "To move your photos and videos to the new phone.";
+"NSAppleMusicUsageDescription" = "To move songs that are saved on the iPhone.";
+"NSCameraUsageDescription" = "To scan the code on the new phone's screen.";
+"NSLocalNetworkUsageDescription" = "To find the new phone and send to it directly.";

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key><string>Future Transfer</string>
+	<key>CFBundleURLTypes</key>
+	<array><dict>
+		<key>CFBundleURLName</key><string>com.future.transfer</string>
+		<key>CFBundleURLSchemes</key><array><string>futurephone</string></array>
+	</dict></array>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>NSBonjourServices</key><array><string>_futuretransfer._tcp</string></array>
+	<key>NSContactsUsageDescription</key><string>To move your contacts to the new phone.</string>
+	<key>NSCalendarsUsageDescription</key><string>To move your calendar to the new phone.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key><string>To move your calendar to the new phone.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>To move your photos and videos to the new phone.</string>
+	<key>NSAppleMusicUsageDescription</key><string>To move songs that are saved on the iPhone.</string>
+	<key>NSCameraUsageDescription</key><string>To scan the code on the new phone's screen.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>To find the new phone and send to it directly.</string>
+	<key>UIAppFonts</key>
+	<array><string>Heebo-Regular.ttf</string><string>Heebo-Medium.ttf</string><string>Heebo-Bold.ttf</string></array>
+	<key>UIUserInterfaceStyle</key><string>Automatic</string>
+</dict>
+</plist>

@@ -31,6 +31,7 @@ Notes	FutureOSNotes	com.future.notes	default	-
 Recorder	FutureOSRecorder	com.future.recorder	default	Recorder
 Remote	FutureOSRemote	com.future.remote	default	-
 Settings	FutureOSSettings	com.future.settings	platform	-
+Setup	FutureOSSetup	com.future.setup	platform	Provision,SetupWizard,LineageSetupWizard
 Sfarim	FutureOSSfarim	com.future.sfarim	default	-
 Tasks	FutureOSTasks	com.future.tasks	default	-
 Terminal	FutureOSTerminal	com.future.terminal	default	-
