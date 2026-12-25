@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import com.future.setup.receive.Receiver
 import com.future.setup.ui.Button
@@ -66,6 +67,11 @@ class SetupActivity : ComponentActivity() {
         }
         setContent {
             val theme = rememberFutureTheme()
+            // The status bar's icons follow our own look, also when it changes on the last page:
+            // enableEdgeToEdge() follows the system's night mode, and left black icons on black.
+            LaunchedEffect(theme.isDarkMode) {
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !theme.isDarkMode
+            }
             if (first) Wizard(theme, onFinished = ::leave)
             else TransferFlow(theme, first = false, top = {}, onDone = ::finish, onBack = ::finish)
         }

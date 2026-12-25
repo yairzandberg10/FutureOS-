@@ -10,6 +10,8 @@ own databases are compared with what the old one had. Every screen is photograph
 import json, os, re, subprocess, sys, time, zipfile
 import xml.etree.ElementTree as ET
 
+from PIL import Image
+
 OLD, NEW, TRANSFER, SETUP, LAUNCHER, FUTUREUI, OUT = sys.argv[1:8]
 os.makedirs(OUT, exist_ok=True)
 problems = []
@@ -339,6 +341,8 @@ def main():
     time.sleep(1.5)
     expect("dark", any("כהה" in t for t in texts(NEW)), True)
     shot(NEW, "new-11-look-dark")
+    top = Image.open(f"{OUT}/new-11-look-dark.png").convert("L").crop((0, 0, 640, 45))
+    expect("the status bar can be read on black", top.getextrema()[1] > 150, True)
     pick("גודל הטקסט")
     time.sleep(1.5)
     expect("larger text", any(t == "גדול" for t in texts(NEW)), True)
