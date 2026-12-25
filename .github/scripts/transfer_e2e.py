@@ -209,11 +209,12 @@ def first_boot():
     sh(NEW, "mkdir -p /system/app/Setup")
     adb(NEW, "push", SETUP, "/system/app/Setup/Setup.apk")
     sh(NEW, "chmod 755 /system/app/Setup; chmod 644 /system/app/Setup/Setup.apk; setprop persist.sys.locale he-IL")
-    # The phone has real keys and no navigation bar.
-    sh(NEW, "echo qemu.hw.mainkeys=1 >> /system/build.prop")
     # FutureUI holds the look of all the apps: dark or light, and the text size.
     adb(NEW, "install", "-r", "-g", FUTUREUI)
     adb(NEW, "reboot"); time.sleep(10); adb(NEW, "wait-for-device"); boot(NEW)
+    # The phone has real keys and no navigation bar.
+    root()
+    sh(NEW, "setprop qemu.hw.mainkeys 1; setprop sys.boot_completed 0; stop; start"); time.sleep(8); boot(NEW)
     adb(NEW, "install", "-r", "-g", LAUNCHER)
     P = "com.future.setup"
     for p in "READ_CONTACTS WRITE_CONTACTS READ_CALL_LOG WRITE_CALL_LOG READ_SMS READ_CALENDAR WRITE_CALENDAR READ_EXTERNAL_STORAGE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION BLUETOOTH_CONNECT BLUETOOTH_SCAN WRITE_SECURE_SETTINGS".split():
@@ -277,7 +278,7 @@ def old_until_connected(code):
     sh(OLD, "appops set com.future.transfer MANAGE_EXTERNAL_STORAGE allow")
     sh(OLD, "cmd locale set-app-locales com.future.transfer --user 0 --locales he-IL", check=False)
     sh(OLD, "am start -W -n com.future.transfer/.MainActivity")
-    wait_text(OLD, "עוברים ל-Future Phone")
+    wait_text(OLD, "מתחילים")
     shot(OLD, "old-01-welcome")
     tap("מתחילים")
     wait_text(OLD, "מה להעביר")

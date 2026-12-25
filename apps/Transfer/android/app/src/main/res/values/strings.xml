@@ -3,7 +3,7 @@
     <string name="app_name">Future Transfer</string>
     <string name="notification">מעביר ל-Future Phone</string>
 
-    <string name="welcome_title">עוברים ל-Future Phone</string>
+    <string name="welcome_title">עוברים\nל-Future Phone</string>
     <string name="welcome_body">אנשי הקשר, ההודעות, התמונות וההגדרות עוברים ישר מהטלפון הזה לחדש, בלי ענן ובלי חשבון.</string>
     <string name="welcome_note">כלום לא נמחק מהטלפון הזה.</string>
     <string name="start">מתחילים</string>

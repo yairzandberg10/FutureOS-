@@ -29,7 +29,7 @@ final class MoveTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["עוברים ל-Future Phone"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["מתחילים"].waitForExistence(timeout: 30))
         shot("iphone-01-welcome")
         app.buttons["מתחילים"].tap()
         XCTAssertTrue(app.staticTexts["מה להעביר?"].waitForExistence(timeout: 10))
