@@ -117,10 +117,10 @@ private val LANGUAGES = listOf("he-IL" to "עברית", "en-US" to "English", "a
 private fun Language(theme: FutureTheme, bar: @Composable () -> Unit, onNext: () -> Unit) {
     val scope = rememberCoroutineScope()
     ChoicePage(
-        theme, "שלום", "Choose a language  ·  اختاروا اللغة  ·  Выберите язык", top = bar,
+        theme, "בחרו שפה", "Language  ·  اللغة  ·  Язык", top = bar,
         selected = LANGUAGES.indexOfFirst { it.first.startsWith(Tr.language) },
         choices = LANGUAGES.map { (tag, name) ->
-            Choice(name, null, FutureIcons.Language) {
+            Choice(name) {
                 // The step is saved first: changing the language rebuilds this screen.
                 onNext()
                 if (!tag.startsWith(Tr.language)) scope.launch(Dispatchers.IO) { SetupState.setLanguage(tag) }

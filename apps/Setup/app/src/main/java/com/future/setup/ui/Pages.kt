@@ -46,6 +46,7 @@ import com.future.sharednav.components.FutureCard
 import com.future.sharednav.components.FutureProgressBar
 import com.future.sharednav.components.FutureSettingItem
 import com.future.sharednav.components.ScreenScaffold
+import com.future.sharednav.systemui.StatusBarInset
 import com.future.sharednav.theme.FutureDimens
 import com.future.sharednav.theme.FutureShapes
 import com.future.sharednav.theme.FutureTheme
@@ -58,13 +59,16 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.coroutines.launch
 
+/** The phone's status bar lies over every app (sharednav StatusBarInset). */
+private val UnderStatusBar = (StatusBarInset.HEIGHT_DP + 4).dp
+
 class Button(val text: String, val primary: Boolean = true, val onClick: () -> Unit)
 
 /** The title at the top of every setup screen, the same size and place on all of them. */
 @Composable
 private fun Heading(theme: FutureTheme, title: String, subtitle: String?) {
     val type = rememberFutureType()
-    Column(Modifier.fillMaxWidth().padding(horizontal = FutureDimens.spacingXl).padding(top = FutureDimens.spacingLg, bottom = FutureDimens.spacingMd)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = FutureDimens.spacingXl).padding(top = FutureDimens.spacingMd, bottom = FutureDimens.spacingMd)) {
         Text(title, color = theme.textColor, fontSize = type.headline, lineHeight = type.headline * 1.2f, fontWeight = FutureTypography.weightBold)
         if (subtitle != null) Text(
             subtitle, color = theme.mutedTextColor, fontSize = type.dialog, lineHeight = type.dialog * 1.35f,
@@ -78,7 +82,7 @@ private fun Heading(theme: FutureTheme, title: String, subtitle: String?) {
 fun StepBar(theme: FutureTheme, step: Int, of: Int) {
     FutureProgressBar(
         progress = step.toFloat() / of, theme = theme, mini = true,
-        modifier = Modifier.padding(horizontal = FutureDimens.spacingXl).padding(top = FutureDimens.spacingMd),
+        modifier = Modifier.padding(horizontal = FutureDimens.spacingXl).padding(top = FutureDimens.spacingXs),
     )
 }
 
@@ -103,7 +107,7 @@ fun ReadPage(
     val first = remember { FocusRequester() }
     ScreenScaffold(backgroundColor = theme.backgroundColor, textColor = theme.textColor, accentColor = theme.accentColor) {
         Column(
-            Modifier.fillMaxSize().imePadding().onPreviewKeyEvent { e ->
+            Modifier.fillMaxSize().padding(top = UnderStatusBar).imePadding().onPreviewKeyEvent { e ->
                 val by = when (e.key) { Key.DirectionDown -> step; Key.DirectionUp -> -step; else -> return@onPreviewKeyEvent false }
                 val can = focusButtons && if (by > 0) scroll.canScrollForward else scroll.canScrollBackward
                 if (can && e.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(by) }
@@ -149,7 +153,7 @@ fun ChoicePage(
 ) {
     val first = remember { FocusRequester() }
     ScreenScaffold(backgroundColor = theme.backgroundColor, textColor = theme.textColor, accentColor = theme.accentColor) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = UnderStatusBar)) {
             top()
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Heading(theme, title, subtitle)

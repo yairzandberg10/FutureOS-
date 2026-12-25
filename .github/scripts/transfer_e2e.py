@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End to end: an old Android phone and a new Future Phone, both on emulators.
 
-  transfer_e2e.py <old serial> <new serial> <transfer apk> <setup apk> <launcher apk> <out dir>
+  transfer_e2e.py <old serial> <new serial> <transfer apk> <setup apk> <launcher apk> <futureui apk> <out dir>
 
 The old phone is filled with contacts, calls, messages, events and files (one of them an app dressed
 as a photo). The new one goes through the whole first setup with keys only. At the end the new phone's
@@ -10,7 +10,7 @@ own databases are compared with what the old one had. Every screen is photograph
 import json, os, re, subprocess, sys, time, zipfile
 import xml.etree.ElementTree as ET
 
-OLD, NEW, TRANSFER, SETUP, LAUNCHER, OUT = sys.argv[1:7]
+OLD, NEW, TRANSFER, SETUP, LAUNCHER, FUTUREUI, OUT = sys.argv[1:8]
 os.makedirs(OUT, exist_ok=True)
 problems = []
 
@@ -209,6 +209,10 @@ def first_boot():
     sh(NEW, "mkdir -p /system/app/Setup")
     adb(NEW, "push", SETUP, "/system/app/Setup/Setup.apk")
     sh(NEW, "chmod 755 /system/app/Setup; chmod 644 /system/app/Setup/Setup.apk; setprop persist.sys.locale he-IL")
+    # The phone has real keys and no navigation bar.
+    sh(NEW, "echo qemu.hw.mainkeys=1 >> /system/build.prop")
+    # FutureUI holds the look of all the apps: dark or light, and the text size.
+    adb(NEW, "install", "-r", "-g", FUTUREUI)
     adb(NEW, "reboot"); time.sleep(10); adb(NEW, "wait-for-device"); boot(NEW)
     adb(NEW, "install", "-r", "-g", LAUNCHER)
     P = "com.future.setup"
@@ -224,8 +228,10 @@ def first_boot():
 
 
 def wizard_until_code():
-    wait_text(NEW, "Choose a language")
+    wait_text(NEW, "בחרו שפה")
     print("the launcher opened the setup")
+    # The first arrow takes an emulator out of touch mode; the phone is never in it.
+    key("DPAD_DOWN", "DPAD_UP")
     shot(NEW, "new-01-language")
     pick("עברית")
     wait_text(NEW, "איך קוראים לכם")
@@ -320,6 +326,16 @@ def main():
     pick("המשך", step="DPAD_LEFT")
     wait_text(NEW, "איך זה ייראה")
     shot(NEW, "new-11-look")
+    for _ in range(4): key("DPAD_UP")
+    pick("מראה")
+    time.sleep(1.5)
+    expect("light mode", "is_dark_mode=0" in sh(NEW, "content query --uri content://com.future.futureui.theme/theme", check=False), True)
+    shot(NEW, "new-11-look-light")
+    pick("מראה")
+    pick("גודל הטקסט")
+    time.sleep(1.5)
+    shot(NEW, "new-11-look-large")
+    for _ in range(3): pick("גודל הטקסט")
     pick("המשך")
     wait_text(NEW, "הכול מוכן")
     shot(NEW, "new-12-ready")

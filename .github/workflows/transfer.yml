@@ -74,6 +74,9 @@ jobs:
       - name: Build the launcher
         working-directory: apps/FutureLauncher
         run: $GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh :app:assembleDebug --console=plain
+      - name: Build FutureUI (the look of all the apps)
+        working-directory: apps/FutureUI
+        run: $GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh :app:assembleDebug --console=plain
       - name: Build Future Transfer
         working-directory: apps/Transfer/android
         run: $GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh :app:assembleDebug --console=plain
@@ -91,7 +94,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -skin 640x960 -writable-system
           disable-animations: true
           script: |
-            .github/scripts/transfer-two-phones.sh apps/Transfer/android/app/build/outputs/apk/debug/app-debug.apk apps/Setup/app/build/outputs/apk/debug/app-debug.apk apps/FutureLauncher/app/build/outputs/apk/debug/app-debug.apk transfer-screens
+            .github/scripts/transfer-two-phones.sh apps/Transfer/android/app/build/outputs/apk/debug/app-debug.apk apps/Setup/app/build/outputs/apk/debug/app-debug.apk apps/FutureLauncher/app/build/outputs/apk/debug/app-debug.apk apps/FutureUI/app/build/outputs/apk/debug/app-debug.apk transfer-screens
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
