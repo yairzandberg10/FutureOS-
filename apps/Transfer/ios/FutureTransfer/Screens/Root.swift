@@ -29,7 +29,7 @@ struct Root: View {
         switch move.phase {
         case .connecting:
             Page(title: "connecting") {
-                Body("connecting_note")
+                Para("connecting_note")
                 ProgressView().tint(Ink.red).controlSize(.large).padding(.top, 32)
             } actions: { Button("cancel") { move.cancel() }.buttonStyle(Quiet()) }
         case .running: Running()
@@ -40,7 +40,7 @@ struct Root: View {
             switch step {
             case .welcome:
                 Page(title: "welcome_title") {
-                    Body("welcome_body")
+                    Para("welcome_body")
                     Text("welcome_note").font(.copy).foregroundColor(.white).padding(.top, 16)
                 } actions: { Button("start") { step = .choose }.buttonStyle(Primary()) }
             case .choose: Choose(off: $off) { step = .connect }
@@ -132,7 +132,7 @@ private struct Connect: View {
             }
         } else {
             Page(title: "connect_title") {
-                Body("connect_body")
+                Para("connect_body")
                 Scanner { if let l = PairingLink($0) { onLink(l) } }
                     .aspectRatio(1, contentMode: .fit).background(Ink.surface).clipShape(RoundedRectangle(cornerRadius: 28)).padding(.vertical, 20)
             } actions: {
@@ -162,7 +162,7 @@ private struct JoinNetwork: View {
 
     var body: some View {
         Page(title: "join_title") {
-            Body("join_body")
+            Para("join_body")
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: link.ssid ?? "").font(.row).foregroundColor(.white)
                 Text(verbatim: link.password ?? "").font(.row).foregroundColor(.white).textSelection(.enabled)
@@ -180,7 +180,7 @@ private struct Running: View {
     @EnvironmentObject private var move: Move
     var body: some View {
         Page(title: "moving_title") {
-            Body("moving_note").padding(.bottom, 12)
+            Para("moving_note").padding(.bottom, 12)
             ForEach(move.parts, id: \.kind) { part in
                 let p = move.progress[part.kind]
                 let finished = done(part.kind)
@@ -246,6 +246,6 @@ private struct Failed: View {
         }
     }
     private func page(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        Page(title: title) { Body(text) } actions: { Button("try_again", action: again).buttonStyle(Primary()) }
+        Page(title: title) { Para(text) } actions: { Button("try_again", action: again).buttonStyle(Primary()) }
     }
 }

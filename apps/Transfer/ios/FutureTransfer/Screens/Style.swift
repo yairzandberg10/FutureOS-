@@ -53,7 +53,7 @@ struct Quiet: ButtonStyle {
     }
 }
 
-struct Body: View {
+struct Para: View {
     let text: LocalizedStringKey
     init(_ text: LocalizedStringKey) { self.text = text }
     var body: some View { Text(text).font(.copy).lineSpacing(4).foregroundColor(Ink.muted).fixedSize(horizontal: false, vertical: true) }
