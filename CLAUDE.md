@@ -19,7 +19,7 @@
 - התקנה בטלפון (רק כשהמשתמש מבקש): ה-workflow `release-apks.yml` בונה release לכל אפליקציה שהשתנתה, חותם במפתח של המחשב (סוד `DEBUG_KEYSTORE_BASE64`) ומעלה ל-GitHub Release בשם `apks`. מורידים עם `gh release download apks -R yairzandberg10/FutureOS- -p '<App>-release.apk'` (עובד גם כשהריפו פרטי, עם חשבון GitHub מחובר), ואז `adb install -r <קובץ>` ו-`adb shell cmd package compile -m speed -f <PACKAGE_NAME>`. ההתקנה היא מעל הגרסה הקיימת, בלי למחוק נתונים.
 - מותר במחשב רק פעולות קלות: קריאה ועריכה של קבצים, git, וחיפוש.
 
-- **גרסת הצריבה מתעדכנת עם כל אפליקציה:** אחרי כל בנייה של אפליקציה (assembleRelease/installRelease) מריצים `bash aosp/rom-repack/update_rom.sh`. הסקריפט לוקח את הבנייה החדשה ביותר של כל אפליקציה (מהריפו או מהטלפון), בונה מחדש את `system_a`, מוודא אותו ומעדכן את `D:\futureos-rom\FutureOS-flash` (כולל `VERSION.txt`). `build-all.sh` כבר עושה את זה בסוף. לא צורבים בלי אישור מפורש של המשתמש.
+- **גרסת הצריבה מתעדכנת עם כל אפליקציה:** אחרי כל בנייה של אפליקציה (assembleRelease/installRelease) מריצים `bash aosp/rom-repack/update_rom.sh`. הסקריפט מוריד מ-GitHub את הגרסה החתומה האחרונה של כל אפליקציה, מאמת אותה, בונה מחדש את `system_a`, מוודא אותו ומעדכן את `D:\futureos-rom\FutureOS-flash` (כולל `VERSION.txt`). `build-all.sh` כבר עושה את זה בסוף. לא צורבים בלי אישור מפורש של המשתמש.
 
 ## ענף אחד בלבד: main (Git)
 - בריפו יש ענף אחד בלבד: `main`. כל commit וכל push הולכים אליו (`git push origin main`).

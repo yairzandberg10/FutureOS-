@@ -1,10 +1,13 @@
 #!/bin/bash
 # FutureOS - GSI mode helper for update_rom.sh (Git Bash). Sourced, not run directly.
 # Puts a ready-made Android 12 GSI (TrebleDroid / LineageOS 19.1, arm64 A/B) in place of the
-# stock system_a as the base image, and re-signs the FutureOS system apps with the AOSP
-# *test* platform key that GSIs are built with. That gives FutureSystemUI the signature
-# permissions (STATUS_BAR_SERVICE, INTERNAL_SYSTEM_WINDOW...) that the Duoqin key blocks.
-# No Android build, nothing touches the phone.
+# stock system_a as the base image. No Android build, nothing touches the phone.
+#
+# The FutureOS apps are NOT signed again. As priv-apps with the release signature they get every
+# privileged permission from the allowlist, and updates keep working. Signature-only permissions
+# (STATUS_BAR_SERVICE, INTERNAL_SYSTEM_WINDOW...) need the platform key of the image: the release
+# itself has to carry that key in its signing history (aosp/keys/README.md). GSI_SYSTEMUI=future
+# cannot work without it, so it stops here instead of on the phone.
 #
 # Inputs (env):
 #   GSI            path to the GSI system image (.img, .img.xz; sparse or raw)
@@ -56,27 +59,24 @@ gsi_check_testkey() {   # the GSI must be signed with the same platform key we s
   echo "   GSI uses the AOSP test platform key: OK"
 }
 
-gsi_sign() {   # $1 = apk (in place)
-  local w; w=$(cygpath -w "$1")
-  cmd /c "$(cygpath -w "$APKSIGNER")" sign --key "$(cygpath -w "$KEYS/platform.pk8")" \
-      --cert "$(cygpath -w "$KEYS/platform.x509.pem")" "$w" >/dev/null || { echo "sign failed: $1"; exit 1; }
+gsi_has_platform_history() {   # $1 = apk, $2 = sha256 of the platform certificate
+  cmd /c "$(cygpath -w "$APKSIGNER")" lineage --in "$(cygpath -w "$1")" --print-certs 2>/dev/null | tr -d '\r' | grep -q "certificate SHA-256 digest: $2"
 }
 
 gsi_prepare() {
   echo "== GSI base ($GSI_SYSTEMUI SystemUI)"
   gsi_base_image
-  gsi_check_testkey
-  echo "== platform-sign the system apps (aosp/tree/apps.tsv cert=platform)"
-  local pkg
-  for pkg in $(awk -F'\t' '!/^#/ && $4=="platform"{print $3}' "$REPO/aosp/tree/apps.tsv" | tr -d '\r'); do
-    if [ -f "$STAGE/apps/$pkg/base.apk" ]; then
-      for a in "$STAGE/apps/$pkg"/*.apk; do gsi_sign "$a"; done; echo "   signed $pkg"
-    else echo "   (no APK for $pkg)"; fi
-  done
   rm -rf "$STAGE/overlay"
   if [ "$GSI_SYSTEMUI" = future ]; then
     [ -f "${OVERLAY_APK:-}" ] || { echo "GSI_SYSTEMUI=future needs OVERLAY_APK (CI artifact gsi-overlay)"; exit 1; }
+    gsi_check_testkey
+    local want; want=$(openssl x509 -in "$KEYS/platform.x509.pem" -outform DER | sha256sum | awk '{print $1}')
+    gsi_has_platform_history "$STAGE/apps/com.future.systemui/base.apk" "$want" || {
+      echo "FutureSystemUI לא נושאת את מפתח הפלטפורמה של ה-GSI בהיסטוריית החתימה, ולכן לא תוכל להיות ה-SystemUI. ר' aosp/keys/README.md"; exit 1; }
     mkdir -p "$STAGE/overlay"; cp "$OVERLAY_APK" "$STAGE/overlay/FutureOSSystemOverlay.apk"
-    gsi_sign "$STAGE/overlay/FutureOSSystemOverlay.apk"; echo "   + FutureOSSystemOverlay (FutureSystemUI is the SystemUI)"
+    # the overlay is part of the image and never updated on its own, so it gets the key of the image
+    cmd /c "$(cygpath -w "$APKSIGNER")" sign --key "$(cygpath -w "$KEYS/platform.pk8")" --cert "$(cygpath -w "$KEYS/platform.x509.pem")" \
+        "$(cygpath -w "$STAGE/overlay/FutureOSSystemOverlay.apk")" >/dev/null || { echo "sign failed: overlay"; exit 1; }
+    echo "   + FutureOSSystemOverlay (FutureSystemUI is the SystemUI)"
   fi
 }

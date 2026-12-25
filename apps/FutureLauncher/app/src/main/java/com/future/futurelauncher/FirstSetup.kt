@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.provider.Settings
+import com.future.sharednav.security.SameSigner
 
 /**
  * ההפעלה הראשונה: עד שהסטאפ (apps/Setup) מסתיים, מסך הבית פותח אותו במקום להיפתח בעצמו.
@@ -25,11 +26,18 @@ object FirstSetup {
             prefs.edit().putBoolean("done", true).apply()
             return false
         }
-        // רק הסטאפ של ה-ROM, ולא אפליקציה שהותקנה בשם הזה.
         val system = runCatching { activity.packageManager.getApplicationInfo(PACKAGE, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(false)
-        if (!system) return false
+        val waiting = Settings.Global.getString(activity.contentResolver, DONE) == "0"
+        if (!trusted(system, waiting) { SameSigner.matches(activity, PACKAGE) }) return false
         return runCatching {
             activity.startActivity(Intent("com.future.setup.action.FIRST_SETUP").setPackage(PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.isSuccess
     }
+
+    /**
+     * רק הסטאפ של הטלפון, ולא אפליקציה שהותקנה בשם הזה: אפליקציית מערכת (ROM), או סטאפ בחתימה שלנו בטלפון
+     * שערכת הצריבה סימנה כחדש ([DONE] = "0", ר' aosp/rom-repack/kit-gsi/install_apps.ps1). שם האפליקציות
+     * מותקנות ב-/data אחרי האתחול הראשון. בלי הסימון, התקנה של הסטאפ בטלפון שכבר בשימוש לא פותחת אותו.
+     */
+    internal fun trusted(system: Boolean, waiting: Boolean, ourSigner: () -> Boolean): Boolean = system || (waiting && ourSigner())
 }

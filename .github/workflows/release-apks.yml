@@ -141,6 +141,8 @@ jobs:
         run: |
           apk=$(find "apps/$APP/app/build/outputs/apk/release" -name '*.apk' | head -n1)
           if [ -z "$apk" ]; then echo "::error::no release APK for $APP"; exit 1; fi
+          # הרשאות פלטפורמה בטלפון שנמכר (aosp/keys/README.md). לא משנה כלום כל עוד אין מפתח פלטפורמה
+          bash aosp/keys/apply_history.sh "$APP" "$apk"
           cp "$apk" "$APP-release.apk"
           gh release upload apks "$APP-release.apk" --clobber
           # עותק עם מספר הגרסה בשם: הקובץ שה-manifest החתום מפנה אליו לא משתנה אחרי שפורסם.

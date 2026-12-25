@@ -85,7 +85,7 @@ vendor/futureos/
   config/futureos.mk            # PRODUCT_PACKAGES + PRODUCT_PACKAGES_REMOVE
   sepolicy/
 ```
-- אפליקציות מערכת: `privileged: true`, `certificate: "platform"`. אפליקציות בלי צורך בהרשאות signature: מפתח נפרד (סעיף 4). מותקנות ב-`/system_ext/priv-app` או `/product/priv-app`. **יש להן הרשאות מערכת בלי root.**
+- אפליקציות מערכת: `privileged: true`, `presigned: true`, עם מפתח הפלטפורמה בהיסטוריית החתימה (`aosp/keys/README.md`). אפליקציות בלי צורך בהרשאות signature: מפתח נפרד (סעיף 4). מותקנות ב-`/system_ext/priv-app` או `/product/priv-app`. **יש להן הרשאות מערכת בלי root.**
 - `privapp-permissions-futureos.xml` מגדיר במפורש כל הרשאה signature|privileged לכל חבילה, אחרת האפליקציה לא עולה (`ro.control_privapp_permissions=enforce`).
 
 ### 3ב. FutureUI ← SystemUI אמיתי

@@ -40,7 +40,9 @@ def gen(out, apks=None, perms=None):
             '    privileged: true,',
             '    system_ext_specific: true,',
             '    dex_preopt: { enabled: true },',
-            '    certificate: "platform",' if a["cert"] == "platform" else '    default_dev_cert: true,',
+            # Signed by release-apks.yml, never here: phones take an update only with the signature that is
+            # already installed. cert=platform needs the platform key's history (aosp/keys/README.md).
+            '    presigned: true,',
         ]
         if a["overrides"]:
             bp.append("    overrides: [" + ", ".join(f'"{o}"' for o in a["overrides"]) + "],")
