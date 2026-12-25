@@ -78,12 +78,7 @@ h1,h2,h3,p{margin:0}
 /* specs */
 .specs{padding:112px 0 120px}
 .specs h2{font:700 clamp(32px,4vw,46px)/1.15 var(--font)}
-.specs dl{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:56px 0 0}
-.specs dl>div{border-top:1px solid var(--line);padding-top:24px;position:relative}
-.specs dl>div::before{content:"";position:absolute;top:-2px;right:0;width:40px;height:3px;background:var(--red)}
-.specs dt{font:700 clamp(36px,4vw,48px)/1.05 var(--font);letter-spacing:-.01em}
-.specs dd{margin:10px 0 0;color:var(--soft);font-size:16px}
-@media (max-width:760px){.specs{padding:80px 0}.specs dl{grid-template-columns:1fr 1fr;gap:40px 20px;margin-top:40px}}
+@media (max-width:760px){.specs{padding:80px 0}}
 
 /* features */
 .feats{background:var(--set);padding:120px 0 40px}
@@ -108,7 +103,6 @@ h1,h2,h3,p{margin:0}
   .feat p.body{font-size:17px}
 }
 
-.specs .more{color:var(--soft);font-size:17px;margin-top:40px}
 .specs+.without{padding-top:0}
 /* keys */
 .keys{padding:120px 0 0;text-align:center;overflow:hidden;background:#E9ECEF}
@@ -178,13 +172,30 @@ form .btn{justify-self:start;margin-top:4px}
 .js .rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .js .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .rv{opacity:1;transform:none;transition:none}}
+
+/* header links */
+.nav{display:flex;align-items:center;gap:22px}
+.nav a:not(.btn){font-size:15px;color:var(--ink);text-decoration:none;opacity:.75}
+.nav a:not(.btn):hover{opacity:1}
+@media (max-width:520px){.nav a[href="#faq"]{display:none}.nav{gap:14px}}
+/* specs */
+.specs .big{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:48px 0 0}
+.specs .big>div{border-top:1px solid var(--line);padding-top:20px;position:relative}
+.specs .big>div::before{content:"";position:absolute;top:-2px;right:0;width:40px;height:3px;background:var(--red)}
+.specs .big b{display:block;font:700 clamp(34px,4vw,48px)/1.05 var(--font)}
+.specs .big span{color:var(--soft);font-size:15px}
+.specs dl.table{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;margin:56px 0 0}
+.specs dl.table>div{display:grid;grid-template-columns:9.5em 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.specs dl.table dt{color:var(--soft);font-size:15px}
+.specs dl.table dd{margin:0;font-size:16px}
+@media (max-width:760px){.specs .big{grid-template-columns:1fr 1fr;gap:28px 20px}.specs dl.table{grid-template-columns:1fr}.specs dl.table>div{grid-template-columns:8em 1fr}}
 </style>
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <header class="top" id="top">
   <a class="mark ltr" href="#">Future Phone</a>
-  <a class="btn" href="#join">רשימת המתנה</a>
+  <nav class="nav"><a href="#specs">מפרט</a><a href="#faq">שאלות</a><a class="btn" href="#join">רשימת המתנה</a></nav>
 </header>
 
 <main>
@@ -196,7 +207,7 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="hero-copy">
       <p class="eyebrow">גרסת בטא · <span class="ltr">FutureOS</span></p>
       <h1 id="h1">כשר. <span class="br">בלי לרדת ברמה.</span></h1>
-      <p class="lede">טלפון מקשים עם מערכת שבנינו בשבילו. יש בו ניווט, ספרייה תורנית והודעות, וכולם עובדים מהמקשים.</p>
+      <p class="lede">טלפון מקשים עם ניווט, ספרים והודעות.</p>
       <div class="acts">
         <a class="btn" href="#join">להצטרף לרשימת ההמתנה</a>
         <a class="link" href="#feats">מה יש בו ›</a>
@@ -209,7 +220,7 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="wrap">
       <div class="intro">
         <h2 id="feats-h" class="rv">מה אפשר לעשות בו</h2>
-        <p class="rv">המסכים כאן הם צילומי מסך של FutureOS בגרסת הבטא, כמו שהם נראים בטלפון. השמות, המספרים והכתובות שבהם הם לדוגמה.</p>
+        <p class="rv">צילומי מסך אמיתיים מגרסת הבטא. השמות במסכים לדוגמה.</p>
       </div>
       <div>
         <article class="feat">
@@ -217,8 +228,7 @@ form .btn{justify-self:start;margin-top:4px}
           <div class="rv">
             <p class="eyebrow">ניווט</p>
             <h3>בוחרים "בית", ויוצאים לדרך.</h3>
-            <p class="body">שומרים פעם אחת את כתובת הבית ואת כתובת העבודה, ובפעם הבאה לא צריך להקליד אותן. אפשר לנסוע ברכב, ללכת ברגל, לרכוב על אופניים או לנסוע בתחבורה ציבורית. בדרך הטלפון אומר בקול מתי לפנות, ובאוטובוס אפשר לבקש תזכורת כשמגיעים לתחנה שבה יורדים.</p>
-            <p class="body">המפה והמסלולים צריכים חיבור לאינטרנט.</p>
+            <p class="body">רכב, הליכה, אופניים ותחבורה ציבורית, עם הנחיות בקול. צריך חיבור לאינטרנט.</p>
           </div>
         </article>
         <article class="feat">
@@ -226,17 +236,15 @@ form .btn{justify-self:start;margin-top:4px}
           <div class="rv">
             <p class="eyebrow">ספרים</p>
             <h3>ללמוד מתוך הטלפון, גם בלי קליטה.</h3>
-            <p class="body">בספרייה יש יותר מ-5,000 ספרים בעברית, לפי הסדר של תנ״ך, משנה, תלמוד, מדרש, הלכה, קבלה, סדר התפילה ועוד. הספרייה שמורה בטלפון עצמו, ולכן היא עובדת גם בלי אינטרנט.</p>
-            <p class="body">על כל משנה או פסוק אפשר לפתוח את המפרשים, לשמור סימנייה ולהגדיל את האותיות. אפשר לחפש מילה בכל הספרייה, וכשחוזרים לספר הוא נפתח במקום שבו הפסקתם.</p>
+            <p class="body">יותר מ-5,000 ספרים שמורים בטלפון, עם מפרשים וחיפוש.</p>
           </div>
         </article>
         <article class="feat">
           <div class="shot rv"><img src="assets/studio/f-msgthread.webp" alt="שיחת הודעות עם נועה כהן: שלוש הודעות ושורת כתיבה" width="560" height="1317" loading="lazy"></div>
           <div class="rv">
             <p class="eyebrow">הודעות</p>
-            <h3>לכתוב הודעה במקשים, או להכתיב אותה.</h3>
-            <p class="body">המקלדת משלימה מילים תוך כדי הקלדה, ומקש # מחליף בין עברית לאנגלית. אפשר גם להכתיב בקול, והתמלול נעשה בתוך הטלפון. כדי למצוא הודעה ישנה מחפשים לפי שם, מספר או מילה מתוך ההודעה.</p>
-            <p class="body">בין טלפונים של FutureOS אפשר לשלוח גם הודעות דרך האינטרנט. הן מוצפנות מקצה לקצה, רואים מתי הן נמסרו ומתי נקראו, ואפשר לצרף תמונות. למי שאין FutureOS, או כשאין חיבור לאינטרנט, ההודעה יוצאת כ-SMS רגיל, באותה שיחה.</p>
+            <h3>לכתוב במקשים, או להכתיב.</h3>
+            <p class="body">ובין טלפונים של FutureOS, גם הודעות מוצפנות דרך האינטרנט.</p>
           </div>
         </article>
       </div>
@@ -246,21 +254,42 @@ form .btn{justify-self:start;margin-top:4px}
   <section class="keys" aria-labelledby="keys-h">
     <div class="wrap">
       <h2 id="keys-h" class="rv">כל הממשק עובד מהמקשים.</h2>
-      <p class="rv">FutureOS נבנתה למקשים. עוברים בין האפליקציות בחצים, פותחים ב-<span class="ltr">OK</span> וחוזרים במקש החזרה. כל המסכים עוצבו בדיוק לגודל של המסך הזה.</p>
+      <p class="rv">חצים, <span class="ltr">OK</span> וחזרה, בכל אפליקציה.</p>
     </div>
     <img src="assets/studio/keys-1440.webp" srcset="assets/studio/keys-1440.webp 1440w, assets/studio/keys-2400.webp 2400w" sizes="(max-width: 760px) 170vw, 100vw" alt="תקריב של לוח המקשים של Future Phone" width="2400" height="1500" loading="lazy">
   </section>
 
-  <section class="specs" aria-labelledby="specs-h">
+  <section class="specs" id="specs" aria-labelledby="specs-h">
     <div class="wrap">
-      <h2 id="specs-h" class="rv">החומרה</h2>
-      <dl class="rv">
-        <div><dt><span class="ltr">3.54</span></dt><dd>אינץ׳ מסך, <span class="ltr">640×960</span></dd></div>
-        <div><dt><span class="ltr">8MP</span></dt><dd>מצלמה אחורית עם פוקוס אוטומטי ופלאש</dd></div>
-        <div><dt><span class="ltr">64GB</span></dt><dd>אחסון, ו-<span class="ltr">4GB</span> זיכרון</dd></div>
-        <div><dt><span class="ltr">USB-C</span></dt><dd>טעינה והעברת קבצים</dd></div>
+      <h2 id="specs-h" class="rv">מפרט טכני</h2>
+      <div class="big rv">
+        <div><b class="ltr">3.54″</b><span>מסך</span></div>
+        <div><b class="ltr">64GB</b><span>אחסון</span></div>
+        <div><b class="ltr">8MP</b><span>מצלמה</span></div>
+        <div><b class="ltr">2,150</b><span>סוללה, <span class="ltr">mAh</span></span></div>
+      </div>
+      <dl class="table rv">
+        <div><dt>מסך</dt><dd><bdi>3.54</bdi> אינץ׳ <bdi>IPS</bdi>, ‏<bdi>640×960</bdi></dd></div>
+        <div><dt>מעבד</dt><dd><bdi>MediaTek Helio G85</bdi>, שמונה ליבות, עד <bdi>2.0GHz</bdi></dd></div>
+        <div><dt>גרפיקה</dt><dd><bdi>Mali-G52 MC2</bdi></dd></div>
+        <div><dt>זיכרון</dt><dd><bdi>4GB</bdi></dd></div>
+        <div><dt>אחסון</dt><dd><bdi>64GB</bdi></dd></div>
+        <div><dt>מצלמה אחורית</dt><dd><bdi>8MP</bdi>, פוקוס אוטומטי ופלאש</dd></div>
+        <div><dt>מצלמה קדמית</dt><dd><bdi>2MP</bdi></dd></div>
+        <div><dt>סוללה</dt><dd><bdi>2,150mAh</bdi></dd></div>
+        <div><dt>טעינה</dt><dd><bdi>USB-C</bdi>, עד <bdi>10W</bdi></dd></div>
+        <div><dt>רשת</dt><dd><bdi>4G, 3G, 2G</bdi></dd></div>
+        <div><dt>תדרי <bdi>4G</bdi></dt><dd><bdi>1, 3, 5, 7, 8, 38, 39, 40, 41</bdi></dd></div>
+        <div><dt>תדרי <bdi>3G</bdi></dt><dd><bdi>1, 5, 8</bdi></dd></div>
+        <div><dt>תדרי <bdi>2G</bdi></dt><dd><bdi>GSM 900, 1800</bdi></dd></div>
+        <div><dt>כרטיס <bdi>SIM</bdi></dt><dd><bdi>nano-SIM</bdi></dd></div>
+        <div><dt><bdi>Wi-Fi</bdi></dt><dd>יש</dd></div>
+        <div><dt><bdi>Bluetooth</bdi></dt><dd><bdi>5.0</bdi></dd></div>
+        <div><dt>מיקום</dt><dd><bdi>GPS, GLONASS, BeiDou</bdi></dd></div>
+        <div><dt>חיבור</dt><dd><bdi>USB-C</bdi>, עם <bdi>OTG</bdi></dd></div>
+        <div><dt>מידות</dt><dd><span dir="ltr">147 × 59.5 × 9</span> מ״מ, עם המארז שלנו</dd></div>
+        <div><dt>מערכת</dt><dd><bdi>FutureOS</bdi>, גרסת בטא</dd></div>
       </dl>
-      <p class="more rv">ועוד: <span class="ltr">4G</span>, <span class="ltr">Wi-Fi</span>, <span class="ltr">Bluetooth</span>, <span class="ltr">GPS</span> ומצלמה קדמית.</p>
     </div>
   </section>
 
@@ -268,17 +297,20 @@ form .btn{justify-self:start;margin-top:4px}
     <div class="wrap grid">
       <div class="rv"><span class="tick"></span><h2 id="without-h">אין בו דפדפן ואין בו חנות אפליקציות.</h2></div>
       <div class="rv body">
-        <p>כל האפליקציות שבטלפון נבנו בשביל FutureOS, ואי אפשר להתקין עליו אפליקציות אחרות.</p>
-        <p>מה כן יש: שיחות, הודעות, אנשי קשר, ניווט, ספרים, מוזיקה, שעון, מחשבון, כלים, ומדריך למשתמש בתוך הטלפון.</p>
+        <p>כל האפליקציות בטלפון נבנו בשביל FutureOS, ואי אפשר להתקין עליו אחרות.</p>
       </div>
     </div>
   </section>
 
-  <section class="faq" aria-labelledby="faq-h">
+  <section class="faq" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
       <h2 id="faq-h" class="rv">שאלות</h2>
       <details><summary>אפשר להתקין וואטסאפ?</summary><p>לא, וזה בכוונה. כל האפליקציות בטלפון נבנו למקשים, ואין חנות אפליקציות.</p></details>
       <details><summary>מה עובד בלי אינטרנט?</summary><p>שיחות, הודעות, אנשי קשר, הספרייה, ההכתבה, המוזיקה, השעון והמחשבון. הניווט וההודעות שעוברות דרך האינטרנט צריכים חיבור, ובקו בלי גלישה הם לא יעבדו. הודעות SMS רגילות עובדות גם בלי אינטרנט.</p></details>
+      <details><summary>מה עוד יש בניווט?</summary><p>שומרים פעם אחת את כתובת הבית ואת כתובת העבודה, ובפעם הבאה לא צריך להקליד אותן. בדרך הטלפון אומר בקול מתי לפנות, ובאוטובוס אפשר לבקש תזכורת כשמגיעים לתחנה שבה יורדים.</p></details>
+      <details><summary>מה יש בספרייה?</summary><p>יותר מ-5,000 ספרים בעברית, לפי הסדר של תנ״ך, משנה, תלמוד, מדרש, הלכה, קבלה, סדר התפילה ועוד. על כל משנה או פסוק אפשר לפתוח מפרשים, לשמור סימנייה ולהגדיל את האותיות, ואפשר לחפש מילה בכל הספרייה.</p></details>
+      <details><summary>איך כותבים הודעות?</summary><p>המקלדת משלימה מילים תוך כדי הקלדה, ומקש # מחליף בין עברית לאנגלית. אפשר גם להכתיב בקול, והתמלול נעשה בתוך הטלפון. בין טלפונים של FutureOS ההודעות יכולות לעבור דרך האינטרנט, מוצפנות מקצה לקצה, עם אישורי מסירה וקריאה ותמונות. למי שאין FutureOS, או כשאין אינטרנט, ההודעה יוצאת כ-SMS רגיל.</p></details>
+      <details><summary>אילו אפליקציות יש?</summary><p>שיחות, הודעות, אנשי קשר, ניווט, ספרים, מוזיקה, שעון, מחשבון, כלים, ומדריך למשתמש בתוך הטלפון.</p></details>
       <details><summary>זו הגרסה הסופית של FutureOS?</summary><p>עוד לא. הטלפונים הראשונים יוצאים עם FutureOS בגרסת בטא. אחרי בדיקות עם הטלפונים הראשונים תגיע גרסה 1.</p></details>
       <details><summary>הטלפון לא קטן מדי?</summary><p>המסך בגודל 3.54 אינץ׳, קטן ממסך של סמארטפון. בספרים אפשר להגדיל את האותיות, ובכל זאת כדאי לראות את הטלפון לפני שמזמינים.</p></details>
     </div>
@@ -289,7 +321,7 @@ form .btn{justify-self:start;margin-top:4px}
       <div>
         <span class="tick"></span>
         <h2 id="join-h">להצטרף לרשימת ההמתנה</h2>
-        <p class="sub">משאירים שם ומספר טלפון, ונעדכן אתכם כשאפשר יהיה להזמין <span class="nb">את Future Phone</span>.</p>
+        <p class="sub">נעדכן אתכם כשאפשר יהיה להזמין.</p>
       </div>
       <form id="f" novalidate>
         <div class="fld"><label for="nm">שם מלא</label><input id="nm" name="name" autocomplete="name" required maxlength="80"></div>
