@@ -495,6 +495,7 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
                 }
                 item { SettingHeader(tr("מערכת"), theme) }
                 item {
+                    val context = LocalContext.current
                     SettingsCard(theme) {
                         SettingItem(tr("כללי"), tr("תאריך ושעה, שפה ונגישות"), FutureIcons.Language, theme, modifier = menuFocus(Screen.General.route)) { navController.navigate(Screen.General.route) }
                         SettingDivider(theme)
