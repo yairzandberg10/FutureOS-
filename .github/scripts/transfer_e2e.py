@@ -195,12 +195,17 @@ def fill_old():
 
 def first_boot():
     """The setup as part of the system, and the launcher as the only home screen: turning on leads to the setup."""
-    adb(NEW, "root", check=False); time.sleep(3); adb(NEW, "wait-for-device")
-    out = adb(NEW, "remount", check=False)
-    if "reboot" in out.lower():
-        adb(NEW, "reboot"); time.sleep(10); adb(NEW, "wait-for-device"); boot(NEW)
+    def root():
         adb(NEW, "root", check=False); time.sleep(3); adb(NEW, "wait-for-device")
-        print(adb(NEW, "remount", check=False))
+
+    root()
+    print(sh(NEW, "avbctl disable-verification", check=False), adb(NEW, "disable-verity", check=False))
+    for _ in range(3):
+        adb(NEW, "reboot"); time.sleep(10); adb(NEW, "wait-for-device"); boot(NEW); root()
+        r = subprocess.run(["adb", "-s", NEW, "remount"], capture_output=True, text=True)
+        print("remount:", r.stdout, r.stderr)
+        if "ok" in sh(NEW, "touch /system/app/.t && rm /system/app/.t && echo ok", check=False):
+            break
     sh(NEW, "mkdir -p /system/app/Setup")
     adb(NEW, "push", SETUP, "/system/app/Setup/Setup.apk")
     sh(NEW, "chmod 755 /system/app/Setup; chmod 644 /system/app/Setup/Setup.apk; setprop persist.sys.locale he-IL")
