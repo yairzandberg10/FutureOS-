@@ -82,11 +82,11 @@
     },
     {
       "pkg": "com.future.futurelauncher",
-      "version_code": 209,
+      "version_code": 211,
       "version_name": "beta",
-      "size": 3539946,
-      "sha256": "4219dbf4233bde9a327db58f6f516cea220139d0fe6db2a9778899de0d5ec525",
-      "asset": "FutureLauncher-209.apk"
+      "size": 3539970,
+      "sha256": "68d7d6fb75ee3b15df7ec266b6a85f160f5c27c66010000e4428f17cb2c94347",
+      "asset": "FutureLauncher-211.apk"
     },
     {
       "pkg": "com.future.systemui",
@@ -178,11 +178,19 @@
     },
     {
       "pkg": "com.future.settings",
-      "version_code": 209,
+      "version_code": 211,
       "version_name": "beta",
-      "size": 4034437,
-      "sha256": "116f19872c24fa629ec966cf0cd92ca2931cbcf2b253f49d825863288fd9409c",
-      "asset": "Settings-209.apk"
+      "size": 4034453,
+      "sha256": "4f7f86773afdcf1b7aa412042984edab18d2ce7275a4d54401b248e6feae248b",
+      "asset": "Settings-211.apk"
+    },
+    {
+      "pkg": "com.future.setup",
+      "version_code": 211,
+      "version_name": "beta",
+      "size": 3055119,
+      "sha256": "05ab53231df815f559467b064abf5f460d8c59355acc770b4c440e612092e3ef",
+      "asset": "Setup-211.apk"
     },
     {
       "pkg": "com.future.sfarim",
