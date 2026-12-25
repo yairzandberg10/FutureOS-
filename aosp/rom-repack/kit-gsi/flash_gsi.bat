@@ -10,6 +10,8 @@ set "IMG=%HERE%images\system_a.img"
 set "BAK=%HERE%..\backup\images"
 
 if not exist "%IMG%" ( echo Missing %IMG% & exit /b 1 )
+if not exist "%HERE%VERSION.txt" ( echo The kit is not complete. Run gsi_kit.sh again. & exit /b 1 )
+if not exist "%HERE%apps\apps.tsv" ( echo The kit has no apps. Run gsi_kit.sh again. & exit /b 1 )
 if not exist "%BAK%\system_a.img" ( echo No stock backup in %BAK% - refusing to flash without a way back. & exit /b 1 )
 echo Checking SHA256 of the GSI image...
 powershell -NoProfile -Command "$h=(Get-FileHash -Algorithm SHA256 '%IMG%').Hash.ToLower(); $exp=((Get-Content '%HERE%images\SHA256SUMS' | Select-String 'system_a.img').Line -split '\s+')[0]; if($h -ne $exp){Write-Host 'SHA256 MISMATCH - stopping'; exit 1} else {Write-Host 'SHA256 OK'}"
@@ -44,4 +46,4 @@ if errorlevel 1 ( echo Flash failed again. Run restore_stock.bat. & exit /b 1 )
 if errorlevel 1 ( echo Data wipe failed. Do a factory reset from recovery before booting. & exit /b 1 )
 "%FB%" reboot
 echo Done. First boot can take several minutes.
-echo Then: finish setup, enable USB debugging, and run install_apps.bat.
+echo Then: enable USB debugging on the phone and run install_apps.bat. It ends with the FutureOS first setup on the screen.

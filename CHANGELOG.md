@@ -14,6 +14,16 @@ Checked in CI between two emulators, not yet on real phones.
 - **Touch build:** `apps/Messages/touch` is the same chat for an ordinary Android 12+ phone, for trying it between two devices (see [its README](apps/Messages/touch/README.md)). It is never part of the sold phone, the ROM or the phones' update list.
 - **Finding a contact who joined later:** a number that was not in the chat was asked about again only after a day. Now it is 6 hours, as intended.
 
+### Flash kit: newest apps, first setup and updates (2026-12-25)
+
+Checked on emulators in CI with the real releases, not with the GSI and not on a phone. Nothing was flashed.
+
+- **Newest apps:** `aosp/rom-repack/fetch_apps.py` takes every app from the GitHub release `apks`, the Assistant too, and checks size, SHA-256, signing certificate, package and version. A missing, old or mismatched app stops the kit with a reason. The kit used to copy the apps from a phone backup.
+- **Updates:** the kit no longer signs apps again. It signed seven of them, Settings included, with the public AOSP test key. Settings accepts only updates signed like itself, so after flashing no app would have been updated, and the apps could not have shared the theme and keyboard settings. `aosp/tree` had the same problem and now keeps the release signature too.
+- **First setup:** the launcher opens it also when the kit installed it, once, on a phone the kit marked as new. It used to require a system app.
+- **Defaults:** the kit sets the FutureOS keyboard, dialer, messages, home screen and status bar itself. It used to replay the settings of the old phone.
+- **Platform key:** the options are in `aosp/keys/README.md`. The scripts for a private key are ready and do nothing until the owner creates one.
+
 ### First setup and moving from the old phone (2026-12-25)
 
 New: `apps/Setup` and `apps/Transfer` (see [its README](apps/Transfer/README.md) for what moves from which phone). Checked in CI on two emulators and an iPhone simulator, not yet on real phones.
