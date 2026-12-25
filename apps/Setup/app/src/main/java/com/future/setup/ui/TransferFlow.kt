@@ -254,10 +254,14 @@ private fun Line(theme: FutureTheme, title: String, value: String, icon: android
 private fun Result(theme: FutureTheme, title: String, text: String?, result: Map<String, Tally>, top: @Composable () -> Unit, buttons: List<Button>) {
     ReadPage(theme, title, text, top = top, buttons = buttons) {
         if (result.isNotEmpty()) FutureCard(theme) {
-            result.forEach { (k, t) -> Line(theme, kindTitle(k), "${t.added}", kindIcon(k)) }
+            result.forEach { (k, t) ->
+                // What is here now, new or from before, out of what the old phone had.
+                val here = t.added + t.existing
+                Line(theme, kindTitle(k), if (here == t.total || k == Kinds.SETTINGS) "$here" else s("{0} מתוך {1}", here, t.total), kindIcon(k))
+            }
         }
         val before = result.values.sumOf { it.existing }
-        val not = result.values.sumOf { it.refused + it.failed }
+        val not = result.filterKeys { it != Kinds.SETTINGS }.values.sumOf { it.refused + it.failed }
         if (before > 0) Note(theme, s("{0} כבר היו בטלפון ולא נכנסו פעמיים.", before))
         if (not > 0) Note(theme, s("{0} לא עברו: קבצים שהטלפון לא תומך בהם, או שלא נקראו מהטלפון הישן.", not))
     }

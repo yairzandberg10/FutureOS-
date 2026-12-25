@@ -59,12 +59,19 @@ object SetupState {
         P.READ_EXTERNAL_STORAGE, P.ACCESS_FINE_LOCATION, P.ACCESS_COARSE_LOCATION, P.BLUETOOTH_CONNECT, P.BLUETOOTH_SCAN,
     )
 
+    private val RESTRICTED = setOf(P.READ_CALL_LOG, P.WRITE_CALL_LOG, P.READ_SMS)
+
     /**
      * On the phone the setup is part of the system and gives itself what it needs, so a new owner isn't met
      * by a row of questions. Returns what is still missing (a development phone), for the regular dialog.
      */
     fun ensurePermissions(context: Context): List<String> {
         fun missing() = RUNTIME.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        // Calls and messages are "hard restricted": Android refuses to grant them, also to a system app,
+        // until they're exempted for it.
+        missing().filter { it in RESTRICTED }.forEach {
+            runCatching { context.packageManager.addWhitelistedRestrictedPermission(context.packageName, it, PackageManager.FLAG_PERMISSION_WHITELIST_SYSTEM) }
+        }
         missing().forEach { RootShell.run("pm grant ${context.packageName} ${RootShell.quote(it)}") }
         if (!android.os.Environment.isExternalStorageManager()) RootShell.run("appops set ${context.packageName} MANAGE_EXTERNAL_STORAGE allow")
         return missing()

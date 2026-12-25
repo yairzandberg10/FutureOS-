@@ -216,6 +216,9 @@ def first_boot():
     root()
     sh(NEW, "setprop qemu.hw.mainkeys 1; setprop sys.boot_completed 0; stop; start", check=False); time.sleep(8); boot(NEW)
     adb(NEW, "install", "-r", "-g", LAUNCHER)
+    # In the ROM the setup exempts itself for calls and messages (platform signature). Here an update from
+    # adb does it, and the app is still the system's own.
+    adb(NEW, "install", "-r", "-g", SETUP)
     P = "com.future.setup"
     for p in "READ_CONTACTS WRITE_CONTACTS READ_CALL_LOG WRITE_CALL_LOG READ_SMS READ_CALENDAR WRITE_CALENDAR READ_EXTERNAL_STORAGE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION BLUETOOTH_CONNECT BLUETOOTH_SCAN WRITE_SECURE_SETTINGS".split():
         sh(NEW, f"pm grant {P} android.permission.{p}", check=False)
@@ -329,16 +332,19 @@ def main():
     pick("המשך", step="DPAD_LEFT")
     wait_text(NEW, "איך זה ייראה")
     shot(NEW, "new-11-look")
+    # The old phone was light, and that moved too.
+    expect("the look moved", any("בהיר" in t for t in texts(NEW)), True)
     for _ in range(4): key("DPAD_UP")
     pick("מראה")
     time.sleep(1.5)
-    expect("light mode", "is_dark_mode=0" in sh(NEW, "content query --uri content://com.future.futureui.theme/theme", check=False), True)
-    shot(NEW, "new-11-look-light")
-    pick("מראה")
+    expect("dark", any("כהה" in t for t in texts(NEW)), True)
+    shot(NEW, "new-11-look-dark")
     pick("גודל הטקסט")
     time.sleep(1.5)
+    expect("larger text", any(t == "גדול" for t in texts(NEW)), True)
     shot(NEW, "new-11-look-large")
-    for _ in range(3): pick("גודל הטקסט")
+    for _ in range(3): pick("גודל הטקסט"); time.sleep(1)
+    expect("regular text again", any(t == "רגיל" for t in texts(NEW)), True)
     pick("המשך")
     wait_text(NEW, "הכול מוכן")
     shot(NEW, "new-12-ready")

@@ -158,18 +158,20 @@ private fun Look(theme: FutureTheme, bar: @Composable () -> Unit, onNext: () -> 
     val context = LocalContext.current
     val sizes = listOf(0.9f to s("קטן"), 1.0f to s("רגיל"), 1.15f to s("גדול"), 1.3f to s("גדול מאוד"))
     var size by remember { mutableFloatStateOf(1f) }
+    var changed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { size = withContext(Dispatchers.IO) { ThemeClient.getTheme(context).fontSizeMultiplier } }
     val at = sizes.indices.minBy { abs(sizes[it].first - size) }
     // A new text size is read when a screen is built, so this one is rebuilt with it.
     androidx.compose.runtime.key(size) {
         ChoicePage(
-            theme, s("איך זה ייראה?"), s("אפשר לשנות הכול אחר כך בהגדרות."), top = bar, selected = 2,
+            theme, s("איך זה ייראה?"), s("אפשר לשנות הכול אחר כך בהגדרות."), top = bar, selected = if (changed) 1 else 2,
             choices = listOf(
                 Choice(s("מראה"), if (theme.isDarkMode) s("כהה") else s("בהיר"), FutureIcons.DarkMode) { ThemeClient.setDarkMode(context, !theme.isDarkMode) },
                 Choice(s("גודל הטקסט"), sizes[at].second, FutureIcons.FormatSize) {
                     val next = sizes[(at + 1) % sizes.size].first
                     ThemeClient.setFontSizeMultiplier(context, next)
                     size = next
+                    changed = true
                 },
                 Choice(s("המשך"), null, FutureIcons.Check, onNext),
             ),
