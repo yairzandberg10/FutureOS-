@@ -291,13 +291,14 @@ private fun Connect(accessory: UsbAccessory?, onCable: (UsbAccessory) -> Unit, o
     } else {
         Page(stringResource(R.string.connect_title), actions = { QuietButton(stringResource(R.string.type_code)) { typing = true } }) {
             Text(stringResource(R.string.connect_body), style = Type.Body)
+            // Above the camera: below it, the line fell off the screen of a 16:9 phone.
+            Text(stringResource(R.string.cable_hint), style = Type.Small, modifier = Modifier.padding(top = 12.dp))
             Box(Modifier.padding(vertical = 20.dp).fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(28.dp)).background(Ink.Surface)) {
                 if (camera) {
                     var taken by remember { mutableStateOf(false) }
                     QrScanner(Modifier.matchParentSize()) { text -> if (!taken) PairingLink.parse(text)?.let { taken = true; onLink(it) } }
                 }
             }
-            Text(stringResource(R.string.cable_hint), style = Type.Small)
         }
     }
 }
