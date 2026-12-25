@@ -28,6 +28,7 @@ Since there's no custom ROM, "System UI" (status bar, lock screen, control cente
 |[Sfarim](apps/Sfarim/)|בלכתך בדרך|`com.future.sfarim`|Torah text library|
 |[Terminal](apps/Terminal/)|טרמינל|`com.future.terminal`|Root shell terminal|
 |[Tools](apps/Tools/)|כלים|`com.future.tools`|Unit converter, QR/text scanner, quick notes, random picker and other small utilities|
+|[Setup](apps/Setup/)|הגדרת הטלפון|`com.future.setup`|First setup, and moving data from the old phone (the apps for the old phone are in [apps/Transfer](apps/Transfer/))|
 |[Flashlight](apps/Flashlight/)|פנס|`com.future.flashlight`|Standalone flashlight — the duplicate inside Tools was removed; FutureUI keeps a torch toggle in the control center, which is the system shell, not a second app|
 |[Recorder](apps/Recorder/)|רשמקול|`com.future.recorder`|Voice recorder — records in a foreground service (keeps going with the screen off), live level bars, pause/resume, playback with key seeking, rename/share/delete from the Options menu|
 |[Calculator](apps/Calculator/)|מחשבון|`com.future.calculator`|Calculator|

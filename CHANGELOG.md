@@ -4,6 +4,15 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### First setup and moving from the old phone (2026-12-25)
+
+New: `apps/Setup` and `apps/Transfer` (see [its README](apps/Transfer/README.md) for what moves from which phone). Checked in CI on two emulators and an iPhone simulator, not yet on real phones.
+
+- **First setup:** language, name, moving from the old phone, dark or light and text size. The launcher opens it on the first start, and it doesn't come back once finished or skipped. Settings has a new row for moving later.
+- **Android app and iPhone app** for the old phone, encrypted and direct between the phones.
+- **Without an app:** USB-C cable (files), Bluetooth (contacts, calls, messages), SIM, contact cards. Instructions for iPhone, Galaxy, Xiaomi, Nokia and Navi C1 are inside the setup.
+- **ROM:** `aosp/tree/apps.tsv` has the new app, platform-signed, in place of Android's own Provision.
+
 ### Improvement round (2026-12-24)
 
 Found by reading the code. Built, unit-tested and run on the emulator in CI, not yet tried on the phone.
