@@ -132,6 +132,11 @@ PLATE_GAP = 0.2             # בין גב המסך ללוחית (סרט דו-צ�
 PLATE_SIM_T = 0.4           # מעל מגירת הסים
 SOUND_SLOT = dict(x0=-9.0, x1=16.5, t0=2.35, t1=5.0)    # פתח בלוחית: אוזנייה, וחיישן האור
 SCREEN_BAR = 0.7            # הקיר בין המסך למקלדת
+# 26.12 (3.5, המשתמש: "המקשים שלו חתוכים עכשיו אחרי כל השינויים"): מאז 3.3 הזכוכית הגיעה עד חלונות השורה העליונה,
+# והחלונות נפתחו אליה בלי מסגרת. תפריט, חזרה, חיוג, ניתוק וטבעת החצים יורדים יחד 0.5 (הרווח מתחתם היה 2.8, ועכשיו 2.3
+# כמו בין שאר השורות), ומעליהם שוב יש פס. הפינים נשארים על הכיפות (DOME_BASE_Y).
+NAV_DROP = float(os.environ.get("V3_NAV_DROP", "0.5"))
+BAR_BACK_Z = 7.0            # מהגובה הזה ומעלה הפס עבה יותר מאחור
 CABLE_SIDE = -1 if os.environ.get("V3_CABLE_SIDE") == "left" else 1    # 1 = ימין במבט מהחזית (המסך אליך)
 CABLE_TRI = dict(w=18.0, l=24.5, edge=2.5, r=1.6, top=7.2)   # חור משולש לכבלים, הזווית הישרה בפינה העליונה. 24.12: 24.5 (היה 16), כבל המסך יושב 24-32 מ"מ מלמעלה
 BATTERY_RIBS = dict(y=(), l=40.0, w=0.8, h=0.5)   # #28 (היה y=-55,-38,-21): 24.12 בוטל, שם נדבקת היריעה השחורה של הגב המקורי
@@ -337,7 +342,8 @@ PITCH = (cell_cy(2) - ROW5_Y) / 3
 KEY_GAP = PITCH - KEY_H     # רווח אנכי
 ROW_Y = {r: cell_cy(2) - (r - 2) * PITCH for r in range(2, 6)}
 # אשכול הניווט: טבעת החצים ממורכזת על כיפת ה-D-pad, שני המקשים בכל צד מיושרים אליה
-dpad_y = keypad_top - KEY_ROW_H[0]
+DOME_BASE_Y = keypad_top - KEY_ROW_H[0]     # כיפת ה-OK
+dpad_y = DOME_BASE_Y - NAV_DROP
 DPAD_H = 2 * KEY_H + KEY_GAP
 ROW_Y[0] = dpad_y + (NAV_H + KEY_GAP) / 2
 ROW_Y[1] = dpad_y - (NAV_H + KEY_GAP) / 2
@@ -364,13 +370,13 @@ for r in range(6):
         kh, kr = KEY_H, KEY_R
         if r < 2:           # מקשי הניווט: כמעט ריבועיים, ממורכזים על העמודה (מתחתם בדיוק מקשי המספרים)
             kw, kh, kr = NAV_W, NAV_H, NAV_R
-        nub = (DOME_X[c] - x, dpad_y + DOME_Y[r] - y)      # הפין על מרכז הכיפה
+        nub = (DOME_X[c] - x, DOME_BASE_Y + DOME_Y[r] - y)      # הפין על מרכז הכיפה
         if lab == "*":
             nub = (DOME_STAR_X - x, nub[1])
         if lab == "#":
             # בטלפון המקורי # יושב משמאל לעדשת הסלפי (תמונה 5.10). חלון עגול לעדשה, ומקש # צר
             # שהצד הימני שלו קשת סביב החלון.
-            dome = (DOME_HASH_X, dpad_y + DOME_Y[r])
+            dome = (DOME_HASH_X, DOME_BASE_Y + DOME_Y[r])
             kh = float(HASH["height"])
             kr = min(float(HASH["corner_r"]), kh / 2)
             sw = (PILL_H if HASH["mode"] == "pill" else SELFIE_WIN) - 2 * KEY_WINDOW_CLEAR
@@ -954,7 +960,13 @@ def build_front_housing(grab=None):
     boolean(keys_room, [slab("kr", -big, big, bar0, BODY_L, -1, 20)], "DIFFERENCE")
     # עוגנים שמחברים את הקיר ללוח החזית בין מקשי הניווט לטבעת
     for sd in (-1, 1):
-        boolean(keys_room, [slab("gusset", *sorted((sd * 4.9, sd * 10.2)), from_top(88.5), bar0 + 1, 6.2, 20)], "DIFFERENCE")
+        boolean(keys_room, [slab("gusset", *sorted((sd * 4.9, sd * 10.2)), from_top(88.5 + NAV_DROP), bar0 + 1, 6.2, 20)], "DIFFERENCE")
+    # גב לפס שבין הזכוכית למקשים: רק מ-BAR_BACK_Z ומעלה, לא נוגע במקשים ולא בפלנג' של הטבעת
+    backs = [slab("bar_back", -big, big, dpad_y + DPAD_R + FLANGE_MARGIN / 2 + 0.15, bar0 + 1, BAR_BACK_Z, 20)]
+    backs += [slab("bar_back_k", x - w / 2 - 0.4, x + w / 2 + 0.4, y + h / 2 + KEY_WINDOW_CLEAR + 0.05, bar0 + 1, BAR_BACK_Z, 20)
+              for lab, x, y, w, h, *_ in KEYS if lab in (KEY_LABELS[0][0], KEY_LABELS[0][2])]
+    for b in backs:
+        boolean(keys_room, [b], "DIFFERENCE")
     boolean(plate, [sleeve], "UNION")
     lcd = tray_loft("lcd_room", lw, ly0, ly1, 2.5, 0.4, [(0, PLATE_Z1), (0, LEDGE_Z + 0.5)])
     boolean(plate, [keys_room, lcd] + sleeve_gaps(), "DIFFERENCE")
@@ -977,12 +989,6 @@ def build_front_housing(grab=None):
                         PLATE_Z0 - 1, PLATE_Z1 - PLATE_SIM_T, 0.5))
     cutters.append(slab("rocker_room", flex_x, IN_W / 2 + 4, VOLUME["y"] - VOLUME["l"] / 2 - 1.7,
                         VOLUME["y"] + VOLUME["l"] / 2 + 1.7, 0, SEAM_Z, 0.3))
-    # בין הזכוכית לחלונות הניווט נשאר פס של פחות מ-0.1: מוותרים עליו, כמו במקור שבו המקשים מתחילים מיד אחרי הזכוכית
-    for lab, x, y, w, h, r, kind, _ in KEYS:
-        if kind == "key" and lab in (KEY_LABELS[0][0], KEY_LABELS[0][2]):
-            cutters.append(slab("to_glass", x - w / 2 - KEY_WINDOW_CLEAR, x + w / 2 + KEY_WINDOW_CLEAR, y, sy0 + 0.3, LEDGE_Z, BODY_T + 1))
-        elif kind == "dpad":
-            cutters.append(slab("to_glass", -3.9, 3.9, y + DPAD_R - 0.6, sy0 + 0.3, LEDGE_Z, BODY_T + 1))
     for lab, x, y, w, h, r, kind, _ in KEYS:
         if kind == "ok":
             continue        # ה-OK בולט דרך החלון של טבעת החצים
@@ -994,7 +1000,10 @@ def build_front_housing(grab=None):
             x, w = (x0 + x1) / 2, x1 - x0
         win = rr_prism(f"win_{kind}", w + 2 * c, h + 2 * c, r + c, SPLIT_Z - 1, BODY_T + 1, loc=(x, y, 0))
         # שיפוע 0.3 בשפת החלון: הגשרים בין המקשים נראים כמו מסגרת מדויקת ולא כמו חיתוך
-        wch = chamfer_cutter(f"win_ch_{kind}", w + 2 * c, h + 2 * c, r + c, BODY_T, -1, 0.3, loc=(x, y, 0))
+        # בצד של הזכוכית אין שיפוע (הפס שם דק): השיפוע של השורה העליונה והטבעת קצר ב-0.3 ויורד 0.15
+        ct = 0.3 if kind == "dpad" or lab in (KEY_LABELS[0][0], KEY_LABELS[0][2]) else 0.0
+        cr = ct / 2 if kind == "dpad" else 0.0
+        wch = chamfer_cutter(f"win_ch_{kind}", w + 2 * (c - cr), h + 2 * c - ct, r + c - cr, BODY_T, -1, 0.3, loc=(x, y - ct / 2, 0))
         if lab == "#" and HASH["mode"] == "arc":      # החלון של # נעצר בקשת, ומשאיר גשר HASH_WEB לחלון הסלפי
             _, _, r_win, r_wch = HASH_ARC
             boolean(win, [rr_prism("arc_w", 2 * r_win, 2 * r_win, r_win, SPLIT_Z - 2, BODY_T + 2,
@@ -1245,7 +1254,7 @@ def build_dpad_ring():
     o = chamfered_cap("dpad_ring", DPAD_D, DPAD_D, DPAD_R, SPLIT_Z - 0.01, zt)
     boolean(o, [rr_prism("flange", DPAD_D + FLANGE_MARGIN, DPAD_D + FLANGE_MARGIN, DPAD_R + FLANGE_MARGIN / 2, KEY_RIM_Z, SPLIT_Z)], "UNION")
     a = DOME_ARROW + 0.25
-    boolean(o, [rr_prism(f"foot{i}", 2.4, 2.4, 0.6, KEY_PIN_Z, KEY_RIM_Z + 0.3, loc=(dx * a, dy * a, 0))
+    boolean(o, [rr_prism(f"foot{i}", 2.4, 2.4, 0.6, KEY_PIN_Z, KEY_RIM_Z + 0.3, loc=(dx * a, dy * a + (NAV_DROP if dy else 0), 0))
                 for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1)))], "UNION")
     clean_degenerate(o)
     for t in (45, 135, 225, 315):
@@ -1266,7 +1275,7 @@ def build_ok_key():
     zt = BODY_T + KEY_PROTRUDE
     o = chamfered_cap("ok_key", OK_SIZE, OK_SIZE, OK_R, 7.75, zt)
     boolean(o, [sector(f"tab{t}", 2.0, 5.5, t - 24, t + 24, 7.75, 8.2) for t in (45, 135, 225, 315)], "UNION")
-    boolean(o, [rr_prism("bump", 2.6, 2.6, 1.3, KEY_PIN_Z, 8.5)], "UNION")
+    boolean(o, [rr_prism("bump", 2.6, 2.6, 1.3, KEY_PIN_Z, 8.5, loc=(0, NAV_DROP, 0))], "UNION")
     clean_degenerate(o)
     o.data.transform(Matrix.Translation((0, 0, -(SPLIT_Z - FLANGE_H - KEY_NUB_H))))
     return o
@@ -1464,6 +1473,9 @@ def check_design():
     bar0 = lcd_pocket()[1] - SCREEN_BAR
     if bar0 - ring_top < 0.1:
         issues.append(f"הקיר שבין המסך למקלדת נוגע בפלנג' של טבעת החצים ({bar0 - ring_top:.2f})")
+    strip = screen_pocket()[1] - max(k[2] + k[4] / 2 for k in KEYS if k[6] in ("key", "dpad")) - KEY_WINDOW_CLEAR
+    if strip < 0.4:
+        issues.append(f"הפס בין הזכוכית לחלונות הניווט דק מדי ({strip:.2f})")
     if from_top(GLASS["top"] + GLASS["h"]) - max(k[2] + k[4] / 2 for k in KEYS if k[6] in ("key", "dpad")) < 0.3:
         issues.append("הזכוכית נוגעת במקשי הניווט")
     h = next(k for k in KEYS if k[0] == "#")
@@ -1847,7 +1859,7 @@ def build_keymat(caps):
     slot_bot = min(k[2] - k[4] / 2 - WEB_SLOT for k in KEYS if k[6] == "key")
     if slot_bot - y_lo < 0.6:
         y_lo = slot_bot + 0.3
-    y_hi = from_top(88.7)      # 3.3: הזכוכית מגיעה עד מקשי הניווט, ולכן הרשת נגמרת לידם ולא מעליהם
+    y_hi = from_top(88.7 + NAV_DROP)      # 3.3: הזכוכית מגיעה עד מקשי הניווט, ולכן הרשת נגמרת לידם ולא מעליהם
     web = rr_prism("keymat", 2 * x1, y_hi - y_lo, max(IN_R - SKIRT_GAP_NOMINAL - SKIRT_T - 0.25, 0.5), z0, z1,
                    loc=(0, (y_lo + y_hi) / 2, 0))
     cutters, tabs, strain = [], [], {}
