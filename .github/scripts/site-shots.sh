@@ -107,8 +107,14 @@ echo "::group::sfarim library"
 SDIR=/sdcard/Android/data/com.future.sfarim/files
 adb shell monkey -p com.future.sfarim -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 adb shell am force-stop com.future.sfarim
-adb shell mkdir -p $SDIR
-adb push "$LIB" $SDIR/sefaria.db
+# הקובץ נכתב ישירות לאחסון שמתחת ל-/sdcard, עם הבעלים של תיקיית האפליקציה, כדי שהאפליקציה תוכל לקרוא אותו
+LDIR=/data/media/0/Android/data/com.future.sfarim/files
+adb shell mkdir -p $LDIR
+adb push "$LIB" $LDIR/sefaria.db
+own=$(adb shell stat -c %u:%g $LDIR | tr -d '\r')
+adb shell chown "$own" $LDIR/sefaria.db
+adb shell chmod 660 $LDIR/sefaria.db
+adb shell ls -lan $LDIR
 adb shell ls -la $SDIR
 echo "::endgroup::"
 
