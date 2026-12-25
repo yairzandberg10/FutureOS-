@@ -253,8 +253,14 @@ class MainActivity : ComponentActivity() {
 
     private var packageChangeReceiver: android.content.BroadcastReceiver? = null
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
     override fun onStart() {
         super.onStart()
+        FirstSetup.openIfNeeded(this)
         // הגנה משנית ל-pruneOrphanedWidgetIds (למקרה שספק נהיה "רפאים" בדיוק
         // בזמן שהלאנצ'ר ברקע, בין ה-onCreate האחרון להפעלה הבאה) - לא אמורה
         // לתפוס כלום בפועל, אבל startListening היא אותה קריאת בינדר בדיוק

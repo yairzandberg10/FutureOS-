@@ -10,6 +10,8 @@
         <!-- נחוץ כדי לקרוא את העיצוב המשותף (כהה/בהיר, צבע הדגשה) מ-FutureUI
              דרך ה-ContentProvider שלה - חסום בשקט מאנדרואיד 11 בלי ההצהרה הזו. -->
         <package android:name="com.future.futureui" />
+        <!-- הסטאפ של ההפעלה הראשונה (FirstSetup.kt) -->
+        <package android:name="com.future.setup" />
     </queries>
 
     <uses-permission android:name="com.future.futureui.permission.SYSTEM_SETTINGS" />

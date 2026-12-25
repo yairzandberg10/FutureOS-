@@ -297,6 +297,9 @@ fun SettingsApp(
  *  לא רק את שם הכותרת המוצג. */
 private data class SearchableSetting(val title: String, val keywords: String, val icon: ImageVector, val route: String)
 
+/** אותה העברה שמוצעת בסטאפ הראשוני (apps/Setup), למי שדילג עליה או שנזכר במשהו נוסף. */
+private val TRANSFER_INTENT = Intent("com.future.setup.action.TRANSFER").setPackage("com.future.setup")
+
 private val SEARCHABLE_SETTINGS = listOf(
     SearchableSetting(tr("חיבורים"), tr("bluetooth בלוטות' מצב טיסה נתונים סלולריים sim מיקום location airplane"), FutureIcons.Hub, Screen.Connections.route),
     SearchableSetting("Wi-Fi", tr("wifi וויפיי רשת אלחוטית אינטרנט סיסמה רשתות שמורות"), FutureIcons.Wifi, Screen.Wifi.route),
@@ -502,6 +505,12 @@ fun MainMenu(navController: NavController, theme: ThemeConfig, viewModel: Settin
                         SettingItem("עדכוני תוכנה", "בדיקה והתקנה של עדכונים", FutureIcons.Download, theme, modifier = menuFocus(Screen.Updates.route)) { navController.navigate(Screen.Updates.route) }
                         SettingDivider(theme)
                         SettingItem("גיבוי Future+", "גיבוי מוצפן ושחזור", FutureIcons.Cloud, theme, modifier = menuFocus(Screen.Backup.route)) { navController.navigate(Screen.Backup.route) }
+                        if (remember { context.packageManager.resolveActivity(TRANSFER_INTENT, 0) != null }) {
+                            SettingDivider(theme)
+                            SettingItem(tr("העברה מטלפון ישן"), tr("אנשי קשר, הודעות, תמונות ועוד"), FutureIcons.SwapHoriz, theme) {
+                                safeStartActivity(context, TRANSFER_INTENT, tr("לא ניתן לפתוח את ההעברה"))
+                            }
+                        }
                         SettingDivider(theme)
                         SettingItem("שלח משוב", "דיווח על באג או הצעה לשיפור", FutureIcons.Chat, theme, modifier = menuFocus(Screen.Feedback.route)) { navController.navigate(Screen.Feedback.route) }
                     }
