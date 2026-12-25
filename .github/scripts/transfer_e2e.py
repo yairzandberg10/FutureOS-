@@ -150,7 +150,7 @@ def fill_old():
     raw = "content://com.android.contacts/raw_contacts"
     data = "content://com.android.contacts/data"
     for i, (name, number) in enumerate(NAMES):
-        insert(raw, f"account_type:s:com.old", f"account_name:s:old")
+        insert(raw, "account_type:n:", "account_name:n:")
         rid = max(int(re.search(r"_id=(\d+)", r).group(1)) for r in rows(OLD, raw, "_id"))
         insert(data, f"raw_contact_id:i:{rid}", f"mimetype:s:vnd.android.cursor.item/name", f"data1:s:'{name}'")
         insert(data, f"raw_contact_id:i:{rid}", f"mimetype:s:vnd.android.cursor.item/phone_v2", f"data1:s:'{number}'", f"data2:i:2")
