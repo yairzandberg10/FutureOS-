@@ -6,9 +6,12 @@ PKG = "com.future.messages.touch"
 
 
 class Phone:
+    all = []
+
     def __init__(self, port, name, out):
         self.serial, self.name, self.out = f"emulator-{port}", name, out
         self.number = f"+1555521{port}"
+        Phone.all.append(self)
         self.default_sms = False  # our Messages is the SMS app of this phone
 
     def adb(self, *args, check=True, binary=False, timeout=120):
@@ -60,7 +63,9 @@ class Phone:
 
     def stuck(self, why):
         self.shot("stuck")
-        print(self.sh("logcat -d -t 600 FutureChat:V GooglePush:V SmsInbox:V SmsOut:V ChatWake:V ChatKeeper:V AndroidRuntime:E *:S")[-9000:])
+        for q in Phone.all:
+            print("log of", q.name)
+            print(q.sh("logcat -d FutureChat:V GooglePush:V SmsInbox:V SmsOut:V ChatWake:V ChatKeeper:V AndroidRuntime:E *:S")[-9000:])
         raise SystemExit("STUCK: " + why)
 
     def tap(self, part, seconds=20, exact=False, long=False):
@@ -71,6 +76,7 @@ class Phone:
                 if (part in names) if exact else any(part in t for t in names):
                     x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", n.get("bounds")))
                     x, y = (x1 + x2) // 2, (y1 + y2) // 2
+                    self.tapped = time.time()
                     self.sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}")
                     time.sleep(0.8)
                     return
@@ -261,4 +267,4 @@ def send(p, text):
     p.tap("הודעה", exact=True, seconds=10)
     p.type(text)
     p.tap("שליחה", exact=True)
-    return time.time()
+    return p.tapped

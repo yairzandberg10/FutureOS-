@@ -62,6 +62,7 @@ object FutureChat {
     private const val IMAGE_PLACEHOLDER = "תמונה"
     private val SAFE_ID = Regex("[A-Za-z0-9_-]{1,64}")
     private const val MAX_RECEIPT_IDS = 500
+    private const val LISTEN_RETRY_MS = 30_000L
 
     enum class State { NOT_CONFIGURED, SIGNED_OUT, ACTIVE }
 
@@ -148,6 +149,7 @@ object FutureChat {
         ChatBackend.publishIdentity(agree, sign, ChatPlatform.fcmToken(), phoneHash(phone))
         _state.value = State.ACTIVE
         ChatPlatform.onChatActive(appContext)
+        listen()
         sync(appContext)
         shareWakeAddress(appContext)
     }
@@ -165,7 +167,7 @@ object FutureChat {
 
     fun signOut(context: Context) {
         keepListening = false
-        detach()
+        dropListener()
         ChatBackend.signOut()
         ChatStore.get(context).clearAll()
         prefs(context).edit().clear().commit()
@@ -549,8 +551,28 @@ object FutureChat {
     /** האזנה חיה בזמן שהאפליקציה פתוחה - "מקליד..." וקבלות מגיעים מיד. */
     fun attach(context: Context) {
         init(context)
-        if (!isActive || listener != null) return
-        listener = ChatBackend.listenInbox { docs -> if (docs.isNotEmpty()) scope.launch { process(appContext, docs) } }
+        wantListening = true
+        listen()
+    }
+
+    /** המסך פתוח או שהשירות מוחזק. אם הצ'אט הופעל רק אחר כך (סיום ההגדרה), register מתחיל להאזין. */
+    @Volatile private var wantListening = false
+
+    @Synchronized
+    private fun listen() {
+        if (!wantListening || !isActive || listener != null) return
+        listener = ChatBackend.listenInbox(onError = {
+            // Firestore לא מחדש האזנה שנסגרה בשגיאה, ובלי זה ההודעות היו מפסיקות להגיע עד לפתיחה הבאה
+            Log.w(TAG, "Inbox listener closed", it)
+            dropListener()
+            scope.launch { delay(LISTEN_RETRY_MS); listen() }
+        }) { docs -> if (docs.isNotEmpty()) scope.launch { process(appContext, docs) } }
+    }
+
+    @Synchronized
+    private fun dropListener() {
+        listener?.remove()
+        listener = null
     }
 
     /** ChatService רץ: ההאזנה נשארת פתוחה גם כשהמסך נסגר (ON_PAUSE). */
@@ -558,8 +580,8 @@ object FutureChat {
 
     fun detach() {
         if (keepListening) return
-        listener?.remove()
-        listener = null
+        wantListening = false
+        dropListener()
     }
 
     /** משיכת התור מהשרת - נקרא מה-Push ובפתיחה. */

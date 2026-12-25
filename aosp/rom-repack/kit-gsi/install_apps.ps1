@@ -43,6 +43,8 @@ if ($failed.Count) {
 }
 # The setup writes the messages it brings from the old phone. The build that is sold does this itself.
 Phone 'appops set com.future.setup WRITE_SMS allow' | Out-Null
+# The chat has no Google services to wake it, so it needs the network also while the phone sleeps
+Phone 'cmd deviceidle whitelist +com.future.messages' | Out-Null
 
 $ime = 'com.future.keyboard/.KeyboardService'
 $ui = 'com.future.futureui/com.future.futureui'

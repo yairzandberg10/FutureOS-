@@ -92,10 +92,11 @@ internal object ChatBackend {
         db.runTransaction { tx -> tx.set(ref, data); null }.await()
     }
 
-    fun listenInbox(onDocuments: (List<DocumentSnapshot>) -> Unit): ListenerRegistration? {
+    fun listenInbox(onError: (Exception) -> Unit, onDocuments: (List<DocumentSnapshot>) -> Unit): ListenerRegistration? {
         val uid = uid() ?: return null
         return db.collection("inbox/$uid/messages").addSnapshotListener { snapshot, error ->
-            if (error == null && snapshot != null && !snapshot.metadata.hasPendingWrites()) {
+            if (error != null) onError(error)
+            else if (snapshot != null && !snapshot.metadata.hasPendingWrites()) {
                 onDocuments(snapshot.documents)
             }
         }
