@@ -48,7 +48,8 @@ $ime = 'com.future.keyboard/.KeyboardService'
 $ui = 'com.future.futureui/com.future.futureui'
 $a11y = "$ui.statusbar.service.StatusBarAccessibilityService:$ui.controlcenter.service.ControlCenterAccessibilityService:$ui.notificationcenter.service.NotificationCenterAccessibilityService"
 $roles = [ordered]@{ HOME = 'com.future.futurelauncher'; DIALER = 'com.future.dialer'; SMS = 'com.future.messages' }
-foreach ($r in $roles.Keys) { Phone "cmd role add-role-holder android.app.role.$r $($roles[$r])" | Out-Null }
+$said = @{}
+foreach ($r in $roles.Keys) { $said[$r] = Phone "cmd role add-role-holder android.app.role.$r $($roles[$r]) 2>&1" }
 Phone "ime enable $ime" | Out-Null
 Phone "ime set $ime" | Out-Null
 Phone "cmd notification allow_listener $ui.controlcenter.service.MediaControlService" | Out-Null
@@ -58,8 +59,14 @@ Phone "settings put secure enabled_accessibility_services $a11y" | Out-Null
 Phone 'settings put secure accessibility_enabled 1' | Out-Null
 
 $wrong = @()
+# Android 12 has no command that prints a role, so each default is read where the system uses it
+$now = @{
+    HOME   = Phone 'cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME'
+    DIALER = Phone 'cmd telecom get-default-dialer'
+    SMS    = Phone 'settings get secure sms_default_application'
+}
 foreach ($r in $roles.Keys) {
-    if ((Phone "cmd role get-role-holders android.app.role.$r") -notmatch [regex]::Escape($roles[$r])) { $wrong += "role $r" }
+    if ($now[$r] -notmatch [regex]::Escape($roles[$r])) { $wrong += "role $r (is '$($now[$r])', $($said[$r]))" }
 }
 if ((Phone 'settings get secure default_input_method') -ne $ime) { $wrong += 'keyboard' }
 if ((Phone 'settings get secure enabled_accessibility_services') -notmatch 'StatusBarAccessibilityService') { $wrong += 'status bar' }
