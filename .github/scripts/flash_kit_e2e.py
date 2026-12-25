@@ -170,14 +170,16 @@ def update_through_settings():
         # A phone without the platform key: Android itself asks once more before it installs
         wait_text("Update|Install|עדכון|התקנה|עדכן|התקן|הותקן", 120)
         shot("07-android-asks")
-        for _ in range(6):
+        # The setup made the phone Hebrew, so the buttons may stand in either order
+        for step in "DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_RIGHT DPAD_RIGHT DPAD_DOWN DPAD_LEFT DPAD_RIGHT".split():
             if version(clock) == new:
                 break
-            f = focused()
-            if re.search(r"^(Update|Install|עדכון|התקנה|עדכן|התקן)$", f.strip(), re.I):
-                key("DPAD_CENTER"); time.sleep(8)
+            f = focused().strip()
+            print(f"focus in Android's question: '{f}'", flush=True)
+            if re.fullmatch(r"Update|Install|עדכון|התקנה|עדכן|התקן", f, re.I):
+                key("DPAD_CENTER"); time.sleep(10)
             else:
-                key("DPAD_RIGHT" if _ % 2 else "DPAD_DOWN")
+                key(step)
         expect("the update from the site is installed", version(clock) == new, f"{version(clock)}, screen {texts()}")
     else:
         wait_text("לא חתום במפתח", 120)
