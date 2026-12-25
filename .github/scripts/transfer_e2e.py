@@ -71,26 +71,21 @@ def key(*names, serial=NEW):
         time.sleep(0.35)
 
 
-def focused(serial=NEW):
-    """The text inside whatever has the focus."""
-    for n in ui(serial):
-        if n.get("focused") == "true":
-            t = " ".join(c.get("text") for c in n.iter("node") if c.get("text"))
-            if t:
-                return t
-    return ""
-
-
-def pick(part, serial=NEW, tries=14, step="DPAD_DOWN"):
-    """Walks to a row or button with the keys and presses OK, like a person does."""
+def turn_to(part, step, tries=6):
+    """Turns to an answer with the arrows, until its words are on the screen."""
     for _ in range(tries):
-        f = focused(serial)
-        if part in f:
-            key("DPAD_CENTER", serial=serial)
+        if any(part in t for t in texts(NEW)):
             return
-        key(step, serial=serial)
-    shot(serial, "stuck-pick")
-    raise SystemExit(f"could not reach '{part}' with keys; focus is on '{focused(serial)}', screen: {texts(serial)}")
+        key(step)
+        time.sleep(0.5)
+    shot(NEW, "stuck-new")
+    raise SystemExit(f"could not reach '{part}' with the arrows; screen: {texts(NEW)}")
+
+
+def ok(then, seconds=30):
+    """The middle key, and then the words of the next screen."""
+    key("DPAD_CENTER")
+    return wait_text(NEW, then, seconds)
 
 
 def tap(part, serial=OLD, tries=8):
@@ -140,7 +135,7 @@ def boot(serial):
             break
         time.sleep(2)
     time.sleep(6)
-    sh(serial, "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put global window_animation_scale 0; settings put global transition_animation_scale 0", check=False)
+    sh(serial, "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put global animator_duration_scale 1", check=False)
 
 
 # ---------- the old phone ----------
@@ -233,45 +228,71 @@ def first_boot():
     key("HOME")
 
 
+# Hebrew goes to the left.
+ON, OFF = "DPAD_LEFT", "DPAD_RIGHT"
+
+# What the setup offers for each old phone: the ways, and how many steps each one has.
+PHONES = [
+    ("אנדרואיד", "android", [("הכול עובר", 2), ("הדרך המהירה", 1), ("בלי אפליקציה", 2), ("תמונות, מוזיקה ומסמכים", 1)]),
+    ("אייפון", "iphone", [("עם האפליקציה לאייפון", 2), ("בלי אפליקציה", 3), ("תמונות וסרטונים", 2)]),
+    ("נוקיה", "nokia", [("בלי אפליקציה", 2), ("כרטיס SIM", 4), ("שליחת אנשי קשר", 4), ("אם הוא משתף קבצים", 1)]),
+    ("נבי C1", "navi", [("בלי אפליקציה", 2), ("שליחת אנשי קשר", 4), ("אם הוא משתף קבצים", 1)]),
+]
+
+
 def wizard_until_code():
-    wait_text(NEW, "בחרו שפה")
+    wait_text(NEW, "לחצו על המקש האמצעי", 90)
     print("the launcher opened the setup")
-    # The first arrow takes an emulator out of touch mode; the phone is never in it.
-    key("DPAD_DOWN", "DPAD_UP")
-    shot(NEW, "new-01-language")
-    pick("עברית")
-    wait_text(NEW, "השם שלכם")
+    shot(NEW, "new-01-hello")
+    ok("בחרו שפה")
+    time.sleep(1.5)
+    shot(NEW, "new-02-language")
+    key("DPAD_UP", "DPAD_UP", "DPAD_UP")  # Hebrew is the first of the four
+    ok("איך קוראים לכם")
     time.sleep(2)
     expect("the question stays above the keyboard", any("איך קוראים לכם" in t for t in texts(NEW)), True)
     sh(NEW, "input text Yair")
-    shot(NEW, "new-02-name")
+    shot(NEW, "new-03-name")
     key("ENTER")
-    wait_text(NEW, "שום דבר לא נמחק")
-    shot(NEW, "new-03-which-phone")
-    # Every phone's ways and instructions, so that each screen is seen once.
-    for source, file in [("אייפון", "iphone"), ("נוקיה", "nokia"), ("נבי C1", "navi"), ("סמסונג", "galaxy")]:
-        for _ in range(8): key("DPAD_UP")
-        pick(source)
-        wait_text(NEW, "איך להעביר")
-        shot(NEW, f"new-04-{file}")
-        titles = {"iphone": ["עם האפליקציה לאייפון", "בלוטות', בלי אפליקציה"], "nokia": ["דרך כרטיס ה-SIM"], "navi": ["שליחת אנשי קשר"], "galaxy": ["עם האפליקציה וכבל"]}[file]
-        for i, t in enumerate(titles):
-            for _ in range(5): key("DPAD_UP")
-            pick(t)
-            wait_text(NEW, "עובר:")
-            shot(NEW, f"new-05-{file}-{i + 1}")
-            key("BACK")
-            wait_text(NEW, "איך להעביר")
-        if file != "galaxy":
-            key("BACK")
-            wait_text(NEW, "שום דבר לא נמחק")
-    for _ in range(5): key("DPAD_UP")
-    pick("עם האפליקציה, בלי כבל")
-    wait_text(NEW, "עובר:")
-    shot(NEW, "new-06-steps")
-    pick("התחלה")
-    seen = wait_text(NEW, "סרקו מהטלפון הישן", 40)
-    shot(NEW, "new-07-code")
+    time.sleep(0.4)
+    shot(NEW, "new-04-hello-name")
+    wait_text(NEW, "מאיזה טלפון עוברים")
+    # Every phone, every way and every step, so that each screen is seen once.
+    for name, file, ways in PHONES:
+        turn_to(name, ON)
+        time.sleep(1)
+        shot(NEW, f"new-05-{file}")
+        ok("איך מחברים")
+        for i, (way, steps) in enumerate(ways):
+            turn_to(way, ON)
+            time.sleep(0.6)
+            shot(NEW, f"new-06-{file}-{i + 1}")
+            key("DPAD_CENTER")
+            time.sleep(1.2)
+            for j in range(steps):
+                shot(NEW, f"new-07-{file}-{i + 1}-{j + 1}")
+                if j < steps - 1:
+                    key(ON)
+                    time.sleep(1.2)
+            for _ in range(steps):
+                key("BACK")
+                time.sleep(0.6)
+            wait_text(NEW, "איך מחברים")
+        key("BACK")
+        wait_text(NEW, "מאיזה טלפון עוברים")
+    turn_to("בלי להעביר", ON)
+    time.sleep(1)
+    shot(NEW, "new-05-without")
+    turn_to("אנדרואיד", OFF)
+    ok("איך מחברים")
+    turn_to("הכול עובר", OFF)
+    ok("התקינו בו את Future Transfer")
+    ok("פתחו ובחרו מה להעביר")
+    time.sleep(0.5)
+    seen = ok("סרקו מהטלפון הישן", 40)
+    time.sleep(2)
+    seen = texts(NEW)
+    shot(NEW, "new-08-code")
     code = next(m.group(0) for t in seen for m in [re.search(r"[2-9A-Z]{4}( [2-9A-Z]{4}){3}", t)] if m)
     port = 47800
     adb(NEW, "forward", f"tcp:{port}", f"tcp:{port}")
@@ -286,11 +307,11 @@ def old_until_connected(code):
     wait_text(OLD, "מתחילים")
     shot(OLD, "old-01-welcome")
     tap("מתחילים")
-    wait_text(OLD, "מה להעביר")
+    wait_text(OLD, "מה לוקחים")
     time.sleep(4)
     shot(OLD, "old-02-choose")
-    tap("המשך")
-    wait_text(OLD, "סרקו את הקוד")
+    tap("להעביר")
+    wait_text(OLD, "כוונו אל הקוד")
     shot(OLD, "old-03-scan")
     tap("הקלדת הקוד")
     # A wrong code first: the new phone has to turn it away and go on waiting.
@@ -299,7 +320,7 @@ def old_until_connected(code):
     wait_text(OLD, "הקוד לא מתאים", 40)
     shot(OLD, "old-04-wrong-code")
     wait_text(NEW, "מישהו ניסה", 20)
-    shot(NEW, "new-08-wrong-code")
+    shot(NEW, "new-09-wrong-code")
     tap("ניסיון נוסף")
     time.sleep(1)
     if not any("הקוד מהמסך" in t for t in texts(OLD)):
@@ -323,48 +344,55 @@ def main():
     first_boot()
     code = wizard_until_code()
     old_until_connected(code)
-    for i in range(3):
-        shot(NEW, f"new-09-moving-{i}")
+    for i in range(4):
+        shot(NEW, f"new-10-moving-{i}")
         shot(OLD, f"old-06-moving-{i}")
-    wait_text(NEW, "ההעברה הסתיימה", 240)
-    shot(NEW, "new-10-result")
-    wait_text(OLD, "ההעברה הסתיימה", 30)
+    wait_text(NEW, "הכול כאן", 240)
+    time.sleep(2)
+    shot(NEW, "new-11-result")
+    wait_text(OLD, "הכול עבר", 30)
+    time.sleep(1)
     shot(OLD, "old-07-done")
     check()
-    pick("המשך", step="DPAD_LEFT")
-    wait_text(NEW, "איך זה ייראה")
-    shot(NEW, "new-11-look")
+    ok("בהיר או כהה")
+    time.sleep(1)
+    shot(NEW, "new-12-look")
     # The old phone was light, and that moved too.
-    expect("the look moved", any("בהיר" in t for t in texts(NEW)), True)
-    for _ in range(4): key("DPAD_UP")
-    pick("מראה")
-    time.sleep(1.5)
-    expect("dark", any("כהה" in t for t in texts(NEW)), True)
-    shot(NEW, "new-11-look-dark")
-    top = Image.open(f"{OUT}/new-11-look-dark.png").convert("L").crop((0, 0, 640, 45))
+    expect("the look moved", any(t == "בהיר" for t in texts(NEW)), True)
+    key(ON)
+    time.sleep(2)
+    expect("dark", any(t == "כהה" for t in texts(NEW)), True)
+    shot(NEW, "new-12-look-dark")
+    top = Image.open(f"{OUT}/new-12-look-dark.png").convert("L").crop((0, 0, 640, 45))
     expect("the status bar can be read on black", top.getextrema()[1] > 150, True)
-    pick("גודל הטקסט")
+    ok("גודל הטקסט")
+    key(ON)
     time.sleep(1.5)
     expect("larger text", any(t == "גדול" for t in texts(NEW)), True)
-    shot(NEW, "new-11-look-large")
-    for _ in range(3): pick("גודל הטקסט"); time.sleep(1)
+    shot(NEW, "new-13-size-large")
+    key(OFF)
+    time.sleep(1.5)
     expect("regular text again", any(t == "רגיל" for t in texts(NEW)), True)
-    pick("המשך")
-    wait_text(NEW, "הכול מוכן")
-    shot(NEW, "new-12-ready")
-    pick("להתחיל")
+    shot(NEW, "new-13-size")
+    ok("מוכן, Yair")
+    time.sleep(1.5)
+    shot(NEW, "new-14-ready")
+    key("DPAD_CENTER")
+    time.sleep(1)
+    shot(NEW, "new-15-flying")
     time.sleep(6)
     top = sh(NEW, "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1", check=False)
     expect("the home screen opens after the setup", "com.future.futurelauncher" in top, True)
     expect("the phone is marked as set up", sh(NEW, "settings get global futureos_setup_done").strip(), "1")
-    shot(NEW, "new-13-home")
+    shot(NEW, "new-16-home")
     key("HOME"); time.sleep(3)
     top = sh(NEW, "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1", check=False)
     expect("the setup does not come back", "com.future.futurelauncher" in top, True)
     # From Settings, later: the same move again, and nothing may come in twice.
     sh(NEW, "am start -a com.future.setup.action.TRANSFER -p com.future.setup")
-    wait_text(NEW, "שום דבר לא נמחק")
-    shot(NEW, "new-14-from-settings")
+    wait_text(NEW, "מאיזה טלפון עוברים")
+    time.sleep(1)
+    shot(NEW, "new-17-from-settings")
     if problems:
         print("\n".join(["", "PROBLEMS"] + problems))
         sys.exit(1)

@@ -19,6 +19,10 @@ object SetupState {
     fun step(context: Context): Int = prefs(context).getInt("step", 0)
     fun setStep(context: Context, step: Int) = prefs(context).edit().putInt("step", step).apply()
 
+    /** The old phone brought its look along, so the setup starts that question from it. */
+    fun lookMoved(context: Context): Boolean = prefs(context).getBoolean("look", false)
+    fun setLookMoved(context: Context, moved: Boolean) = prefs(context).edit().putBoolean("look", moved).apply()
+
     fun name(context: Context): String = prefs(context).getString("name", null) ?: Settings.Global.getString(context.contentResolver, OWNER).orEmpty()
 
     fun setName(context: Context, name: String) {
@@ -36,7 +40,7 @@ object SetupState {
         // Android itself waits for these two: until then it ignores the HOME key and holds back notifications.
         put(context, "global", Settings.Global.DEVICE_PROVISIONED, "1")
         put(context, "secure", "user_setup_complete", "1")
-        prefs(context).edit().remove("step").apply()
+        prefs(context).edit().remove("step").remove("look").apply()
     }
 
     fun put(context: Context, table: String, key: String, value: String): Boolean {

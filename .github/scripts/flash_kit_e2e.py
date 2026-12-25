@@ -133,23 +133,32 @@ def boot():
 
 
 def wizard():
-    wait_text("בחרו שפה")
-    key("DPAD_DOWN", "DPAD_UP")
+    """The setup has one question on a screen. The middle key answers it, and the arrows change the answer."""
+    def ok(then):
+        key("DPAD_CENTER")
+        wait_text(then)
+        time.sleep(1.5)
+
+    wait_text("המקש האמצעי|middle key")
+    time.sleep(1.5)
     shot("01-setup-opened")
-    pick("עברית")
-    wait_text("איך קוראים לכם")
-    time.sleep(2)
+    ok("בחרו שפה|Choose a language")
+    key("DPAD_UP", "DPAD_UP", "DPAD_UP")  # Hebrew is the first of the four
+    ok("איך קוראים לכם")
     sh("input text Yair")
     key("ENTER")
-    wait_text("שום דבר לא נמחק")
+    wait_text("מאיזה טלפון עוברים")
+    time.sleep(1.5)
     shot("02-which-phone")
-    pick("בלי להעביר")
-    wait_text("איך זה ייראה")
-    pick("המשך")
-    wait_text("הכול מוכן")
+    for _ in range(4):
+        key("DPAD_LEFT")
+    wait_text("בלי להעביר")
+    ok("בהיר או כהה")
+    ok("גודל הטקסט")
+    ok("מוכן, Yair")
     shot("03-ready")
-    pick("להתחיל")
-    time.sleep(6)
+    key("DPAD_CENTER")
+    time.sleep(8)
 
 
 def update_through_settings():

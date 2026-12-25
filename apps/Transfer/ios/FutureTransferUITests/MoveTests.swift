@@ -32,14 +32,14 @@ final class MoveTests: XCTestCase {
         XCTAssertTrue(app.buttons["מתחילים"].waitForExistence(timeout: 30))
         shot("iphone-01-welcome")
         app.buttons["מתחילים"].tap()
-        XCTAssertTrue(app.staticTexts["מה להעביר?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["מה לוקחים?"].waitForExistence(timeout: 10))
         // Music asks a question of its own that a simulator has no answer for.
-        app.switches.element(boundBy: 4).switches.firstMatch.tap()
+        app.buttons["music"].tap()
         sleep(3)
         shot("iphone-02-choose")
-        app.buttons["המשך"].tap()
-        allow(until: app.staticTexts["סרקו את הקוד"])
-        XCTAssertTrue(app.staticTexts["סרקו את הקוד"].waitForExistence(timeout: 20))
+        app.buttons["להעביר"].tap()
+        allow(until: app.staticTexts["כוונו אל הקוד"])
+        XCTAssertTrue(app.staticTexts["כוונו אל הקוד"].waitForExistence(timeout: 20))
         allow(until: nil)
         shot("iphone-03-scan")
         app.buttons["הקלדת הקוד"].tap()
@@ -48,7 +48,7 @@ final class MoveTests: XCTestCase {
         shot("iphone-04-code")
         app.buttons["התחברות"].tap()
         allow(until: nil)
-        if app.staticTexts["מעביר"].waitForExistence(timeout: 15) { shot("iphone-05-moving") }
+        if app.buttons["ביטול"].waitForExistence(timeout: 15) { shot("iphone-05-moving") }
         XCTAssertTrue(app.buttons["סיום"].waitForExistence(timeout: 180))
         shot("iphone-06-done")
     }
