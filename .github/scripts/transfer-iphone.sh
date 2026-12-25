@@ -8,7 +8,8 @@ cd "$ROOT/apps/Transfer/ios"
 UDID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
-print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+a=[(x['name'],x['udid']) for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')]
+print(([u for n,u in a if n in('iPhone 16','iPhone 17')] or [u for n,u in a])[-1])")
 xcrun simctl boot "$UDID" || true
 xcrun simctl bootstatus "$UDID" -b
 DD="$RUNNER_TEMP/dd"

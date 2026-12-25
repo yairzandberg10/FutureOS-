@@ -11,6 +11,19 @@ final class MoveTests: XCTestCase {
         add(a)
     }
 
+    /// Says yes to the questions iOS asks. For photos the full answer is the middle one of three.
+    private func allow(until next: XCUIElement?) {
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0 ..< 6 {
+            let alert = system.alerts.firstMatch
+            guard alert.waitForExistence(timeout: 4) else { if next?.exists ?? true { return }; continue }
+            shot("iphone-question")
+            let n = alert.buttons.count
+            alert.buttons.element(boundBy: n == 3 ? 1 : n - 1).tap()
+            sleep(1)
+        }
+    }
+
     func testMove() throws {
         let code = try XCTUnwrap(ProcessInfo.processInfo.environment["TRANSFER_CODE"], "run through transfer-iphone.sh")
         continueAfterFailure = false
@@ -25,15 +38,16 @@ final class MoveTests: XCTestCase {
         sleep(3)
         shot("iphone-02-choose")
         app.buttons["המשך"].tap()
+        allow(until: app.staticTexts["סרקו את הקוד"])
         XCTAssertTrue(app.staticTexts["סרקו את הקוד"].waitForExistence(timeout: 20))
-        let camera = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        if camera.waitForExistence(timeout: 4) { camera.buttons.element(boundBy: camera.buttons.count - 1).tap() }
+        allow(until: nil)
         shot("iphone-03-scan")
         app.buttons["הקלדת הקוד"].tap()
         app.textFields["code"].tap(); app.textFields["code"].typeText(code)
         app.textFields["address"].tap(); app.textFields["address"].typeText("127.0.0.1:47800\n")
         shot("iphone-04-code")
         app.buttons["התחברות"].tap()
+        allow(until: nil)
         if app.staticTexts["מעביר"].waitForExistence(timeout: 15) { shot("iphone-05-moving") }
         XCTAssertTrue(app.buttons["סיום"].waitForExistence(timeout: 180))
         shot("iphone-06-done")
