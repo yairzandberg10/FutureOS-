@@ -1,0 +1,11 @@
+launch com.future.guide
+s 2
+k DPAD_DOWN 1
+k DPAD_DOWN 1
+k DPAD_CENTER 2.5
+k DPAD_DOWN 1
+k DPAD_DOWN 1.5
+k BACK 1.5
+k DPAD_DOWN 1
+k DPAD_CENTER 2.5
+k BACK 1.5

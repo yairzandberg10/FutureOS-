@@ -1,0 +1,7 @@
+launch com.future.recorder
+s 2
+k DPAD_CENTER 6
+k DPAD_CENTER 2
+k DPAD_DOWN 1
+k DPAD_CENTER 3
+k BACK 1.5

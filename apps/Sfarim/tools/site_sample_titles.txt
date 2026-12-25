@@ -1,0 +1,28 @@
+# A small Sfarim library for the website's screen captures (site-shots workflow).
+# Real books only, one or more in each of the 14 top categories, all with a commercial-use licence (see ../LICENSES.md).
+Genesis
+Exodus
+Psalms
+Rashi on Genesis
+Ramban on Genesis
+Onkelos Genesis
+Mishnah Berakhot
+Pirkei Avot
+Berakhot
+Jerusalem Talmud Berakhot
+Bereshit Rabbah
+Mishneh Torah, Prayer and the Priestly Blessing
+Shulchan Arukh, Orach Chayim
+Mishnah Berurah
+Kitzur Shulchan Arukh
+Sefer Yetzirah
+Siddur Ashkenaz
+Siddur Edot HaMizrach
+Kuzari
+Tosefta Berakhot
+Likutei Moharan
+Mesillat Yesharim
+Orchot Tzadikim
+Teshuvot HaGeonim
+Ben Sira
+Machberet Menachem

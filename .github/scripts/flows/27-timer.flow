@@ -1,0 +1,12 @@
+launch com.future.clock
+s 2
+k DPAD_RIGHT 1
+k DPAD_RIGHT 1.5
+k 4 0.6
+k 5 0.6
+k 0 0.6
+k 0 1
+k DPAD_CENTER 6
+k DPAD_CENTER 2
+k DPAD_CENTER 3
+k BACK 1.5

@@ -186,11 +186,11 @@
     },
     {
       "pkg": "com.future.sfarim",
-      "version_code": 208,
+      "version_code": 210,
       "version_name": "beta",
       "size": 6259540,
-      "sha256": "95ef1b945a63ad38a4410bd7ea98f86f17787047915776a5614b456b2de2b5aa",
-      "asset": "Sfarim-208.apk"
+      "sha256": "ff3f1396b0b833dad2f34aaef452c84e09c2c4dc4caaf94b417832221183197e",
+      "asset": "Sfarim-210.apk"
     },
     {
       "pkg": "com.future.tasks",
