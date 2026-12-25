@@ -4,6 +4,7 @@
 set -euo pipefail
 PAIR="$1"; APKS="$2"; OUT="$3"
 SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"; HERE="$(cd "$(dirname "$0")" && pwd)"
+export PATH="$SDK/platform-tools:$PATH"
 SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"
 TOUCH="system-images;android-34;google_apis;x86_64"; PHONE="system-images;android-31;default;x86_64"
 mkdir -p "$OUT"
