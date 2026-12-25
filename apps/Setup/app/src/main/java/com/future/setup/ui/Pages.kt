@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -60,6 +61,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The phone's status bar lies over every app (sharednav StatusBarInset). */
@@ -157,13 +159,19 @@ fun ChoicePage(
     after: @Composable ColumnScope.() -> Unit = {},
 ) {
     val first = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     ScreenScaffold(backgroundColor = theme.backgroundColor, textColor = theme.textColor, accentColor = theme.accentColor) {
         Column(Modifier.fillMaxSize().padding(top = UnderStatusBar)) {
             top()
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f).verticalScroll(scroll)) {
                 Heading(theme, title, subtitle)
                 if (choices.isNotEmpty()) FutureCard(theme) {
-                    choices.forEachIndexed { i, c -> ChoiceRow(theme, c, if (i == selected.coerceIn(choices.indices)) first else null) }
+                    choices.forEachIndexed { i, c ->
+                        // Back on the first row, the title comes back too: it can't take the focus itself.
+                        val top = if (i > 0) Modifier else Modifier.onFocusChanged { if (it.hasFocus) scope.launch { delay(80); scroll.animateScrollTo(0) } }
+                        ChoiceRow(theme, c, if (i == selected.coerceIn(choices.indices)) first else null, top)
+                    }
                 }
                 after()
                 if (apart != null) FutureCard(theme) { ChoiceRow(theme, apart, if (choices.isEmpty()) first else null) }
@@ -175,8 +183,8 @@ fun ChoicePage(
 }
 
 @Composable
-private fun ChoiceRow(theme: FutureTheme, c: Choice, focus: FocusRequester?) =
-    FutureSettingItem(c.title, theme, c.onClick, summary = c.summary, icon = c.icon, showChevron = false, focusRequester = focus)
+private fun ChoiceRow(theme: FutureTheme, c: Choice, focus: FocusRequester?, modifier: Modifier = Modifier) =
+    FutureSettingItem(c.title, theme, c.onClick, modifier, summary = c.summary, icon = c.icon, showChevron = false, focusRequester = focus)
 
 /** Numbered instructions. */
 @Composable

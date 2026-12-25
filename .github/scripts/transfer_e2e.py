@@ -241,7 +241,7 @@ def wizard_until_code():
     sh(NEW, "input text Yair")
     shot(NEW, "new-02-name")
     key("ENTER")
-    wait_text(NEW, "איזה טלפון היה לכם")
+    wait_text(NEW, "שום דבר לא נמחק")
     shot(NEW, "new-03-which-phone")
     # Every phone's ways and instructions, so that each screen is seen once.
     for source, file in [("אייפון", "iphone"), ("נוקיה", "nokia"), ("נבי C1", "navi"), ("סמסונג", "galaxy")]:
@@ -259,7 +259,7 @@ def wizard_until_code():
             wait_text(NEW, "איך להעביר")
         if file != "galaxy":
             key("BACK")
-            wait_text(NEW, "איזה טלפון היה לכם")
+            wait_text(NEW, "שום דבר לא נמחק")
     for _ in range(5): key("DPAD_UP")
     pick("עם האפליקציה, בלי כבל")
     wait_text(NEW, "עובר:")
@@ -352,7 +352,7 @@ def main():
     expect("the setup does not come back", "com.future.futurelauncher" in top, True)
     # From Settings, later: the same move again, and nothing may come in twice.
     sh(NEW, "am start -a com.future.setup.action.TRANSFER -p com.future.setup")
-    wait_text(NEW, "איזה טלפון היה לכם")
+    wait_text(NEW, "שום דבר לא נמחק")
     shot(NEW, "new-14-from-settings")
     if problems:
         print("\n".join(["", "PROBLEMS"] + problems))
