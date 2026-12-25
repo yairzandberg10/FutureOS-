@@ -7,7 +7,8 @@ SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"; HERE="$(cd "$(dirname "$0")" && pwd)"
 export PATH="$SDK/platform-tools:$PATH"
 SM="$SDK/cmdline-tools/latest/bin/sdkmanager"; AM="$SDK/cmdline-tools/latest/bin/avdmanager"
 TOUCH="system-images;android-34;google_apis;x86_64"; PHONE="system-images;android-31;default;x86_64"
-mkdir -p "$OUT"
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$OUT" "$ANDROID_AVD_HOME"
 
 need=("emulator" "platform-tools" "$TOUCH"); [ "$PAIR" = phone-touch ] && need+=("$PHONE")
 (yes 2>/dev/null || true) | "$SM" --install "${need[@]}" >/dev/null || true
@@ -21,6 +22,7 @@ start() { # name image port device extra...
 }
 if [ "$PAIR" = phone-touch ]; then start one "$PHONE" 5554 pixel_2 -skin 640x960; else start one "$TOUCH" 5554 pixel_6; fi
 start two "$TOUCH" 5556 pixel_6
+sleep 15; [ "$(pgrep -fc "emulator.*-avd")" -ge 2 ] || { tail -20 "$OUT"/emulator-*.log; exit 1; }
 for port in 5554 5556; do
   timeout 300 adb -s emulator-$port wait-for-device
   for _ in $(seq 150); do [ "$(adb -s emulator-$port shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
