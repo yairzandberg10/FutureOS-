@@ -311,12 +311,14 @@ fun SizeScene(before: Float, onChange: (Float) -> Unit, onNext: () -> Unit, onBa
         if (d != 0 && at + d in SCALES.indices) { at += d; dir = d; onChange(SCALES[at]) }
         true
     }
-    val size by animateFloatAsState(58f * SCALES[at] * SCALES[at], FutureMotion.Springs.layer(0.05f), label = "size")
+    // Longer words need a smaller start, so that the largest size still shows the whole sentence.
+    val start = if (com.future.sharednav.i18n.Tr.layoutDirection == LayoutDirection.Rtl) 58f else 44f
+    val size by animateFloatAsState(start * SCALES[at] * SCALES[at], FutureMotion.Springs.layer(0.05f), label = "size")
     val knob by animateFloatAsState(at / SCALES.lastIndex.toFloat(), FutureMotion.Springs.layer(0.001f), label = "knob")
     Box(Modifier.fillMaxSize()) {
         Title(s("גודל הטקסט"))
-        At(270, Modifier.arrive(50)) {
-            Box(Modifier.fillMaxWidth().height(330.u), contentAlignment = Alignment.Center) {
+        At(235, Modifier.arrive(50)) {
+            Box(Modifier.fillMaxWidth().height(400.u), contentAlignment = Alignment.Center) {
                 BasicText(s("שבת שלום, ניפגש אחרי הקידוש"), Modifier.padding(horizontal = 20.u), style = words(58, FontWeight.Bold, ink.text, 1.22f, -0.01f).copy(fontSize = (size / 2).sp))
             }
         }

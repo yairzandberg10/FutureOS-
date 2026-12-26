@@ -196,11 +196,6 @@ class SetupActivity : ComponentActivity() {
         finish()
     }
 
-    override fun onStop() {
-        super.onStop()
-        if (SetupState.guest(this) && !isChangingConfigurations) SelfCompile.once(applicationContext)
-    }
-
     override fun onDestroy() {
         // Waiting for a phone ends with the screen; a move that is under way goes on in the service.
         if (isFinishing && !Receiver.busy) Receiver.cancel()

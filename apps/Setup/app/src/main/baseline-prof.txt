@@ -1,0 +1,4 @@
+# Android prepares this code in the background after an install, so the pictures move smoothly also where nobody ran
+# "cmd package compile". The profiles of Compose come with its libraries.
+Lcom/future/setup/**;
+HSPLcom/future/setup/**->**(**)**

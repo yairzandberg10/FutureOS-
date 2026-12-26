@@ -538,12 +538,8 @@ object UpdateRepository {
             }
             PackageInstaller.STATUS_SUCCESS -> {
                 setProgress(releaseId, Progress.Installed)
-                val pkg = readObject(context, KEY_PENDING).optJSONObject(releaseId)?.optString("pkg")
                 reconcilePending(context)
-                Thread {
-                    if (!pkg.isNullOrEmpty()) prepareCode(pkg)
-                    flushEvents(context)
-                }.start()
+                Thread { flushEvents(context) }.start()
             }
             else -> {
                 val code = if (status == PackageInstaller.STATUS_FAILURE_ABORTED) "aborted" else "install_$status"
@@ -553,20 +549,6 @@ object UpdateRepository {
                 Thread { flushEvents(context) }.start()
             }
         }
-    }
-
-    /**
-     * אפליקציה שהותקנה מכאן רצה בלי קוד מוכן מראש, והמסכים הראשונים שלה מגמגמים עד שהטלפון נטען בלילה. זו אותה
-     * פקודה שמריצים אחרי התקנה בכבל (CLAUDE.md). אם אנדרואיד מסרב, שום דבר לא משתנה.
-     */
-    private fun prepareCode(pkg: String) {
-        if (!pkg.startsWith("com.future.")) return
-        val said = runCatching {
-            val p = ProcessBuilder("cmd", "package", "compile", "-m", "speed", "-f", pkg).redirectErrorStream(true).start()
-            p.outputStream.close()
-            p.inputStream.bufferedReader().readText().trim().take(200)
-        }.getOrElse { it.javaClass.simpleName }
-        android.util.Log.i("FutureUpdate", "prepare the code of $pkg: $said")
     }
 
     // ---------- התקנות שממתינות לאישור ----------

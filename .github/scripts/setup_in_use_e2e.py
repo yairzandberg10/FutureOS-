@@ -129,7 +129,7 @@ def query(uri, projection=None):
 
 # Counters and clocks that Android itself moves all the time
 MOVES = re.compile(r"boot_count|_time|time_|last_|timestamp|elapsed|network_|wifi_|uptime|battery|screen_brightness_float|"
-                   r"zen_|usage|token|android_id|dropbox|sync|lru|autofill|package_verifier|low_battery|notification_|config|netstats|volume_")
+                   r"gearhead|zen_|usage|token|android_id|dropbox|sync|lru|autofill|package_verifier|low_battery|notification_|config|netstats|volume_")
 
 
 def life():
@@ -191,12 +191,12 @@ def answer(allow):
         nodes = ui()
         if not any("permissioncontroller" in (n.get("package") or "") for n in nodes):
             return False
-        at = next((n for n in nodes if n.get("focused") == "true"), None)
-        if at is not None and re.search(wanted.split("|")[0] if allow else wanted, at.get("resource-id") or "") or \
-           at is not None and allow and re.search(wanted, at.get("resource-id") or ""):
+        on = [n for n in nodes if n.get("focused") == "true"]
+        print("   focus in Android's question:", [(n.get("class"), n.get("resource-id"), n.get("text")) for n in on], flush=True)
+        if any(re.search(wanted, n.get("resource-id") or "") for n in on):
             key("DPAD_CENTER"); time.sleep(1)
             return True
-        key("DPAD_DOWN", gap=0.3)
+        key("DPAD_DOWN" if _ % 7 < 5 else "TAB", gap=0.3)
     raise SystemExit(f"could not answer Android's question: {texts()}")
 
 
@@ -341,7 +341,6 @@ def halfway(before):
 
 def transfer(before):
     """A real one, only when it's asked for."""
-    print("prepared code:", sh("logcat -d -s Setup:I | grep prepare"), "|", sh(f"dumpsys package dexopt | grep -A4 '\\[{PKG}\\]'"), flush=True)
     open_setup()
     wait_text(HELLO); time.sleep(1)
     ok("בחרו שפה|Choose a language"); ok("איך קוראים לכם")
