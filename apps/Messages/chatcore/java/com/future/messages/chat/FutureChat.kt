@@ -140,7 +140,7 @@ object FutureChat {
                 launch(Dispatchers.Main) { listener.onCodeSent() }
                 setupTimeout?.cancel()
                 setupTimeout = scope.launch {
-                    delay(SETUP_TIMEOUT_MS)
+                    delay(ChatPlatform.SETUP_TIMEOUT_MS)
                     if (!this@FutureChat.isActive) finishSetup(error = tr("ה-SMS לא חזר. בדוק שהמספר נכון ושיש קליטה, ונסה שוב."))
                 }
             } catch (e: Exception) {
@@ -222,7 +222,6 @@ object FutureChat {
             "A [A-Za-z0-9]{10,64} [0-9a-f]{32} [0-9a-f]{16} [0-9a-f]{16}(?: [A-Za-z0-9+/]{11})?|" +
             "V [0-9a-f]{16}(?: [A-Za-z0-9+/]{11})?)$"
     )
-    private const val SETUP_TIMEOUT_MS = 90_000L
 
     /** הודעת בקרה של הצ'אט (לא מוצגת בשיחות). פירוש קפדני: הודעה רגילה שמתחילה ב-"FOS1" לא נבלעת. */
     fun isControlSms(body: String): Boolean = CONTROL_SMS.matches(body.trim())

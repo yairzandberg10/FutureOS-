@@ -10,6 +10,8 @@ internal object ChatPlatform {
     // קצר: בניסיון בין שני טלפונים השני נרשם דקה אחרי הראשון
     const val NOT_REGISTERED_TTL_MS = 5_000L
     const val HANDSHAKE_INTERVAL_MS = 10 * 60 * 1000L
+    /** SMS שמגיע אחרי הזמן הזה עדיין מאמת: זה רק מתי לומר שהוא לא חזר ולהציע ניסיון נוסף. */
+    const val SETUP_TIMEOUT_MS = 40_000L
 
     fun messagesUri(context: Context): Uri = LocalMessages.uri(context)
 

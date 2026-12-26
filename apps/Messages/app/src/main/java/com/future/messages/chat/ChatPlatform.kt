@@ -16,6 +16,7 @@ import kotlinx.coroutines.tasks.await
 internal object ChatPlatform {
     const val NOT_REGISTERED_TTL_MS = 6 * 60 * 60 * 1000L
     const val HANDSHAKE_INTERVAL_MS = 24 * 60 * 60 * 1000L
+    const val SETUP_TIMEOUT_MS = 90_000L
 
     @Suppress("UNUSED_PARAMETER")
     fun messagesUri(context: Context): Uri = Telephony.Sms.CONTENT_URI

@@ -261,7 +261,7 @@ def set_up_touch(p, apk, check):
         else:
             break
     start, again = time.time(), ""
-    if not p.see("אין עדיין שיחות", seconds=100, fail=False):
+    if p.see("אין עדיין שיחות", "לא חזר", seconds=100, fail=False) != "אין עדיין שיחות":
         # what a person would do: the app says that the SMS did not come back, and the button is there again
         print("sms on the phone:", p.sh("content query --uri content://sms --projection address:type:body"))
         p.see("לא חזר")

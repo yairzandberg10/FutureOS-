@@ -65,7 +65,7 @@ class SmsInbox : BroadcastReceiver() {
 
         /** לפני שליחת SMS שמחכים לתשובה עליו: ההאזנה כבר פתוחה כשהתשובה מגיעה. חוסם, מ-thread רקע. */
         fun listenNow(context: Context) {
-            if (SystemClock.elapsedRealtime() - startedAt < 60_000 && startedAt > 0) return
+            // תמיד חדשה: האזנה שנפתחה מיד אחרי ההתקנה או לפני אישור ההרשאות לא תמיד קולטת
             startedAt = SystemClock.elapsedRealtime()
             runCatching { Tasks.await(SmsRetriever.getClient(context.applicationContext).startSmsRetriever(), 5, TimeUnit.SECONDS) }
                 .onFailure { startedAt = 0L; Log.w(TAG, "SMS Retriever is not available", it) }
