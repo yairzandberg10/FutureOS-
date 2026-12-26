@@ -65,9 +65,12 @@ struct Page<Content: View, Actions: View>: View {
                     }
                     .foregroundColor(Ink.text).padding(.top, 20).padding(.bottom, 12).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).arrive()
                     content
+                    Color.clear.frame(height: 28)
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
-            VStack(spacing: 8) { actions }.padding(.top, 8).padding(.bottom, 8)
+            // What goes on below the buttons fades out instead of being cut.
+            .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28) })
+            VStack(spacing: 8) { actions }.padding(.top, 4).padding(.bottom, 8)
         }
         .padding(.horizontal, 24)
         .background(Room(picture: picture))

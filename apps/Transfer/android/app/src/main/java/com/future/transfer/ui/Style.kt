@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -33,7 +35,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -41,10 +49,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -69,14 +79,22 @@ val Heebo = FontFamily(
     Font(R.font.heebo_extrabold, FontWeight.ExtraBold),
 )
 
+/** Heebo's own lines are tall. Here a line is as high as it says. */
+private val Exact = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+private fun style(weight: FontWeight, size: Int, line: Int, spacing: Float = 0f, color: Color = Ink.Text) = TextStyle(
+    fontFamily = Heebo, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.em, color = color,
+    platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeightStyle = Exact,
+)
+
 object Type {
-    val Huge = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.ExtraBold, fontSize = 68.sp, lineHeight = 66.sp, letterSpacing = (-0.03).em, color = Ink.Text)
-    val Title = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.ExtraBold, fontSize = 44.sp, lineHeight = 47.sp, letterSpacing = (-0.02).em, color = Ink.Text)
-    val Number = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, lineHeight = 36.sp, letterSpacing = (-0.02).em, color = Ink.Text)
-    val Body = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.Medium, fontSize = 19.sp, lineHeight = 26.sp, color = Ink.Muted)
-    val Row = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 24.sp, color = Ink.Text)
-    val Small = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, color = Ink.Muted)
-    val Button = TextStyle(fontFamily = Heebo, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    val Percent = style(FontWeight.ExtraBold, 112, 104, -0.05f)
+    val Huge = style(FontWeight.ExtraBold, 68, 70, -0.03f)
+    val Title = style(FontWeight.ExtraBold, 44, 48, -0.02f)
+    val Number = style(FontWeight.ExtraBold, 34, 38, -0.02f)
+    val Body = style(FontWeight.Medium, 19, 26, color = Ink.Muted)
+    val Row = style(FontWeight.Bold, 19, 24)
+    val Small = style(FontWeight.Medium, 15, 20, color = Ink.Muted)
+    val Button = style(FontWeight.Bold, 20, 26)
 }
 
 @Composable
@@ -123,12 +141,20 @@ fun Page(
     content: @Composable ColumnScope.() -> Unit = {},
 ) = Studio(picture) {
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp)) {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).fillMaxWidth().fadeAtTheEnd().verticalScroll(rememberScrollState())) {
             if (title != null) Text(title, style = titleStyle, modifier = Modifier.arrive().semantics { heading() }.padding(top = 36.dp, bottom = 18.dp))
             content()
+            Spacer(Modifier.height(28.dp))
         }
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp)) { actions() }
+        Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp)) { actions() }
     }
+}
+
+/** What goes on below the buttons fades out instead of being cut. */
+private fun Modifier.fadeAtTheEnd() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val h = 28.dp.toPx()
+    drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), size.height - h, size.height), Offset(0f, size.height - h), Size(size.width, h), blendMode = BlendMode.DstIn)
 }
 
 @Composable

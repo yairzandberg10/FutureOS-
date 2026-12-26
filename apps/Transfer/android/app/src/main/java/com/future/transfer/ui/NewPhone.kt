@@ -71,7 +71,7 @@ fun NewPhone(kinds: List<String>, modifier: Modifier = Modifier) {
             val r = random(i + 3)
             val ease = q * q * (3 - 2 * q)
             val x = (0.06f + 0.88f * r) * size.width * (1 - ease) + to.x * ease
-            val y = (size.height + z) * (1 - q.pow(0.8f)) + to.y * q.pow(0.8f)
+            val y = (size.height - z * 0.6f) * (1 - q.pow(0.8f)) + to.y * q.pow(0.8f)
             val side = z * (1.05f - 0.73f * ease)
             val kind = kinds[i % kinds.size].let { if (it == Kinds.CONTACTS || i % 3 != 2) it else kinds[(i / 3) % kinds.size] }
             rotate((r - 0.5f) * 30 * (1 - q), Offset(x, y)) {

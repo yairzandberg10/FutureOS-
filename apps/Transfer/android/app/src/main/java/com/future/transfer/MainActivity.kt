@@ -31,9 +31,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,7 +87,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -241,10 +242,10 @@ private fun Choose(off: List<String>, onOff: (List<String>) -> Unit, onNext: () 
             }
         }
         SHOWN.chunked(2).forEachIndexed { row, pair ->
-            Row(Modifier.arrive(row + 1).fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.arrive(row + 1).fillMaxWidth().padding(bottom = 12.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (kind in pair) {
                     val on = kind !in off
-                    Tile(kind, on, Permissions.granted(context, kind), counts[kind], asked, Modifier.weight(1f)) { onOff(if (on) off + kind else off - kind) }
+                    Tile(kind, on, Permissions.granted(context, kind), counts[kind], asked, Modifier.weight(1f).fillMaxHeight()) { onOff(if (on) off + kind else off - kind) }
                 }
             }
         }
@@ -443,8 +444,8 @@ private fun Running(s: Transfer.State.Running) {
                 // The sign stands on the left of the number in Hebrew too, as people write it.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$percent", style = Type.Huge.copy(fontSize = 108.sp, lineHeight = 108.sp, letterSpacing = (-0.05).em), modifier = Modifier.alignByBaseline())
-                        Text("%", style = Type.Number.copy(fontSize = 48.sp), modifier = Modifier.padding(start = 4.dp).alignByBaseline())
+                        Text("$percent", style = Type.Percent, modifier = Modifier.alignByBaseline())
+                        Text("%", style = Type.Number.copy(fontSize = 52.sp, lineHeight = 60.sp), modifier = Modifier.padding(start = 4.dp).alignByBaseline())
                     }
                 }
             }

@@ -133,7 +133,8 @@ fun TransferFlow(first: Boolean, onDone: (Boolean) -> Unit, onBack: () -> Unit) 
             Spot.PICK, Spot.FIND, Spot.CODE -> PairPose(away = true)
             Spot.WAY -> PairPose(source.id, route.link)
             Spot.STEPS -> when (shown) {
-                is Shown.Phones -> PairPose(source.id, shown.link, shown.old, shown.new, lift = 96)
+                // The cable hangs under the phones, where the number of the step stands.
+                is Shown.Phones -> PairPose(source.id, shown.link, shown.old, shown.new, lift = if (shown.link == Link.CABLE) 140 else 96)
                 Shown.Sim -> PairPose(source.id, lift = 96)
                 else -> PairPose(away = true)
             }
@@ -334,7 +335,8 @@ private fun StepsScene(source: Source, route: Route, at: Int, onMove: (Int) -> U
                 val step = route.steps.getOrNull(i) ?: return@Swap
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     FromLeft { Words(if (route.steps.size > 1) "${i + 1}" else "", 40, FontWeight.Bold, color = Red) }
-                    Words(step.text, 54, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
+                    // "Future Transfer" stays on one line.
+                    Words(step.text.replace("Future ", "Future\u00A0"), 54, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
                     if (step.note != null) Small(step.note, Modifier.padding(top = 10.u), 2)
                 }
             }
@@ -621,7 +623,7 @@ private fun ResultScene(result: Map<String, Tally>, first: Boolean, onNext: () -
     val rest = here - big.toSet()
     Box(Modifier.fillMaxSize()) {
         Title(if (not == 0) s("הכול כאן.") else s("כמעט הכול כאן."), 66, if (not == 0) 100 else 78, 250)
-        Row(Modifier.align(Alignment.TopCenter).offset(y = 592.u).fillMaxWidth().padding(horizontal = 32.u)) {
+        Row(Modifier.align(Alignment.TopCenter).offset(y = 576.u).fillMaxWidth().padding(horizontal = 32.u)) {
             big.forEachIndexed { i, (k, n) ->
                 Column(Modifier.weight(1f).arrive(400 + 80 * i), horizontalAlignment = Alignment.CenterHorizontally) {
                     val up = remember { Animatable(0f) }
@@ -637,7 +639,7 @@ private fun ResultScene(result: Map<String, Tally>, first: Boolean, onNext: () -
             before > 0 -> s("{0} כבר היו כאן ולא נכנסו פעמיים", number(before))
             else -> s("בטלפון הישן לא נמחק כלום.")
         }
-        At(716, Modifier.arrive(750), side = 32) { Small(note, lines = 2, size = 28) }
+        At(730, Modifier.arrive(750), side = 32) { Small(note, lines = 2, size = 28) }
         Buttons(listOf(Button(if (first) s("המשך") else s("סיום"), onNext), Button(s("להעביר עוד"), onMore)), 822, 900)
     }
 }

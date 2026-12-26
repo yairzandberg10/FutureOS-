@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Future Transfer</string>
     <string name="notification">Moving to Future Phone</string>
-    <string name="welcome_title">Moving to Future Phone</string>
+    <string name="welcome_title">Moving to\nFuture Phone</string>
     <string name="welcome_note">Nothing is deleted here.</string>
     <string name="start">Start</string>
     <string name="choose_title">What comes along?</string>

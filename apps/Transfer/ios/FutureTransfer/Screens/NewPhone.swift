@@ -28,7 +28,7 @@ struct NewPhone: View {
                     let q = (t * 0.42 + Double(i) / 16).truncatingRemainder(dividingBy: 1), r = Self.random(i + 3)
                     let ease = q * q * (3 - 2 * q), rise = pow(q, 0.8)
                     let x = (0.06 + 0.88 * r) * size.width * (1 - ease) + to.x * ease
-                    let y = (size.height + z) * (1 - rise) + to.y * rise
+                    let y = (size.height - z * 0.6) * (1 - rise) + to.y * rise
                     var layer = g
                     layer.opacity = min(q * 6, 1) * min((1 - q) * 7, 1)
                     layer.translateBy(x: x, y: y)

@@ -286,7 +286,7 @@ def wizard_until_code():
     turn_to("אנדרואיד", OFF)
     ok("איך מחברים")
     turn_to("הכול עובר", OFF)
-    ok("התקינו בו את Future Transfer")
+    ok("התקינו בו את")
     ok("פתחו ובחרו מה להעביר")
     time.sleep(0.5)
     seen = ok("סרקו מהטלפון הישן", 40)

@@ -135,7 +135,9 @@ private fun BoxScope.HelloWord(l: Language, on: Boolean) {
     }
     if (!on && alpha.value == 0f && !alpha.isRunning) return
     val move = Modifier.graphicsLayer { translationY = y.value.u.toPx(); this.alpha = alpha.value }
-    At(168, move, side = 20) { Words(l.hello, 164, FontWeight.ExtraBold, color = Color.White, height = 1.1f, spacing = -0.03f) }
+    // A long word stays between the bright edges of the phone in the picture.
+    val size = if (l.tag == "ru-RU") 128 else 164
+    At(168 + (164 - size) / 2, move, side = 20) { Words(l.hello, size, FontWeight.ExtraBold, color = Color.White, height = 1.1f, spacing = -0.03f) }
     At(386, Modifier.graphicsLayer { this.alpha = alpha.value }) { Small(l.press, color = Color.White.copy(alpha = 0.72f)) }
 }
 
