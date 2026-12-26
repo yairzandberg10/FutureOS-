@@ -98,23 +98,7 @@ if quiet:
     check("still no permanent notification", not [x for x in p.alerts() if x[0] == MSG and x[1]])
     check.end()
 
-delays = []
-for i in range(5):
-    p.sh(f"am kill {MSG}")
-    p.key("SLEEP") if i >= 2 else p.key("HOME")
-    time.sleep(3)
-    s = send(t, f"to the phone {i}")
-    delays.append(p.alert_after(f"to the phone {i}", s, 90))
-    print("delay", i, delays[-1], flush=True)
-    if i >= 2:
-        p.key("WAKEUP"); p.sh("wm dismiss-keyguard")
-check("Messages closed: every message arrives", all(d is not None for d in delays), ", ".join("-" if d is None else f"{d:.1f}s" for d in delays))
-check("Messages closed: all within 10 seconds", all(d is not None and d < 10 for d in delays))
-t.see("נמסרה", seconds=30)
-t.shot("10-to-the-phone")
-p.shot("11-after")
-
-# ---- the Future Phone answers, with keys, while the touch app is closed
+# ---- the Future Phone writes, with keys, while the touch app is closed
 p.sh(f"am start -W -a android.intent.action.SENDTO -d smsto:{t.number} -p {MSG}")
 time.sleep(5)
 for _ in range(8):  # down to the text field
@@ -127,7 +111,7 @@ p.type("Hi")
 p.shot("21-written")
 # On the phone the left arrow goes from the text to the send button (docs/QA-REPORT.md). Compose lets only a real
 # keypad out of a text field that way, so here the button is reached from above: up to "call", and down.
-for _ in range(8):
+for _ in range(12):
     if "התקשר" in focus(p):
         break
     p.key("DPAD_UP")
@@ -145,6 +129,22 @@ if t.see("שיחה חדשה", "צ'אט מוצפן") == "שיחה חדשה":
 t.see("צ'אט מוצפן")
 t.shot("23-answer")
 p.key("HOME")
+
+delays = []
+for i in range(5):
+    p.sh(f"am kill {MSG}")
+    p.key("SLEEP") if i >= 2 else p.key("HOME")
+    time.sleep(3)
+    s = send(t, f"to the phone {i}")
+    delays.append(p.alert_after(f"to the phone {i}", s, 90))
+    print("delay", i, delays[-1], flush=True)
+    if i >= 2:
+        p.key("WAKEUP"); p.sh("wm dismiss-keyguard")
+check("Messages closed: every message arrives", all(d is not None for d in delays), ", ".join("-" if d is None else f"{d:.1f}s" for d in delays))
+check("Messages closed: all within 10 seconds", all(d is not None and d < 10 for d in delays))
+t.see("נמסרה", seconds=30)
+t.shot("10-to-the-phone")
+p.shot("11-after")
 
 # ---- many messages one after the other: on Android 12 the key service used to run out of room after 15
 s = None
