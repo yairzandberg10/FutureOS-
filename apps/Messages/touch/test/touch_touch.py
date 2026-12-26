@@ -110,11 +110,13 @@ for i in range(6):
     delay = b.alert_after(f"closed {i}", t, 90)
     delays.append(delay)
     print("delay", i, delay, "screen", "off" if i >= 3 else "on", flush=True)
+    if delay is None:
+        break
     if i == 0:
         b.sh("cmd statusbar expand-notifications"); b.shot("31-notification"); b.sh("cmd statusbar collapse")
     if i >= 3:
         b.key("WAKEUP"); b.sh("wm dismiss-keyguard")
-check("app closed: every message arrives", all(d is not None for d in delays), ", ".join("-" if d is None else f"{d:.1f}s" for d in delays))
+check("app closed: every message arrives", len(delays) == 6 and all(d is not None for d in delays), ", ".join("-" if d is None else f"{d:.1f}s" for d in delays))
 check("app closed: all within 15 seconds", all(d is not None and d < 15 for d in delays))
 a.see("נמסרה", seconds=30)
 check("delivered mark with the other app closed", True)

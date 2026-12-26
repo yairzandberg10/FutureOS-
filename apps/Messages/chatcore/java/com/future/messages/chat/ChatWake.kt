@@ -1,5 +1,6 @@
 package com.future.messages.chat
 
+import android.util.Log
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -24,6 +25,7 @@ import java.util.Base64
  * מה איש קשר יכול לעשות עם הכתובת: להעיר את הטלפון. כתוב לתור הוא יכול ממילא.
  */
 internal object ChatWake {
+    private const val TAG = "ChatWake"
     private const val ORIGIN = "https://fcm.googleapis.com"
     private const val JWT_LIFETIME_S = 12 * 60 * 60L
     /** ימים שההשכמה מחכה לטלפון כבוי. ההודעה עצמה מחכה בתור 30 יום. */
@@ -56,8 +58,10 @@ internal object ChatWake {
     }
 
     /** חוסם - לקרוא מ-thread רקע. */
-    fun send(address: Address): Result {
-        val connection = URL("$ORIGIN/fcm/send/${address.token}").openConnection() as HttpURLConnection
+    fun send(address: Address): Result = post("$ORIGIN/wp/${address.token}", address)
+
+    private fun post(url: String, address: Address): Result {
+        val connection = URL(url).openConnection() as HttpURLConnection
         return try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000
@@ -70,11 +74,13 @@ internal object ChatWake {
             connection.doOutput = true
             connection.setFixedLengthStreamingMode(0)
             connection.outputStream.close()
-            when (val code = connection.responseCode) {
-                in 200..299 -> { android.util.Log.i("ChatWake", "Wake sent"); Result.SENT }
-                HttpURLConnection.HTTP_NOT_FOUND, HttpURLConnection.HTTP_GONE -> Result.GONE
-                else -> { android.util.Log.w("ChatWake", "Wake refused: $code"); Result.FAILED }
+            val code = connection.responseCode
+            if (code in 200..299) {
+                Log.i(TAG, "Wake sent")
+                return Result.SENT
             }
+            Log.w(TAG, "Wake refused: $code ${connection.errorStream?.bufferedReader()?.use { it.readText() }?.replace(address.token, "…")?.take(300)}")
+            if (code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE) Result.GONE else Result.FAILED
         } finally {
             connection.disconnect()
         }
