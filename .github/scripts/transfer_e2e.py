@@ -404,7 +404,9 @@ def main():
 def other_language(tag, lang):
     """The same screens from left to right, and in the language with the longest words."""
     table = json.load(open(f"apps/Setup/app/src/main/assets/setup_i18n/{lang}.json", encoding="utf-8"))
-    sh(NEW, f"setprop persist.sys.locale {tag}; setprop sys.boot_completed 0; stop; start")
+    adb(NEW, "root", check=False); time.sleep(3); adb(NEW, "wait-for-device")
+    # "start" also asks for a service this image doesn't have, and says so.
+    sh(NEW, f"setprop persist.sys.locale {tag}; setprop sys.boot_completed 0; stop; start", check=False)
     time.sleep(8)
     boot(NEW)
     sh(NEW, "am start -a com.future.setup.action.TRANSFER -p com.future.setup")
