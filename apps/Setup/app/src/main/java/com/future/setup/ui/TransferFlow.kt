@@ -55,6 +55,7 @@ import com.future.setup.receive.BluetoothImport
 import com.future.setup.receive.LocalNetwork
 import com.future.setup.receive.Receiver
 import com.future.setup.receive.UsbLink
+import com.future.setup.SetupState
 import com.future.setup.s
 import com.future.sharednav.theme.FutureMotion
 import com.future.transfer.protocol.Kinds
@@ -89,13 +90,13 @@ private enum class Spot { PICK, WAY, STEPS, FIND, CODE, CABLE, MOVE, DONE, FAILE
 
 /**
  * From "which phone did you have" to "it's all here". [onDone] is the way on, and says whether the old
- * phone's look came along; [onBack] is the way out.
+ * phone's look came along; [onBack] is the way out. [prepare] makes sure the phone may do what a way needs.
  */
 @Composable
-fun TransferFlow(first: Boolean, onDone: (Boolean) -> Unit, onBack: () -> Unit) {
+fun TransferFlow(first: Boolean, onDone: (Boolean) -> Unit, onBack: () -> Unit, prepare: (Route.Kind, () -> Unit) -> Unit) {
     val context = LocalContext.current
     val state by Receiver.state.collectAsState()
-    val sources = remember { Guides.all() }
+    val sources = remember { Guides.all(SetupState.nameNearby(context)) }
     var kind by rememberSaveable { mutableIntStateOf(0) }
     var way by rememberSaveable { mutableIntStateOf(0) }
     var step by rememberSaveable { mutableIntStateOf(0) }
@@ -106,7 +107,7 @@ fun TransferFlow(first: Boolean, onDone: (Boolean) -> Unit, onBack: () -> Unit) 
     // The picture of the last result stays while it's on the screen.
     val room = if (studio.dark) Studio.Still.DARK else Studio.Still.LIGHT
 
-    fun begin() {
+    fun begin() = prepare(route.kind) {
         when (route.kind) {
             Route.Kind.APP -> Receiver.waitForApp(context, ownNetwork = !LocalNetwork(context).onWifi())
             Route.Kind.APP_CABLE -> Receiver.waitForCable(context, withApp = true)
@@ -651,6 +652,7 @@ private fun problemTitle(p: Receiver.Problem) = when (p) {
     Receiver.Problem.REFUSED -> s("הטלפון הישן לא אישר")
     Receiver.Problem.NO_CABLE -> s("הכבל לא מתאים")
     Receiver.Problem.NOTHING -> s("לא נמצא מה להעביר")
+    Receiver.Problem.NOT_ALLOWED -> s("חסר אישור")
 }
 
 private fun problemText(p: Receiver.Problem) = when (p) {
@@ -659,5 +661,6 @@ private fun problemText(p: Receiver.Problem) = when (p) {
     Receiver.Problem.NO_BLUETOOTH -> s("הפעילו אותו בהגדרות ונסו שוב.")
     Receiver.Problem.REFUSED -> s("אשרו את הבקשה בשני הטלפונים. אם לא מופיעה בקשה, בחרו דרך אחרת")
     Receiver.Problem.NO_CABLE -> s("נסו כבל USB-C שמעביר גם נתונים, או דרך אחרת")
+    Receiver.Problem.NOT_ALLOWED -> s("נסו שוב, ואשרו את מה שהטלפון שואל")
     Receiver.Problem.NOTHING -> s("בדקו את השלבים בטלפון הישן, או בחרו דרך אחרת")
 }

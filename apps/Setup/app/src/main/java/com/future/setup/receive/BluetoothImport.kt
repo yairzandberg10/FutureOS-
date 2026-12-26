@@ -100,7 +100,8 @@ class BluetoothImport(
             if (!a.isEnabled) RootShell.run("svc bluetooth enable")
             for (i in 0 until 30) { if (a.isEnabled) break; Thread.sleep(300) }
             if (!a.isEnabled) return false
-            // The name that the instructions tell people to look for on the old phone.
+            // The name that the instructions tell people to look for on the old phone. A phone in use has a name already.
+            if (SetupState.guest(context)) return true
             val owner = SetupState.name(context)
             runCatching { a.name = if (owner.isBlank()) "Future Phone" else "Future Phone - $owner" }
             return true

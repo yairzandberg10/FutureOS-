@@ -27,7 +27,14 @@ class Source(val id: String, val title: String, val note: String, val routes: Li
  * The fullest way is first.
  */
 object Guides {
-    fun all(): List<Source> = listOf(
+    /** What the old phone calls this one. A phone that was in use before the setup keeps the name it has. */
+    private var here = PHONE
+    private const val PHONE = "Future Phone"
+    private fun named(text: String) = text.replace(PHONE, here)
+
+    fun all(name: String = PHONE): List<Source> { here = name; return sources() }
+
+    private fun sources(): List<Source> = listOf(
         Source("android", s("אנדרואיד"), s("כמעט הכול עובר"), listOf(androidApp(), androidAppCable(), bluetooth(androidBluetooth()), androidFiles())),
         Source("iphone", s("אייפון"), s("אנשי קשר, תמונות, יומן וקבצים"), listOf(iphoneApp(), bluetooth(iphoneBluetooth()), iphoneCable())),
         Source("nokia", s("נוקיה"), s("אנשי קשר"), listOf(bluetooth(keypadBluetooth()), sim(), cards(), keypadCable())),
@@ -92,7 +99,7 @@ object Guides {
     private fun iphoneBluetooth() = listOf(
         Step(s("פתחו בו הגדרות, Bluetooth"), s("והישארו במסך הזה"), Shown.Phones(Link.DOTS)),
         number(s("בשני הטלפונים")),
-        Step(s("לחצו על ה-i ליד Future Phone"), s("והפעילו סנכרון אנשי קשר והצגת התראות"), Shown.Phones(Link.DOTS)),
+        Step(named(s("לחצו על ה-i ליד Future Phone")), s("והפעילו סנכרון אנשי קשר והצגת התראות"), Shown.Phones(Link.DOTS)),
     )
 
     private fun keypadBluetooth() = listOf(
@@ -117,7 +124,7 @@ object Guides {
         listOf(
             Step(s("פתחו איש קשר"), null, Shown.Menu(s("אנשי קשר"), listOf(s("אבא"), s("דוד המלך"), s("משה כהן")), 1)),
             Step(s("שלחו בבלוטות'"), null, Shown.Menu(s("אפשרויות"), listOf(s("התקשרות"), s("עריכה"), s("שליחה בבלוטות'")), 2)),
-            Step(s("בחרו Future Phone"), null, Shown.Menu(s("מכשירים"), listOf("Future Phone", s("רכב")), 0)),
+            Step(named(s("בחרו Future Phone")), null, Shown.Menu(s("מכשירים"), listOf(here, s("רכב")), 0)),
             Step(s("אשרו כאן את הקובץ"), s("סיימתם לשלוח? לחצו על המקש האמצעי"), Shown.Phones(Link.DOTS, new = Display.ACCEPT)),
         ),
     )

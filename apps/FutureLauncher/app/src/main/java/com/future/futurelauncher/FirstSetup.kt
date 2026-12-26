@@ -39,5 +39,16 @@ object FirstSetup {
      * שערכת הצריבה סימנה כחדש ([DONE] = "0", ר' aosp/rom-repack/kit-gsi/install_apps.ps1). שם האפליקציות
      * מותקנות ב-/data אחרי האתחול הראשון. בלי הסימון, התקנה של הסטאפ בטלפון שכבר בשימוש לא פותחת אותו.
      */
+    /**
+     * הסמל של הסטאפ (Setup, activity-alias Look) מיועד רק לטלפון שכבר היה בשימוש כשהסטאפ הותקן בו, כדי לעבור על
+     * המסכים בלי לשנות כלום. בטלפון שנמכר (סטאפ במערכת, או ערכת הצריבה שכתבה את [DONE]) הוא לא מוצג בשום מקום.
+     */
+    fun iconHidden(context: Context, packageName: String): Boolean = packageName == PACKAGE && !inUse(
+        system = runCatching { context.packageManager.getApplicationInfo(PACKAGE, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(true),
+        done = Settings.Global.getString(context.contentResolver, DONE),
+    )
+
+    internal fun inUse(system: Boolean, done: String?): Boolean = !system && done == null
+
     internal fun trusted(system: Boolean, waiting: Boolean, ourSigner: () -> Boolean): Boolean = system || (waiting && ourSigner())
 }

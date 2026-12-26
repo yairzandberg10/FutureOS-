@@ -44,8 +44,8 @@ class UsbLink(private val context: Context, private val cancelled: () -> Boolean
     }
 
     init {
-        context.registerReceiver(unplugged, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
         if (!context.packageManager.hasSystemFeature("android.hardware.usb.host")) throw Receiver.RouteException(Receiver.Problem.NO_CABLE)
+        context.registerReceiver(unplugged, IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED))
     }
 
     private fun isAccessory(d: UsbDevice) = d.vendorId == 0x18D1 && d.productId in 0x2D00..0x2D05

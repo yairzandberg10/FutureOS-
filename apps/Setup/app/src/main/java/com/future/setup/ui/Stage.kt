@@ -275,7 +275,7 @@ fun BoxScope.At(top: Int, modifier: Modifier = Modifier, side: Int = 40, content
 /** The question at the top of a scene. */
 @Composable
 fun BoxScope.Title(text: String, top: Int = 84, size: Int = 56, after: Int = 0) =
-    At(top, Modifier.arrive(after)) { Words(text, size, FontWeight.Bold, Modifier.heightIn(max = (size * 1.2f).u), spacing = -0.01f) }
+    At(top, Modifier.arrive(after)) { Words(text, size, FontWeight.Bold, Modifier.heightIn(max = (size * 1.6f).u), spacing = -0.01f) }
 
 @Composable
 fun Small(text: String, modifier: Modifier = Modifier, lines: Int = 2, color: Color = LocalInk.current.muted, size: Int = 31) {

@@ -113,7 +113,7 @@ object UpdateRepository {
         val pm = context.packageManager
         pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString()
     } catch (e: Exception) {
-        pkg
+        UpdatePolicy.NEW_APPS[pkg] ?: pkg
     }
 
     // ---------- בדיקה ----------
@@ -478,14 +478,16 @@ object UpdateRepository {
         val installed = try {
             pm.getPackageInfo(offer.pkg, PackageManager.GET_SIGNING_CERTIFICATES)
         } catch (e: PackageManager.NameNotFoundException) {
-            return "package"
+            // אפליקציה חדשה מהרשימה הסגורה: אין למה להשוות, ונשארת הדרישה לחתימה של Settings עצמה
+            if (offer.pkg !in UpdatePolicy.NEW_APPS) return "package"
+            null
         }
-        if (archive.longVersionCode <= installed.longVersionCode) return "version"
+        if (installed != null && archive.longVersionCode <= installed.longVersionCode) return "version"
         val self = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         val apkSigners = signers(archive)
         // אותו מפתח כמו האפליקציה המותקנת (אנדרואיד דורש את זה בכל מקרה) וגם כמו Settings עצמה:
         // כך עדכון לא יכול להיות חתום במפתח אחר גם אם מישהו התקין קודם גרסה זרה באותו שם חבילה.
-        if (!UpdatePolicy.sameSigners(apkSigners, signers(installed))) return "signature"
+        if (installed != null && !UpdatePolicy.sameSigners(apkSigners, signers(installed))) return "signature"
         if (!UpdatePolicy.sameSigners(apkSigners, signers(self))) return "signature"
         return null
     }

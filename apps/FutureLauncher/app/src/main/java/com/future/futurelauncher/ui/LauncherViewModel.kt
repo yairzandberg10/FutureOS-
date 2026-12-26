@@ -14,6 +14,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.future.futurelauncher.DefaultApps
 import com.future.futurelauncher.DeveloperApps
+import com.future.futurelauncher.FirstSetup
 import com.future.futurelauncher.MainActivity
 import com.future.futurelauncher.logic.LauncherGrid
 import com.future.sharednav.theme.ThemeClient
@@ -136,6 +137,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     if (stableId in removedIds) return@mapNotNull null
                     // טרמינל/לאנצ'ר/SystemUI לא מוצגים למשתמש רגיל - ראו DeveloperApps.
                     if (!devModeEnabled && DeveloperApps.isDeveloperOnly(packageName)) return@mapNotNull null
+                    if (FirstSetup.iconHidden(context, packageName)) return@mapNotNull null
                     LauncherItem.App(
                         id = stableId,
                         resolveInfo = resolveInfo,

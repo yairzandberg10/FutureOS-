@@ -24,7 +24,7 @@ import kotlin.concurrent.thread
  * call doesn't stop it. Every route ends in the same [PhoneSink].
  */
 object Receiver {
-    enum class Problem { DISCONNECTED, NO_ROUTE, NO_BLUETOOTH, REFUSED, NO_CABLE, NOTHING }
+    enum class Problem { DISCONNECTED, NO_ROUTE, NO_BLUETOOTH, REFUSED, NO_CABLE, NOTHING, NOT_ALLOWED }
 
     sealed interface State {
         data object Idle : State
@@ -69,7 +69,7 @@ object Receiver {
                 work(app, mine)
             } catch (e: Throwable) {
                 Log.w(TAG, "move stopped: ${e.javaClass.simpleName}")
-                if (!mine.cancelled) fail(if (e is RouteException) e.problem else Problem.DISCONNECTED)
+                if (!mine.cancelled) fail(when (e) { is RouteException -> e.problem; is SecurityException -> Problem.NOT_ALLOWED; else -> Problem.DISCONNECTED })
             } finally {
                 mine.close()
                 synchronized(this) { if (job === mine) job = null }
