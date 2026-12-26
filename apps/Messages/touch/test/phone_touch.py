@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Future Phone (keys only, no Google services) and an ordinary Android phone with the touch build.
 The main question: Messages is closed and shows no permanent notification. Do messages still come at once?"""
-import os, sys, time
+import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
@@ -126,25 +126,24 @@ t.close_app()
 p.type("Hi")
 p.shot("21-written")
 # Compose lets the arrows of a real keypad leave a text field, and keeps those of "adb input" inside it.
-# So these presses go through the emulated keypad itself (the phone is rooted here: hebrew() did it).
-keypad = next((x.split()[0] for x in p.sh("getevent -lp").split("add device ")[1:]
-               for x in [x.split(": ", 1)[1]] if "KEY_LEFT " in x + " "), None)
-print("keypad:", keypad)
-
-
-def press(code):
-    p.sh("; ".join(f"sendevent {keypad} {e}" for e in (f"1 {code} 1", "0 0 0", f"1 {code} 0", "0 0 0")))
-    time.sleep(1)
-
-
-print(p.sh("dumpsys input | grep -E '^    [0-9-]+: |Sources:|Classes:|Path:' | head -40"))
-# left; again with the keyboard closed; and from the message above, down and left
-for step in (105, 105, 105, "BACK", 105, 105, 105, 103, 108, 105, 103, 105, 108):
-    if "שלח" in focus(p):
-        break
-    press(step) if isinstance(step, int) else p.key(step)
-    print("after", step, "->", focus(p))
+# So this press comes from a keypad that Android's own uinput tool plugs in, with the arrows and OK, like the phone's.
+keypad = [{"id": 1, "command": "register", "name": "Keypad", "vid": 0x18d1, "pid": 0x2c40, "bus": "usb",
+           "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": [103, 105, 106, 108, 353, 28]}]},
+          {"id": 1, "command": "delay", "duration": 3000},
+          {"id": 1, "command": "inject", "events": [1, 105, 1, 0, 0, 0]},
+          {"id": 1, "command": "delay", "duration": 50},
+          {"id": 1, "command": "inject", "events": [1, 105, 0, 0, 0, 0]},
+          {"id": 1, "command": "delay", "duration": 20000}]
+with open("/tmp/keypad.json", "w") as f:
+    f.write("\n".join(json.dumps(x) for x in keypad))
+p.adb("push", "/tmp/keypad.json", "/data/local/tmp/keypad.json")
+plugged = subprocess.Popen(["adb", "-s", p.serial, "shell", "uinput", "/data/local/tmp/keypad.json"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+time.sleep(5)
+print(p.sh("dumpsys input | grep -A2 ': Keypad'"))
 print("focus before sending:", focus(p))
+if "שלח" not in focus(p):
+    plugged.wait(40)
+    print("uinput:", plugged.stdout.read().decode(errors="replace")[:600])
 s = time.time()
 p.key("DPAD_CENTER")
 delay = t.alert_after("Hi", s, 60)

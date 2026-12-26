@@ -293,7 +293,7 @@ object FutureChat {
         _peersChanged.value++
         // סוגר את הלחיצה אצל הצד השני: הודעה חתומה שמחזירה את ה-nonce שלו
         sendPayload(Peer(uid, from, keys.agreeKey), UUID.randomUUID().toString(), "v", JSONObject().put("t", "v").put("n", theirNonce))
-        shareWakeAddress(context)
+        scope.launch { shareWakeAddress(context) }
     }
 
     /** שולח "שלום" למספר שיש לו רמז בספר הכתובות - לכל היותר פעם ביום. */
@@ -663,7 +663,8 @@ object FutureChat {
             checkPinnedKey(context, pending.phone, pending.signKey)
             store.putPeer(pending.phone, from, pending.agreeKey, pending.signKey)
             _peersChanged.value++
-            shareWakeAddress(context)
+            // לא כאן: ההרשמה יכולה לקחת זמן, והתור נעול
+            scope.launch { shareWakeAddress(context) }
             return
         }
         val plaintext = ChatCrypto.open(sealed, peer.signKey!!, contextString)
