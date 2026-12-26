@@ -90,19 +90,19 @@
     },
     {
       "pkg": "com.future.systemui",
-      "version_code": 209,
+      "version_code": 214,
       "version_name": "beta",
       "size": 3658022,
-      "sha256": "2de008d6e85ef3849793a692c2590517840162b1b6b6792d3b5a5699cde65941",
-      "asset": "FutureSystemUI-209.apk"
+      "sha256": "c595e4bf9fc5d466dfb74bd520440c37a615ca14c691f6d2e125bb5710014006",
+      "asset": "FutureSystemUI-214.apk"
     },
     {
       "pkg": "com.future.futureui",
-      "version_code": 209,
+      "version_code": 214,
       "version_name": "beta",
-      "size": 3527626,
-      "sha256": "d599b2c2f8737db70602a1d170e917374d72dfaba3d89ca0e0ea8101997c82dd",
-      "asset": "FutureUI-209.apk"
+      "size": 3527622,
+      "sha256": "1075916b771a3d4f9e9e33b3107ba4dd8f4a1c11de76453cd2b0b15950769b72",
+      "asset": "FutureUI-214.apk"
     },
     {
       "pkg": "com.future.gallery",
@@ -130,11 +130,11 @@
     },
     {
       "pkg": "com.future.messages",
-      "version_code": 209,
+      "version_code": 214,
       "version_name": "beta",
-      "size": 6484055,
-      "sha256": "f09c5fd09d46d337dbf5dc047e4b23b4b49ad2568228ccf013caa967e4f49952",
-      "asset": "Messages-209.apk"
+      "size": 6500447,
+      "sha256": "4c65dff0684026119d68fc8c3d396b174d0db5971184602251052dd10a7b2309",
+      "asset": "Messages-214.apk"
     },
     {
       "pkg": "com.future.music",
