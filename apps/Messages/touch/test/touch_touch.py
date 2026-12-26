@@ -18,8 +18,8 @@ for p in (a, b):
 # ---- a new contact: the numbers are verified over SMS, then the chat opens
 start = time.time()
 open_chat(a, b, check)
-a.see("צ'אט מוצפן", seconds=60)
-check("a new contact is verified, both apps open", True, f"{time.time() - start:.0f}s")
+again = connected(a)
+check("a new contact is verified, both apps open", True, f"{time.time() - start:.0f}s{again}")
 a.shot("12-connected")
 
 # ---- messages both ways, delivered and read

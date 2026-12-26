@@ -29,8 +29,10 @@ class SmsInbox : BroadcastReceiver() {
         startedAt = 0L
         if (System.currentTimeMillis() - lastSeen(context) < KEEP_LISTENING_MS) {
             listen(context)
-            // שירותי Google סוגרים את ההאזנה שהסתיימה רק אחרי השידור הזה, ולפעמים יחד איתה את החדשה
-            Handler(Looper.getMainLooper()).postDelayed({ startedAt = 0L; listen(context) }, 2_000)
+            // שירותי Google סוגרים את ההאזנה שהסתיימה רק אחרי השידור הזה, ולפעמים יחד איתה את החדשה.
+            // אי אפשר לשאול אותם אם ההאזנה פתוחה, אז פותחים שוב כמה פעמים
+            val later = Handler(Looper.getMainLooper())
+            for (wait in longArrayOf(2_000, 6_000, 14_000, 30_000)) later.postDelayed({ startedAt = 0L; listen(context) }, wait)
         }
         @Suppress("DEPRECATION")
         val status = intent.extras?.get(SmsRetriever.EXTRA_STATUS) as? Status

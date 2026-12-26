@@ -284,6 +284,16 @@ def open_chat(p, other, check):
     p.shot("11-connecting")
 
 
+def connected(p):
+    """Waits for the chat to open. If an SMS was missed, does what the screen offers: one more try."""
+    if p.see("צ'אט מוצפן", seconds=60, fail=False):
+        return ""
+    p.shot("11-one-more-try")
+    p.tap("ניסיון נוסף", exact=True)
+    p.see("צ'אט מוצפן", seconds=70)
+    return ", at the second try"
+
+
 def send(p, text):
     p.tap("הודעה", exact=True, seconds=10)
     p.type(text)

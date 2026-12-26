@@ -81,8 +81,8 @@ check("no permanent notification", not [x for x in p.alerts() if x[0] == MSG and
 
 open_chat(t, p, check)
 start = time.time()
-t.see("צ'אט מוצפן", seconds=70)
-check("the touch phone and the Future Phone verify each other, Messages closed", True)
+again = connected(t)
+check("the touch phone and the Future Phone verify each other, Messages closed", True, again.strip(", "))
 
 # ---- a long while with nothing happening: the connection has to survive it. A run of its own, because it is long
 quiet = int(os.environ.get("QUIET_MINUTES", "0"))
