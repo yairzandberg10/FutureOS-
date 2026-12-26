@@ -137,10 +137,13 @@ def press(code):
     time.sleep(1)
 
 
-for _ in range(5):
+print(p.sh("dumpsys input | grep -E '^    [0-9-]+: |Sources:|Classes:|Path:' | head -40"))
+# left; again with the keyboard closed; and from the message above, down and left
+for step in (105, 105, 105, "BACK", 105, 105, 105, 103, 108, 105, 103, 105, 108):
     if "שלח" in focus(p):
         break
-    press(105)  # KEY_LEFT
+    press(step) if isinstance(step, int) else p.key(step)
+    print("after", step, "->", focus(p))
 print("focus before sending:", focus(p))
 s = time.time()
 p.key("DPAD_CENTER")
