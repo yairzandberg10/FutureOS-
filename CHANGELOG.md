@@ -13,6 +13,8 @@ Checked in CI between two emulators, not yet on real phones.
 - **Turning the chat on with keys:** the down key was swallowed by the number field, so "verify" could not be reached. Fixed.
 - **Touch build:** `apps/Messages/touch` is the same chat for an ordinary Android 12+ phone, for trying it between two devices (see [its README](apps/Messages/touch/README.md)). It is never part of the sold phone, the ROM or the phones' update list.
 - **First messages after turning the chat on:** a screen that was open while the chat was being turned on did not start to listen, so messages came only after leaving and coming back. It also starts again after a listening error.
+- **The chat no longer stops after about 15 messages:** on Android 12 every message that was decrypted took a place in Android's key service and never gave it back, until the chat, and anything else that uses keys, waited for a restart. The decryption key is now kept encrypted by a key that never leaves the key service. Whoever already turned the chat on turns it on once more.
+- **Opening a conversation from a notification:** when Messages was open on another screen, it sometimes stayed there.
 - **Finding a contact who joined later:** a number that was not in the chat was asked about again only after a day. Now it is 6 hours, as intended.
 
 ### Flash kit: newest apps, first setup and updates (2026-12-25)

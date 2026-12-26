@@ -35,7 +35,14 @@ class Phone:
             x = self.sh("cat /sdcard/ui.xml")
             if "<hierarchy" in x:
                 try:
-                    return list(ET.fromstring(x[x.index("<hierarchy"):]).iter("node"))
+                    found = list(ET.fromstring(x[x.index("<hierarchy"):]).iter("node"))
+                    if not any("isn't responding" in (n.get("text") or "") for n in found):
+                        return found
+                    wait = [n for n in found if n.get("text") == "Wait"]  # the emulator's own System UI was slow
+                    if wait:
+                        x1, y1, x2, y2 = map(int, re.findall(r"-?\d+", wait[0].get("bounds")))
+                        self.sh(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+                        time.sleep(4)
                 except ET.ParseError:
                     pass
             time.sleep(1)

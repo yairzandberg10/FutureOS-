@@ -82,7 +82,24 @@ object FutureChat {
     fun init(context: Context) {
         appContext = context.applicationContext
         if (!ChatBackend.configured) return
+        prepareIdentity()
         _state.value = if (ChatBackend.uid() != null && myPhone() != null) State.ACTIVE else State.SIGNED_OUT
+    }
+
+    private var identityReady = false
+
+    /** גרסה קודמת החזיקה את מפתח ההסכמה ב-AndroidKeyStore (ר' ChatCrypto). המפתח התחלף, ולכן מפעילים את הצ'אט מחדש. */
+    @Synchronized
+    private fun prepareIdentity() {
+        if (identityReady) return
+        ChatCrypto.storage = appContext.getSharedPreferences("chat_identity", Context.MODE_PRIVATE)
+        val replaced = runCatching { ChatCrypto.dropOldIdentity() }.getOrElse { Log.w(TAG, "Cannot check the old key", it); false }
+        if (replaced && myPhone() != null) {
+            ChatBackend.signOut()
+            ChatStore.get(appContext).clearAll()
+            prefs().edit().clear().commit()
+        }
+        identityReady = true
     }
 
     val isActive: Boolean get() = _state.value == State.ACTIVE

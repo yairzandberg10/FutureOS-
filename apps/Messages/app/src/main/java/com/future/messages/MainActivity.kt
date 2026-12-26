@@ -283,9 +283,11 @@ fun MessagesApp(theme: FutureTheme) {
     LaunchedEffect(sendTo, hasPermissions, isDefaultSmsApp) {
         val (address, body) = sendTo ?: return@LaunchedEffect
         if (!hasPermissions || !isDefaultSmsApp) return@LaunchedEffect
-        activity?.pendingSendTo?.value = null
+        // מתאפס רק אחרי שהמסך נקבע: האיפוס משנה את המפתח של ה-effect הזה ומבטל אותו, וקודם זה
+        // קרה לפעמים לפני שהשיחה נפתחה (לחיצה על התראה השאירה את המסך הקודם)
         if (address.isBlank() || com.future.messages.data.SmsTarget.isGroup(address)) {
             screen = MessagesScreen.Compose(forwardText = body)
+            activity?.pendingSendTo?.value = null
             return@LaunchedEffect
         }
         val conversation = withContext(Dispatchers.IO) {
@@ -296,12 +298,14 @@ fun MessagesApp(theme: FutureTheme) {
         }
         if (conversation == null) {
             screen = MessagesScreen.Compose(forwardText = body)
+            activity?.pendingSendTo?.value = null
             return@LaunchedEffect
         }
         lastSelectedThreadId = conversation.threadId
         messages = emptyList()
         screen = MessagesScreen.Thread(conversation, draftText = body)
         loadMessages(conversation.threadId, markRead = true)
+        activity?.pendingSendTo?.value = null
     }
 
     when {

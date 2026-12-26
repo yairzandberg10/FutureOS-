@@ -142,6 +142,16 @@ t.see("צ'אט מוצפן")
 t.shot("23-answer")
 p.key("HOME")
 
+# ---- many messages one after the other: on Android 12 the key service used to run out of room after 15
+s = None
+for i in range(20):
+    s = send(t, f"many {i}")
+delay = p.alert_after("many 19", s, 60)
+check("twenty more messages, the last one arrives", delay is not None, "-" if delay is None else f"{delay:.1f}s")
+t.see("נמסרה", seconds=30)
+time.sleep(3)
+check("all twenty are marked delivered", "נשלחה" not in t.texts(), t.texts())
+
 # ---- deep sleep, and out of it
 p.key("SLEEP")
 p.sh("dumpsys battery unplug; dumpsys deviceidle enable; dumpsys deviceidle force-idle deep")
