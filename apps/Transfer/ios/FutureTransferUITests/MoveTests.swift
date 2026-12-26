@@ -59,8 +59,11 @@ final class MoveTests: XCTestCase {
         shot("iphone-04-code")
         app.buttons["התחברות"].tap()
         allow(until: nil)
-        if app.buttons["ביטול"].waitForExistence(timeout: 15) { shot("iphone-05-moving") }
+        if app.buttons["ביטול"].waitForExistence(timeout: 15) {
+            for i in 0 ..< 6 where !app.buttons["סיום"].exists { shot("iphone-05-moving-\(i)"); usleep(300_000) }
+        }
         XCTAssertTrue(app.buttons["סיום"].waitForExistence(timeout: 180))
+        sleep(2)
         shot("iphone-06-done")
     }
 }
