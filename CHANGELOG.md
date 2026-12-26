@@ -17,6 +17,15 @@ Checked in CI between two emulators, not yet on real phones.
 - **Opening a conversation from a notification:** when Messages was open on another screen, it sometimes stayed there.
 - **Finding a contact who joined later:** a number that was not in the chat was asked about again only after a day. Now it is 6 hours, as intended.
 
+### First setup and both transfer apps: new design (2026-12-26)
+
+Checked in CI on two emulators and an iPhone simulator, not yet on real phones.
+
+- **First setup:** drawn again from scratch as one bright 3D studio. The phone wakes up in the dark, light opens from its middle key, the old phones turn to the person, and what moves is seen flying between the two phones. At the end the camera flies into the phone's screen and that is the home screen. One question on a screen, answered with the arrows and the middle key.
+- **Old phones:** four to choose from: Android, iPhone, Nokia and Navi C1. Galaxy and Xiaomi are part of Android.
+- **Android app and iPhone app:** the same studio: big numbers on tiles, a camera screen for the code, and the things flying into the new phone. Much less text.
+- **Pictures:** all rendered from the case model (v3.5) and replaced by one script.
+
 ### Flash kit: newest apps, first setup and updates (2026-12-25)
 
 Checked on emulators in CI with the real releases, not with the GSI and not on a phone. Nothing was flashed.

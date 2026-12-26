@@ -67,6 +67,7 @@
             android:name=".SetupActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:configChanges="locale|layoutDirection|uiMode|fontScale|keyboard|keyboardHidden|navigation"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <!-- מסך הבית, בהפעלה הראשונה (FutureLauncher FirstSetup.kt) -->

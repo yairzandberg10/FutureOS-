@@ -133,7 +133,37 @@ def boot():
 
 
 def wizard():
-    wait_text("בחרו שפה")
+    """The setup has one question on a screen. The middle key answers it, and the arrows change the answer."""
+    def ok(then):
+        key("DPAD_CENTER")
+        wait_text(then)
+        time.sleep(1.5)
+
+    # The kit takes the released setup, which may still be the one before the new design.
+    if any("בחרו שפה" in t for t in wait_text("המקש האמצעי|middle key|בחרו שפה")):
+        return wizard_of_lists()
+    time.sleep(1.5)
+    shot("01-setup-opened")
+    ok("בחרו שפה|Choose a language")
+    key("DPAD_UP", "DPAD_UP", "DPAD_UP")  # Hebrew is the first of the four
+    ok("איך קוראים לכם")
+    sh("input text Yair")
+    key("ENTER")
+    wait_text("מאיזה טלפון עוברים")
+    time.sleep(1.5)
+    shot("02-which-phone")
+    for _ in range(4):
+        key("DPAD_LEFT")
+    wait_text("בלי להעביר")
+    ok("בהיר או כהה")
+    ok("גודל הטקסט")
+    ok("מוכן, Yair")
+    shot("03-ready")
+    key("DPAD_CENTER")
+    time.sleep(8)
+
+
+def wizard_of_lists():
     key("DPAD_DOWN", "DPAD_UP")
     shot("01-setup-opened")
     pick("עברית")

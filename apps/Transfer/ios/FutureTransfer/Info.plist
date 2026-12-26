@@ -18,7 +18,7 @@
 	<key>NSCameraUsageDescription</key><string>To scan the code on the new phone's screen.</string>
 	<key>NSLocalNetworkUsageDescription</key><string>To find the new phone and send to it directly.</string>
 	<key>UIAppFonts</key>
-	<array><string>Heebo-Regular.ttf</string><string>Heebo-Medium.ttf</string><string>Heebo-Bold.ttf</string></array>
-	<key>UIUserInterfaceStyle</key><string>Automatic</string>
+	<array><string>Heebo-Regular.ttf</string><string>Heebo-Medium.ttf</string><string>Heebo-Bold.ttf</string><string>Heebo-ExtraBold.ttf</string></array>
+	<key>UIUserInterfaceStyle</key><string>Light</string>
 </dict>
 </plist>

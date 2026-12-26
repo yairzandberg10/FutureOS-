@@ -2,12 +2,11 @@
 <resources>
     <string name="app_name">Future Transfer</string>
     <string name="notification">Moving to Future Phone</string>
-    <string name="welcome_title">Move to Future Phone</string>
-    <string name="welcome_body">Contacts, messages, photos and settings go straight from this phone to the new one. No cloud, no account.</string>
-    <string name="welcome_note">Nothing is deleted from this phone.</string>
+    <string name="welcome_title">Moving to\nFuture Phone</string>
+    <string name="welcome_note">Nothing is deleted here.</string>
     <string name="start">Start</string>
-    <string name="choose_title">What should move?</string>
-    <string name="next">Continue</string>
+    <string name="choose_title">What comes along?</string>
+    <string name="next">Move</string>
     <string name="kind_contacts">Contacts</string>
     <string name="kind_calls">Call history</string>
     <string name="kind_sms">Messages</string>
@@ -29,8 +28,7 @@
     <string name="skip_these">Continue without them</string>
     <string name="blocked_title">Android blocked the permission</string>
     <string name="blocked_body">Open the app\'s settings, tap the three dots at the top and allow restricted settings. Then allow the permissions there.</string>
-    <string name="connect_title">Scan the code</string>
-    <string name="connect_body">It is on the Future Phone\'s screen, in the step for moving from the old phone.</string>
+    <string name="connect_title">Point at the code</string>
     <string name="type_code">Type the code</string>
     <string name="use_camera">Scan with the camera</string>
     <string name="cable_hint">Have a USB-C cable? Connect the two phones.</string>
@@ -38,23 +36,20 @@
     <string name="address_label">Address (only if the phone isn\'t found by itself)</string>
     <string name="connect">Connect</string>
     <string name="code_invalid">The code has 16 letters and digits</string>
-    <string name="cable_title">The cable is connected</string>
-    <string name="cable_body">Tap to move everything over the cable.</string>
+    <string name="cable_title">The cable is in.</string>
     <string name="cable_start">Move over the cable</string>
-    <string name="camera_denied">No access to the camera. You can type the code.</string>
-    <string name="connecting">Connecting to the new phone…</string>
+    <string name="camera_denied">No access to the camera, so type it.</string>
+    <string name="connecting">Connecting</string>
     <string name="connecting_note">If a question about a Wi-Fi network appears, allow it.</string>
     <string name="moving_title">Moving</string>
     <string name="moving_note">You can turn the screen off. Keep the phones close.</string>
     <string name="cancel">Cancel</string>
-    <string name="waiting">Waiting</string>
-    <string name="n_moved">%1$d moved</string>
     <string name="n_of_m">%1$d of %2$d</string>
     <string name="n_existing">%1$d already there</string>
     <string name="n_refused">%1$d not supported</string>
     <string name="n_failed">%1$d didn\'t move</string>
-    <string name="done_title">Everything is on the new phone</string>
-    <string name="done_partial">The transfer is finished</string>
+    <string name="done_title">All moved.</string>
+    <string name="done_partial">Almost all of it moved.</string>
     <string name="finish">Done</string>
     <string name="failed_not_found">The new phone wasn\'t found</string>
     <string name="failed_not_found_body">Check that the transfer screen is open on the Future Phone and that the phones are close, then try again.</string>
@@ -63,4 +58,5 @@
     <string name="failed_disconnected">The connection was lost</string>
     <string name="failed_disconnected_body">What moved is saved. Connect again and it goes on from the same place.</string>
     <string name="try_again">Try again</string>
+    <string name="settings_moved">The settings moved</string>
 </resources>

@@ -24,6 +24,17 @@ final class MoveTests: XCTestCase {
         }
     }
 
+    /// The page moves up for the keyboard, and a tap in that moment misses the field.
+    private func write(_ text: String, in id: String) {
+        let field = app.textFields[id]
+        for _ in 0 ..< 4 {
+            field.tap()
+            let focused = NSPredicate { _, _ in (field.value(forKey: "hasKeyboardFocus") as? Bool) ?? false }
+            if XCTWaiter.wait(for: [expectation(for: focused, evaluatedWith: nil)], timeout: 4) == .completed { break }
+        }
+        field.typeText(text)
+    }
+
     func testMove() throws {
         let code = try XCTUnwrap(ProcessInfo.processInfo.environment["TRANSFER_CODE"], "run through transfer-iphone.sh")
         continueAfterFailure = false
@@ -32,24 +43,27 @@ final class MoveTests: XCTestCase {
         XCTAssertTrue(app.buttons["מתחילים"].waitForExistence(timeout: 30))
         shot("iphone-01-welcome")
         app.buttons["מתחילים"].tap()
-        XCTAssertTrue(app.staticTexts["מה להעביר?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["מה לוקחים?"].waitForExistence(timeout: 10))
         // Music asks a question of its own that a simulator has no answer for.
-        app.switches.element(boundBy: 4).switches.firstMatch.tap()
+        app.buttons["music"].tap()
         sleep(3)
         shot("iphone-02-choose")
-        app.buttons["המשך"].tap()
-        allow(until: app.staticTexts["סרקו את הקוד"])
-        XCTAssertTrue(app.staticTexts["סרקו את הקוד"].waitForExistence(timeout: 20))
+        app.buttons["להעביר"].tap()
+        allow(until: app.staticTexts["כוונו אל הקוד"])
+        XCTAssertTrue(app.staticTexts["כוונו אל הקוד"].waitForExistence(timeout: 20))
         allow(until: nil)
         shot("iphone-03-scan")
         app.buttons["הקלדת הקוד"].tap()
-        app.textFields["code"].tap(); app.textFields["code"].typeText(code)
-        app.textFields["address"].tap(); app.textFields["address"].typeText("127.0.0.1:47800\n")
+        write(code, in: "code")
+        write("127.0.0.1:47800\n", in: "address")
         shot("iphone-04-code")
         app.buttons["התחברות"].tap()
         allow(until: nil)
-        if app.staticTexts["מעביר"].waitForExistence(timeout: 15) { shot("iphone-05-moving") }
+        if app.buttons["ביטול"].waitForExistence(timeout: 15) {
+            for i in 0 ..< 6 where !app.buttons["סיום"].exists { shot("iphone-05-moving-\(i)"); usleep(300_000) }
+        }
         XCTAssertTrue(app.buttons["סיום"].waitForExistence(timeout: 180))
+        sleep(2)
         shot("iphone-06-done")
     }
 }

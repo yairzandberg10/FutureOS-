@@ -5,7 +5,7 @@ Three programs over one encrypted conversation. Nothing goes through a server, a
 | Folder | What | Runs on |
 |---|---|---|
 | `protocol/` | pairing, encryption, messages, file checks, Bluetooth and USB formats (pure Kotlin, tested without a phone) | both sides |
-| `android/` | the companion app for the old phone (`com.future.transfer`, Android 7 and up) | Galaxy, Xiaomi, other Android |
+| `android/` | the companion app for the old phone (`com.future.transfer`, Android 7 and up) | any Android phone |
 | `ios/` | the same for an iPhone (iOS 16 and up) | iPhone |
 | [`../Setup/`](../Setup/) | the first setup of Future Phone, and the receiving side. Opened by the launcher on first start, and later from Settings | Future Phone |
 
@@ -15,7 +15,7 @@ The companion apps are not part of the phone: they are three levels deep, so `bu
 
 Yes = by itself. Hand = the person does a step, described in the setup. No = the old phone gives no way.
 
-| | Android with the app | iPhone | Nokia, Navi C1, other keypad phones |
+| | Android with the app | iPhone | Nokia, Navi C1 |
 |---|---|---|---|
 | Contacts | Yes | Yes (app or Bluetooth) | Bluetooth; Hand: SIM, or sending contact cards |
 | Call history | Yes | Bluetooth | Bluetooth, if the phone shares it |
@@ -32,6 +32,14 @@ Yes = by itself. Hand = the person does a step, described in the setup. No = the
 | Alarms, Wi-Fi passwords, app data, accounts | No (Android keeps them from other apps) | No | No |
 
 Language and name are chosen in the setup itself.
+
+The setup asks about four kinds of phones: Android, iPhone, Nokia and Navi C1.
+
+## The look
+
+One bright studio for the setup and both apps: one thing on a screen, large Heebo letters, and red only for light and progress. The pictures of the phones are renders of the case model, not photos, and are replaced all together: `phone-transfer/design/src` in the project files holds the scenes and the two scripts (`jobs.py` renders, `app_assets.py` cuts the pictures to size, puts them in the three apps and writes `ui/Art.kt` with their places). Nothing else has to change when the model does.
+
+The setup is drawn in the pixels of the phone's screen (640 by 960) and takes the keys itself (`ui/Stage.kt`): arrows change the answer, the middle key gives it, back returns.
 
 ## Ways to connect
 
