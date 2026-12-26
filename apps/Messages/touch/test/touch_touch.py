@@ -113,6 +113,7 @@ for i in range(6):
     if delay is None:
         break
     if i == 0:
+        b.shot("31-heads-up"); time.sleep(8)  # the pop-up is gone, and the message is in the list
         b.sh("cmd statusbar expand-notifications"); b.shot("31-notification"); b.sh("cmd statusbar collapse")
     if i >= 3:
         b.key("WAKEUP"); b.sh("wm dismiss-keyguard")

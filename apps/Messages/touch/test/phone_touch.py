@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A Future Phone (keys only, no Google services) and an ordinary Android phone with the touch build.
 The main question: Messages is closed and shows no permanent notification. Do messages still come at once?"""
-import json, os, subprocess, sys, time
+import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
@@ -125,25 +125,15 @@ p.shot("20-thread")
 t.close_app()
 p.type("Hi")
 p.shot("21-written")
-# Compose lets the arrows of a real keypad leave a text field, and keeps those of "adb input" inside it.
-# So this press comes from a keypad that Android's own uinput tool plugs in, with the arrows and OK, like the phone's.
-keypad = [{"id": 1, "command": "register", "name": "Keypad", "vid": 0x18d1, "pid": 0x2c40, "bus": "usb",
-           "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": [103, 105, 106, 108, 353, 28]}]},
-          {"id": 1, "command": "delay", "duration": 3000},
-          {"id": 1, "command": "inject", "events": [1, 105, 1, 0, 0, 0]},
-          {"id": 1, "command": "delay", "duration": 50},
-          {"id": 1, "command": "inject", "events": [1, 105, 0, 0, 0, 0]},
-          {"id": 1, "command": "delay", "duration": 20000}]
-with open("/tmp/keypad.json", "w") as f:
-    f.write("\n".join(json.dumps(x) for x in keypad))
-p.adb("push", "/tmp/keypad.json", "/data/local/tmp/keypad.json")
-plugged = subprocess.Popen(["adb", "-s", p.serial, "shell", "uinput", "/data/local/tmp/keypad.json"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-time.sleep(5)
-print(p.sh("dumpsys input | grep -A2 ': Keypad'"))
+# On the phone the left arrow goes from the text to the send button (docs/QA-REPORT.md). Compose lets only a real
+# keypad out of a text field that way, so here the button is reached from above: up to "call", and down.
+for _ in range(8):
+    if "התקשר" in focus(p):
+        break
+    p.key("DPAD_UP")
+p.key("DPAD_DOWN")
 print("focus before sending:", focus(p))
-if "שלח" not in focus(p):
-    plugged.wait(40)
-    print("uinput:", plugged.stdout.read().decode(errors="replace")[:600])
+p.shot("21-before-sending")
 s = time.time()
 p.key("DPAD_CENTER")
 delay = t.alert_after("Hi", s, 60)
