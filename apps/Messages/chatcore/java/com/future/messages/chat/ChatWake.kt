@@ -58,7 +58,10 @@ internal object ChatWake {
     }
 
     /** חוסם - לקרוא מ-thread רקע. */
-    fun send(address: Address): Result = post("$ORIGIN/wp/${address.token}", address)
+    fun send(address: Address): Result {
+        val first = post("$ORIGIN/fcm/send/${address.token}", address)
+        return if (first == Result.SENT) first else post("$ORIGIN/wp/${address.token}", address)
+    }
 
     private fun post(url: String, address: Address): Result {
         val connection = URL(url).openConnection() as HttpURLConnection
