@@ -4,12 +4,11 @@
     <string name="notification">מעביר ל-Future Phone</string>
 
     <string name="welcome_title">עוברים\nל-Future Phone</string>
-    <string name="welcome_body">אנשי הקשר, ההודעות, התמונות וההגדרות עוברים ישר מהטלפון הזה לחדש, בלי ענן ובלי חשבון.</string>
-    <string name="welcome_note">כלום לא נמחק מהטלפון הזה.</string>
+    <string name="welcome_note">כאן לא נמחק כלום.</string>
     <string name="start">מתחילים</string>
 
-    <string name="choose_title">מה להעביר?</string>
-    <string name="next">המשך</string>
+    <string name="choose_title">מה לוקחים?</string>
+    <string name="next">להעביר</string>
     <string name="kind_contacts">אנשי קשר</string>
     <string name="kind_calls">יומן שיחות</string>
     <string name="kind_sms">הודעות</string>
@@ -32,40 +31,37 @@
     <string name="blocked_title">אנדרואיד חסם את האישור</string>
     <string name="blocked_body">פתחו את הגדרות האפליקציה, לחצו על שלוש הנקודות למעלה ואשרו הגדרות מוגבלות. אחר כך אשרו שם את ההרשאות.</string>
 
-    <string name="connect_title">סרקו את הקוד</string>
-    <string name="connect_body">הקוד מופיע במסך של ה-Future Phone, בשלב ההעברה מהטלפון הישן.</string>
+    <string name="connect_title">כוונו אל הקוד</string>
     <string name="type_code">הקלדת הקוד</string>
     <string name="use_camera">סריקה במצלמה</string>
-    <string name="cable_hint">יש כבל USB-C? חברו בין שני הטלפונים.</string>
+    <string name="cable_hint">יש כבל USB-C? חברו את שני הטלפונים.</string>
     <string name="code_label">הקוד מהמסך של הטלפון החדש</string>
     <string name="address_label">כתובת (רק אם הטלפון לא נמצא לבד)</string>
     <string name="connect">התחברות</string>
     <string name="code_invalid">בקוד יש 16 אותיות וספרות</string>
-    <string name="cable_title">הכבל מחובר</string>
-    <string name="cable_body">לחצו כדי להעביר דרך הכבל.</string>
+    <string name="cable_title">הכבל מחובר.</string>
     <string name="cable_start">העברה בכבל</string>
-    <string name="camera_denied">אין גישה למצלמה. אפשר להקליד את הקוד.</string>
+    <string name="camera_denied">אין גישה למצלמה, אז מקלידים.</string>
 
-    <string name="connecting">מתחבר לטלפון החדש…</string>
+    <string name="connecting">מתחברים</string>
     <string name="connecting_note">אם מופיעה שאלה על רשת Wi-Fi, אשרו אותה.</string>
     <string name="moving_title">מעביר</string>
     <string name="moving_note">אפשר לכבות את המסך. השאירו את הטלפונים קרובים.</string>
     <string name="cancel">ביטול</string>
-    <string name="waiting">ממתין</string>
-    <string name="n_moved">%1$d עברו</string>
     <string name="n_of_m">%1$d מתוך %2$d</string>
     <string name="n_existing">%1$d כבר היו שם</string>
     <string name="n_refused">%1$d לא נתמכים</string>
     <string name="n_failed">%1$d לא עברו</string>
 
-    <string name="done_title">הכול בטלפון החדש</string>
-    <string name="done_partial">ההעברה הסתיימה</string>
+    <string name="done_title">הכול עבר.</string>
+    <string name="done_partial">כמעט הכול עבר.</string>
     <string name="finish">סיום</string>
-    <string name="failed_not_found">הטלפון החדש לא נמצא</string>
+    <string name="failed_not_found">לא מצאנו את הטלפון החדש</string>
     <string name="failed_not_found_body">בדקו שמסך ההעברה פתוח ב-Future Phone ושהטלפונים קרובים, ונסו שוב.</string>
     <string name="failed_code">הקוד לא מתאים</string>
     <string name="failed_code_body">הקוד בטלפון החדש מתחלף. סרקו את הקוד שמופיע שם עכשיו.</string>
     <string name="failed_disconnected">החיבור נותק</string>
     <string name="failed_disconnected_body">מה שעבר נשמר. התחברו שוב וההעברה תמשיך מאותו מקום.</string>
     <string name="try_again">ניסיון נוסף</string>
+    <string name="settings_moved">ההגדרות עברו</string>
 </resources>

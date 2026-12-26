@@ -1,161 +1,124 @@
 package com.future.setup.ui
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.future.setup.s
-import com.future.sharednav.icons.FutureIcons
 
-/** A way to bring things from an old phone: what it brings, and what to do on the old phone first. */
-class Route(val kind: Kind, val icon: ImageVector, val title: String, val brings: String, val steps: List<String>) {
+/** What the picture beside a step shows. */
+sealed interface Shown {
+    /** The two phones, and what is on their displays. */
+    class Phones(val link: Link = Link.NONE, val old: Display = Display.WALL, val new: Display = Display.WALL) : Shown
+    /** The old keypad phone from close, with the menu to look for in it. */
+    class Menu(val title: String, val rows: List<String>, val at: Int) : Shown
+    /** The SIM card goes from one phone to the other. */
+    data object Sim : Shown
+}
+
+/** One thing to do on the old phone: a few words, and the picture of it. */
+class Step(val text: String, val note: String?, val shown: Shown)
+
+/** A way to bring things from an old phone: its name, what it brings, and what to do on the old phone first. */
+class Route(val kind: Kind, val title: String, val note: String, val link: Link, val steps: List<Step>) {
     enum class Kind { APP, APP_CABLE, FILES_CABLE, BLUETOOTH, SIM, CARDS }
 }
 
-class Source(val id: String, val title: String, val icon: ImageVector, val routes: List<Route>)
+class Source(val id: String, val title: String, val note: String, val routes: List<Route>)
 
-/** Only ways that were found to exist on that phone (docs in apps/Transfer/README.md). The fullest one is first. */
+/**
+ * The four kinds of old phones the setup asks about, and only ways that were found to exist on them (apps/Transfer/README.md).
+ * The fullest way is first.
+ */
 object Guides {
-    private const val APP = "Future Transfer"
-
     fun all(): List<Source> = listOf(
-        Source("iphone", s("אייפון"), FutureIcons.Smartphone, listOf(iphoneApp(), bluetooth(iphoneBluetooth()), iphoneCable())),
-        android("galaxy", s("סמסונג גלקסי"), s("בסמסונג: הגדרות > חיבורים > בלוטות'.")),
-        android("xiaomi", s("שיאומי, רדמי או POCO"), s("בשיאומי: הגדרות > בלוטות'.")),
-        android("android", s("טלפון אנדרואיד אחר"), null),
-        keypad("nokia", s("נוקיה"), nokiaSim(), nokiaCards()),
-        keypad("navi", s("נבי C1"), null, naviCards()),
-        keypad("keypad", s("טלפון מקשים אחר"), keypadSim(), keypadCards()),
+        Source("android", s("אנדרואיד"), s("כמעט הכול עובר"), listOf(androidApp(), androidAppCable(), bluetooth(androidBluetooth()), androidFiles())),
+        Source("iphone", s("אייפון"), s("אנשי קשר, תמונות, יומן וקבצים"), listOf(iphoneApp(), bluetooth(iphoneBluetooth()), iphoneCable())),
+        Source("nokia", s("נוקיה"), s("אנשי קשר"), listOf(bluetooth(keypadBluetooth()), sim(), cards(), keypadCable())),
+        Source("navi", s("נבי C1"), s("אנשי קשר"), listOf(bluetooth(keypadBluetooth()), cards(), keypadCable())),
     )
 
-    // ---------- Android ----------
+    // ---------- with the app ----------
 
-    private fun android(id: String, title: String, where: String?) = Source(
-        id, title, FutureIcons.Smartphone,
+    private fun install(store: String) = Step(s("התקינו בו את Future Transfer"), store, Shown.Phones(old = Display.STORE))
+
+    private fun androidApp() = Route(
+        Route.Kind.APP, "Wi-Fi", s("עם האפליקציה. הכול עובר"), Link.WIFI,
         listOf(
-            Route(
-                Route.Kind.APP, FutureIcons.Wifi, s("עם האפליקציה, בלי כבל"),
-                s("אנשי קשר, שיחות, הודעות, יומן, הגדרות, תמונות, סרטונים, מוזיקה ומסמכים"),
-                listOf(
-                    s("התקינו בטלפון הישן את {0} מ-Google Play.", APP),
-                    s("פתחו אותה ובחרו מה להעביר."),
-                    s("אשרו את ההרשאות שהיא מבקשת. בלעדיהן אי אפשר לקרוא את הנתונים."),
-                    s("לחצו כאן על התחלה וסרקו את הקוד שיופיע."),
-                ),
-            ),
-            Route(
-                Route.Kind.APP_CABLE, FutureIcons.Link, s("עם האפליקציה וכבל USB-C"),
-                s("הכול, כמו בלי כבל, ובדרך כלל מהר יותר"),
-                listOf(
-                    s("התקינו בטלפון הישן את {0} מ-Google Play.", APP),
-                    s("לחצו כאן על התחלה, ואז חברו את שני הטלפונים בכבל USB-C."),
-                    s("בטלפון הישן תופיע שאלה אם לפתוח את {0}. אשרו.", APP),
-                    s("אם כלום לא קורה, נתקו את הכבל וחברו שוב."),
-                ),
-            ),
-            Route(
-                Route.Kind.FILES_CABLE, FutureIcons.Folder, s("רק כבל, בלי אפליקציה"),
-                s("תמונות, סרטונים, מוזיקה ומסמכים"),
-                listOf(
-                    s("לחצו כאן על התחלה, ואז חברו את שני הטלפונים בכבל USB-C."),
-                    s("בטלפון הישן פתחו את ההתראה על חיבור ה-USB ובחרו העברת קבצים."),
-                    s("אם יש שם בחירה מי שולט בחיבור, בחרו במכשיר המחובר."),
-                    s("אנשי קשר עוברים אם ייצאתם אותם קודם לקובץ באפליקציית אנשי הקשר."),
-                ),
-            ),
-            bluetooth(listOfNotNull(where) + commonBluetooth()),
+            install(s("מ-Google Play")),
+            Step(s("פתחו ובחרו מה להעביר"), s("ואשרו את ההרשאות שהיא מבקשת"), Shown.Phones(old = Display.CHOICES)),
         ),
     )
 
-    private fun bluetooth(steps: List<String>) = Route(
-        Route.Kind.BLUETOOTH, FutureIcons.Bluetooth, s("בלוטות', בלי אפליקציה"), s("אנשי קשר, יומן שיחות והודעות שהטלפון משתף"), steps,
+    private fun androidAppCable() = Route(
+        Route.Kind.APP_CABLE, s("כבל USB-C"), s("עם האפליקציה. הדרך המהירה"), Link.CABLE, listOf(install(s("מ-Google Play"))),
     )
-
-    private fun commonBluetooth() = listOf(
-        s("הפעילו בלוטות' בטלפון הישן והשאירו את המסך שלו פתוח."),
-        s("לחצו כאן על התחלה ובחרו את הטלפון הישן ברשימה."),
-        s("אותו מספר יופיע בשני הטלפונים. אשרו בשניהם."),
-        s("הטלפון הישן ישאל אם לשתף אנשי קשר והודעות. אשרו."),
-    )
-
-    // ---------- iPhone ----------
 
     private fun iphoneApp() = Route(
-        Route.Kind.APP, FutureIcons.Wifi, s("עם האפליקציה לאייפון"), s("אנשי קשר, יומן, תמונות, סרטונים, מוזיקה וקבצים שתבחרו"),
+        Route.Kind.APP, "Wi-Fi", s("עם האפליקציה לאייפון"), Link.WIFI,
         listOf(
-            s("התקינו באייפון את {0} מ-App Store.", APP),
-            s("פתחו אותה, בחרו מה להעביר ואשרו גישה."),
-            s("לחצו כאן על התחלה וסרקו את הקוד שיופיע."),
-            s("השאירו את האפליקציה פתוחה עד הסוף. אפל עוצרת אותה כשיוצאים ממנה."),
-            s("שיחות והודעות אפל לא נותנת לאפליקציות. אותן מעבירים אחר כך בבלוטות'."),
+            install(s("מ-App Store")),
+            Step(s("פתחו ובחרו מה להעביר"), s("השאירו אותה פתוחה עד הסוף"), Shown.Phones(old = Display.CHOICES)),
         ),
     )
 
-    private fun iphoneBluetooth() = listOf(
-        s("באייפון פתחו הגדרות > Bluetooth והישארו במסך הזה."),
-        s("לחצו כאן על התחלה ובחרו את האייפון ברשימה."),
-        s("אותו מספר יופיע בשני הטלפונים. אשרו בשניהם."),
-        s("באייפון לחצו על ה-i ליד Future Phone, והפעילו סנכרון אנשי קשר והצגת התראות."),
-        s("אם לא הגיעו הודעות או שיחות, הפעילו את שתי האפשרויות ונסו שוב."),
+    // ---------- cable only ----------
+
+    private fun androidFiles() = Route(
+        Route.Kind.FILES_CABLE, s("רק כבל"), s("תמונות, מוזיקה ומסמכים"), Link.CABLE,
+        listOf(Step(s("פתחו את הנעילה שלו"), s("בהתראה על ה-USB בחרו העברת קבצים"), Shown.Phones(Link.CABLE))),
     )
 
     private fun iphoneCable() = Route(
-        Route.Kind.FILES_CABLE, FutureIcons.Image, s("רק כבל, בלי אפליקציה"), s("תמונות וסרטונים"),
+        Route.Kind.FILES_CABLE, s("רק כבל"), s("תמונות וסרטונים"), Link.CABLE,
         listOf(
-            s("אייפון 15 ומעלה: כבל USB-C. אייפון ישן יותר: כבל Lightning ל-USB-C."),
-            s("פתחו את נעילת האייפון, לחצו כאן על התחלה וחברו את הכבל."),
-            s("באייפון אשרו לסמוך על המכשיר המחובר."),
-            s("אם כלום לא קורה, השתמשו באפליקציה. לא כל אייפון נפתח בכבל לטלפון אחר."),
+            Step(s("פתחו את נעילת האייפון"), s("לאייפון 14 ומטה צריך כבל Lightning ל-USB-C"), Shown.Phones(Link.CABLE)),
+            Step(s("אשרו לסמוך על המכשיר"), s("אם כלום לא קורה, עברו לאפליקציה"), Shown.Phones(Link.CABLE)),
         ),
+    )
+
+    private fun keypadCable() = Route(
+        Route.Kind.FILES_CABLE, s("כבל USB"), s("תמונות ומוזיקה"), Link.CABLE,
+        listOf(Step(s("בחרו בו העברת קבצים"), s("או MTP. בתור כונן אחסון זה לא יעבוד"), Shown.Phones(Link.CABLE))),
+    )
+
+    // ---------- Bluetooth ----------
+
+    private fun bluetooth(steps: List<Step>) = Route(Route.Kind.BLUETOOTH, s("בלוטות'"), s("בלי אפליקציה, גם שיחות והודעות"), Link.DOTS, steps)
+
+    private fun number(note: String) = Step(s("אשרו את אותו המספר"), note, Shown.Phones(Link.DOTS, new = Display.NUMBER))
+
+    private fun androidBluetooth() = listOf(
+        Step(s("הפעילו בו בלוטות'"), s("והשאירו את המסך הזה פתוח"), Shown.Phones(Link.DOTS)),
+        number(s("בשני הטלפונים, וגם את השיתוף")),
+    )
+
+    private fun iphoneBluetooth() = listOf(
+        Step(s("פתחו בו הגדרות, Bluetooth"), s("והישארו במסך הזה"), Shown.Phones(Link.DOTS)),
+        number(s("בשני הטלפונים")),
+        Step(s("לחצו על ה-i ליד Future Phone"), s("והפעילו סנכרון אנשי קשר והצגת התראות"), Shown.Phones(Link.DOTS)),
+    )
+
+    private fun keypadBluetooth() = listOf(
+        Step(s("הפעילו בו בלוטות'"), null, Shown.Menu(s("הגדרות"), listOf(s("תצוגה"), s("צלילים"), s("בלוטות'")), 2)),
+        number(s("אם הוא לא שואל כלום, חזרו ובחרו דרך אחרת")),
     )
 
     // ---------- keypad phones ----------
 
-    private fun keypad(id: String, title: String, sim: List<String>?, cards: List<String>) = Source(
-        id, title, FutureIcons.Dialpad,
-        listOfNotNull(
-            bluetooth(commonBluetooth() + s("אם הטלפון הישן לא שאל כלום או שלא עבר דבר, חזרו ובחרו דרך אחרת.")),
-            sim?.let { Route(Route.Kind.SIM, FutureIcons.SimCard, s("דרך כרטיס ה-SIM"), s("שמות ומספרים"), it) },
-            Route(Route.Kind.CARDS, FutureIcons.Contacts, s("שליחת אנשי קשר"), s("אנשי הקשר ששלחתם בבלוטות'"), cards),
-            Route(
-                Route.Kind.FILES_CABLE, FutureIcons.Link, s("כבל USB"), s("תמונות ומוזיקה, אם הטלפון משתף קבצים בכבל"),
-                listOf(
-                    s("לחצו כאן על התחלה, ואז חברו את שני הטלפונים בכבל."),
-                    s("אם הטלפון הישן שואל, בחרו העברת קבצים או MTP."),
-                    s("טלפונים שמתחברים רק ככונן אחסון לא יעברו כאן."),
-                ),
-            ),
+    private fun sim() = Route(
+        Route.Kind.SIM, s("כרטיס SIM"), s("שמות ומספרים"), Link.NONE,
+        listOf(
+            Step(s("פתחו אנשי קשר"), null, Shown.Menu(s("תפריט"), listOf(s("הודעות"), s("יומן שיחות"), s("אנשי קשר"), s("גלריה")), 2)),
+            Step(s("אפשרויות, העתקה"), null, Shown.Menu(s("אפשרויות"), listOf(s("הוספת איש קשר"), s("מחיקה"), s("העתקת אנשי קשר")), 2)),
+            Step(s("מהטלפון ל-SIM"), s("נכנסים בו בערך 250 אנשי קשר"), Shown.Menu(s("העתקה"), listOf(s("מ-SIM לטלפון"), s("מהטלפון ל-SIM")), 1)),
+            Step(s("העבירו את ה-SIM לכאן"), s("כבו קודם את שני הטלפונים"), Shown.Sim),
         ),
     )
 
-    private fun nokiaSim() = listOf(
-        s("בנוקיה פתחו אנשי קשר > אפשרויות > העתקת אנשי קשר."),
-        s("בחרו להעתיק מהטלפון ל-SIM."),
-        s("כבו את שני הטלפונים והעבירו את ה-SIM לטלפון הזה."),
-        s("הדליקו, חזרו לכאן ולחצו על התחלה."),
-        s("ב-SIM נכנסים כ-250 אנשי קשר, עם מספר אחד לכל אחד."),
-    )
-
-    private fun keypadSim() = listOf(
-        s("בטלפון הישן פתחו אנשי קשר > אפשרויות, וחפשו העתקה ל-SIM."),
-        s("כבו את שני הטלפונים והעבירו את ה-SIM לטלפון הזה."),
-        s("הדליקו, חזרו לכאן ולחצו על התחלה."),
-        s("ב-SIM נכנסים כ-250 אנשי קשר, עם מספר אחד לכל אחד."),
-    )
-
-    private fun nokiaCards() = listOf(
-        s("בנוקיה עמדו על איש קשר ובחרו אפשרויות > שיתוף > Bluetooth."),
-        s("בחרו ב-Future Phone, ואשרו כאן את הקובץ שמתקבל."),
-        s("כשסיימתם לשלוח, לחצו כאן על התחלה. כל הכרטיסים ייכנסו יחד."),
-    )
-
-    private fun naviCards() = listOf(
-        s("בנבי C1 פתחו איש קשר ובחרו באפשרויות שליחה בבלוטות'."),
-        s("בחרו ב-Future Phone, ואשרו כאן את הקובץ שמתקבל."),
-        s("כשסיימתם לשלוח, לחצו כאן על התחלה. כל הכרטיסים ייכנסו יחד."),
-        s("הודעות: בנבי אפשר לייצא אותן לקובץ טקסט, מהגדרות ההודעות. הקובץ נקרא, אבל לא נכנס לשיחות כאן."),
-    )
-
-    private fun keypadCards() = listOf(
-        s("בטלפון הישן עמדו על איש קשר, וחפשו באפשרויות שיתוף או שליחה בבלוטות'."),
-        s("בחרו ב-Future Phone, ואשרו כאן את הקובץ שמתקבל."),
-        s("כשסיימתם לשלוח, לחצו כאן על התחלה. כל הכרטיסים ייכנסו יחד."),
+    private fun cards() = Route(
+        Route.Kind.CARDS, s("שליחת אנשי קשר"), s("אחד אחד, בבלוטות'"), Link.DOTS,
+        listOf(
+            Step(s("פתחו איש קשר"), null, Shown.Menu(s("אנשי קשר"), listOf(s("אבא"), s("דוד המלך"), s("משה כהן")), 1)),
+            Step(s("שלחו בבלוטות'"), null, Shown.Menu(s("אפשרויות"), listOf(s("התקשרות"), s("עריכה"), s("שליחה בבלוטות'")), 2)),
+            Step(s("בחרו Future Phone"), null, Shown.Menu(s("מכשירים"), listOf("Future Phone", s("רכב")), 0)),
+            Step(s("אשרו כאן את הקובץ"), s("סיימתם לשלוח? לחצו על המקש האמצעי"), Shown.Phones(Link.DOTS, new = Display.ACCEPT)),
+        ),
     )
 }
