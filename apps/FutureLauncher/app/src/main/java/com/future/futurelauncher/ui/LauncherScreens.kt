@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.future.futurelauncher.DefaultApps
 import com.future.futurelauncher.DeveloperApps
+import com.future.futurelauncher.FirstSetup
 import com.future.sharednav.components.ConfirmDialog
 import com.future.sharednav.components.EmptyState
 import com.future.sharednav.components.FutureCard
@@ -275,6 +276,7 @@ fun AppPickerScreen(
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                 .filter { !restrictToDefaultApps || DefaultApps.isDefault(it.activityInfo.packageName) }
                 .filter { devMode || !DeveloperApps.isDeveloperOnly(it.activityInfo.packageName) }
+                .filter { !FirstSetup.iconHidden(context, it.activityInfo.packageName) }
                 .map { info ->
                     LauncherItem.App(
                         id = "app:${info.activityInfo.packageName}/${info.activityInfo.name}",

@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- הסטאפ הראשוני של הטלפון, והקליטה של הנתונים מהטלפון הישן. חתומה במפתח הפלטפורמה ב-ROM
-         (aosp/tree/apps.tsv), ולכן מקבלת את ההרשאות שלמטה בלי שאלות. אין לה אייקון במסך הבית:
+         (aosp/tree/apps.tsv), ולכן מקבלת את ההרשאות שלמטה בלי שאלות. בטלפון חדש אין לה אייקון:
          מסך הבית פותח אותה בהפעלה הראשונה, וההגדרות פותחות את ההעברה אחר כך. -->
     <queries>
         <package android:name="com.future.futureui" />
@@ -81,6 +81,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- הסמל במסך הבית, רק בטלפון שכבר בשימוש והסטאפ הותקן בו (SetupState.guest): שם עוברים על המסכים כמה
+             פעמים שרוצים, ושום תשובה לא נשמרת. בטלפון חדש מסך הבית לא מציג אותו (FutureLauncher FirstSetup.kt). -->
+        <activity-alias
+            android:name=".Look"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/look_name"
+            android:targetActivity=".SetupActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <service
             android:name=".receive.ReceiverService"
             android:exported="false" />

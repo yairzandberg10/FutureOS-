@@ -88,6 +88,18 @@ class UpdatePolicyTest {
         assertEquals(UpdatePolicy.Rejection.UnsupportedKind, UpdatePolicy.checkOffer(offer(kind = "ota"), 1))
     }
 
+    /** The list may bring a new app only when the app itself names it. Everything else about it is checked the same. */
+    @Test
+    fun onlyTheSetupMayBeNew() {
+        assertNull(UpdatePolicy.checkOffer(offer(pkg = "com.future.setup"), null))
+        assertNull(UpdatePolicy.checkOffer(offer(pkg = "com.future.setup"), 10))
+        assertEquals(UpdatePolicy.Rejection.NotNewer, UpdatePolicy.checkOffer(offer(pkg = "com.future.setup"), 20))
+        assertEquals(UpdatePolicy.Rejection.NotInstalled, UpdatePolicy.checkOffer(offer(pkg = "com.future.terminal"), null))
+        assertEquals(UpdatePolicy.Rejection.BadHash, UpdatePolicy.checkOffer(offer(pkg = "com.future.setup", sha = "x"), null))
+        assertEquals(UpdatePolicy.Rejection.BadPath, UpdatePolicy.checkOffer(offer(pkg = "com.future.setup", path = "https://evil.example/x.apk"), null))
+        assertEquals(setOf("com.future.setup"), UpdatePolicy.NEW_APPS.keys)
+    }
+
     @Test
     fun distOffersOnlyFromTheReleaseOfThisRepo() {
         val ok = "https://github.com/yairzandberg10/FutureOS-/releases/download/apks/Camera-205.apk"

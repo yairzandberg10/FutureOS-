@@ -72,7 +72,7 @@ val LANGUAGES = listOf(
 
 /** The phone wakes up: light passes over its keys, and the middle one starts to glow. */
 @Composable
-fun Hello(film: Film, onNext: () -> Unit) {
+fun Hello(film: Film, onLeave: (() -> Unit)?, onNext: () -> Unit) {
     val studio = LocalStudio.current
     var word by remember { mutableIntStateOf(-1) }
     var gone by remember { mutableStateOf(false) }
@@ -108,8 +108,8 @@ fun Hello(film: Film, onNext: () -> Unit) {
         }
         true
     }
-    // Here there's nowhere to go back to.
-    BackHandler { }
+    // On a new phone there's nowhere to go back to.
+    BackHandler { if (!gone) onLeave?.invoke() }
     Box(Modifier.fillMaxSize()) {
         LANGUAGES.forEachIndexed { i, l -> HelloWord(l, i == word && !gone) }
     }

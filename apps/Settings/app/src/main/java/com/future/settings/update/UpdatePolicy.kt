@@ -125,14 +125,21 @@ object UpdatePolicy {
     fun isDistOffer(offer: Offer): Boolean = DIST_PATH_RE.matches(offer.path)
 
     /**
+     * אפליקציות FutureOS חדשות שמותר להתקין מהרשימה גם כשהן עוד לא בטלפון, והשם שמוצג עד אז. רשימה סגורה בקוד:
+     * manifest, גם חתום, לא יכול להוסיף לטלפון אפליקציה אחרת. כל שאר הבדיקות זהות (hash, גודל, חתימה כמו Settings).
+     * הסטאפ נמצא מראש בכל טלפון שנמכר, ולכן זה נוגע רק לטלפון שהיה בשימוש לפניו.
+     */
+    val NEW_APPS: Map<String, String> = mapOf("com.future.setup" to "סטאפ ראשוני")
+
+    /**
      * בודק הצעה אחת מול מה שמותקן. installedVersionCode = null כשהחבילה לא מותקנת:
-     * המנוע מעדכן רק אפליקציות קיימות, ולא מתקין אפליקציות חדשות.
+     * המנוע מעדכן אפליקציות קיימות, ומתקין אפליקציה חדשה רק מתוך [NEW_APPS].
      */
     fun checkOffer(offer: Offer, installedVersionCode: Long?): Rejection? = when {
         offer.kind != "apk" -> Rejection.UnsupportedKind
         !FUTURE_PKG_RE.matches(offer.pkg) -> Rejection.NotFuturePackage
-        installedVersionCode == null -> Rejection.NotInstalled
-        offer.versionCode <= installedVersionCode -> Rejection.NotNewer
+        installedVersionCode == null && offer.pkg !in NEW_APPS -> Rejection.NotInstalled
+        offer.versionCode <= (installedVersionCode ?: 0L) -> Rejection.NotNewer
         offer.size <= 0 || offer.size > MAX_SIZE -> Rejection.BadSize
         !SHA_RE.matches(offer.sha256) -> Rejection.BadHash
         !PATH_RE.matches(offer.path) && !DIST_PATH_RE.matches(offer.path) -> Rejection.BadPath

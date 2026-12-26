@@ -79,6 +79,14 @@ class Studio(val context: Context) {
         BitmapFactory.decodeResource(context.resources, res, BitmapFactory.Options().apply { inScaled = false }).asImageBitmap()
     }
 
+    /** Reads the pictures of the room before they're asked for: reading one while a scene comes in would hold it. */
+    fun warmUp() {
+        for (r in listOf(
+            R.drawable.studio_glow, R.drawable.studio_bg_light, R.drawable.studio_pair_new, R.drawable.studio_pair_android, R.drawable.studio_pair_iphone,
+            R.drawable.studio_pair_nokia, R.drawable.studio_pair_navi, R.drawable.studio_look_light, R.drawable.studio_look_dark, R.drawable.studio_bg_dark,
+        )) image(r)
+    }
+
     fun set(p: Picture) { base = p; top = null; if (p is Still) dark = p.dark }
 
     suspend fun fade(p: Picture, ms: Int = 320) = change(p, null, tween(ms, easing = FutureMotion.EasingStandard))
@@ -112,15 +120,37 @@ class Film(private val context: Context, private val name: String, private val c
     var frame by mutableStateOf<Bitmap?>(null)
         private set
     private val ready = ConcurrentHashMap<Int, Bitmap>()
+    /** Pictures that are off the screen lend their memory to the next ones, so the film doesn't leave work for the garbage collector. */
+    private val spare = java.util.concurrent.ConcurrentLinkedQueue<Bitmap>()
+    private val leaving = ArrayDeque<Bitmap>()
+    private val reads = java.util.concurrent.atomic.AtomicInteger()
+    private val readNanos = java.util.concurrent.atomic.AtomicLong()
 
-    private fun read(i: Int): Bitmap? = runCatching {
-        context.assets.open("studio/${name}_%02d.jpg".format(java.util.Locale.ROOT, i)).use { BitmapFactory.decodeStream(it) }
-    }.getOrNull()
+    private fun read(i: Int): Bitmap? {
+        val start = System.nanoTime()
+        fun decode(into: Bitmap?) = runCatching {
+            context.assets.open("studio/${name}_%02d.jpg".format(java.util.Locale.ROOT, i)).use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inMutable = true; inBitmap = into })
+            }
+        }.getOrNull()
+        val used = spare.poll()
+        return (used?.let(::decode) ?: decode(null)).also { reads.incrementAndGet(); readNanos.addAndGet(System.nanoTime() - start) }
+    }
+
+    private fun show(b: Bitmap) {
+        val old = frame
+        if (old === b) return
+        frame = b
+        if (old == null) return
+        leaving.addLast(old)
+        // The one that was just replaced may still be on its way to the screen.
+        while (leaving.size > 2) spare.offer(leaving.removeFirst())
+    }
 
     /** Puts the first picture up and reads the next ones. */
     suspend fun prepare(first: Int = 0) = withContext(Dispatchers.Default) {
         for (i in first until min(first + AHEAD, count)) if (!ready.containsKey(i)) read(i)?.let { ready[i] = it }
-        if (frame == null) frame = ready[first]
+        if (frame == null) frame = ready.remove(first)
     }
 
     suspend fun play(from: Int = 0, to: Int = count - 1, ms: Int) = coroutineScope {
@@ -135,15 +165,23 @@ class Film(private val context: Context, private val name: String, private val c
             }
         }
         var start = 0L
+        val shown = HashSet<Int>()
         while (true) {
             val t = withFrameNanos { if (start == 0L) start = it; ((it - start) / 1_000_000f / ms).coerceIn(0f, 1f) }
             now = from + ((to - from) * t + 0.5f).toInt()
             // The newest one that is ready and isn't ahead of its time.
             val best = ready.keys.filter { it in from..now }.maxOrNull()
-            if (best != null) { frame = ready[best]; ready.keys.filter { it < best }.forEach { ready.remove(it) } }
-            if (t >= 1f && (best == to || !reader.isActive)) break
+            if (best != null) {
+                shown += best
+                ready.remove(best)?.let(::show)
+                ready.keys.filter { it < best }.forEach { i -> ready.remove(i)?.let(spare::offer) }
+            }
+            if (t >= 1f && (to in shown || !reader.isActive)) break
         }
         reader.cancel()
+        // What a phone's own processor made of it, for whoever tests it with a cable.
+        val n = reads.get().coerceAtLeast(1)
+        android.util.Log.i("Setup", "film $name $from-$to: showed ${shown.size} of ${to - from + 1}, ${readNanos.get() / n / 100_000 / 10f} ms to read a picture")
     }
 
     private companion object { const val AHEAD = 8 }

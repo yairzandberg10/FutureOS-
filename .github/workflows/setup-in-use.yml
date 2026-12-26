@@ -1,0 +1,116 @@
+name: Setup on a phone in use
+
+# הסטאפ הראשוני כאפליקציה בטלפון שכבר בשימוש: מותקן מעל אפליקציות FutureOS שכבר שם, נפתח מהסמל במסך הבית,
+# ועוברים עליו במקשים בלבד. בסוף בודקים שכלום בטלפון לא השתנה (ר' setup_in_use_e2e.py).
+#   branch:   הסטאפ, מסך הבית וההגדרות של ה-PR. שאר האפליקציות מהגרסאות שפורסמו, חתומות מחדש במפתח של הריצה.
+#   released: (הפעלה ידנית) הקבצים בדיוק כמו שפורסמו, והסטאפ מותקן מרשימת העדכונים שבהגדרות, כמו בטלפון עצמו.
+
+on:
+  workflow_dispatch: {}
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/Setup/**"
+      - "apps/FutureLauncher/**"
+      - "apps/Settings/app/src/main/java/com/future/settings/update/**"
+      - ".github/workflows/setup-in-use.yml"
+      - ".github/scripts/setup_in_use_e2e.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-in-use-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    name: Setup on a phone in use (${{ github.event_name == 'workflow_dispatch' && 'released' || 'branch' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      RELEASED: ${{ github.event_name == 'workflow_dispatch' && 'yes' || '' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        if: env.RELEASED == ''
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The apps that are on the phone already
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir phone
+          for a in FutureUI Keyboard Messages Contact Dialer Clock Calendar Gallery Notes Files Calculator; do
+            gh release download apks -R "$GITHUB_REPOSITORY" -p "$a-release.apk" -O "phone/$a.apk"
+          done
+          if [ -n "$RELEASED" ]; then
+            for a in FutureLauncher Settings; do gh release download apks -R "$GITHUB_REPOSITORY" -p "$a-release.apk" -O "phone/$a.apk"; done
+          fi
+      - name: Build the setup, the home screen and Settings
+        if: env.RELEASED == ''
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 9999
+          for a in Setup FutureLauncher Settings; do
+            (cd "apps/$a" && FUTUREOS_VERSION_CODE=9999 "$GITHUB_WORKSPACE/.github/scripts/gradle-retry.sh" assembleRelease testDebugUnitTest --console=plain)
+          done
+          S=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in phone/*.apk; do "$S" sign --ks ~/.android/debug.keystore --ks-pass pass:android "$f"; rm -f "$f.idsig"; done
+          cp apps/FutureLauncher/app/build/outputs/apk/release/app-release.apk phone/FutureLauncher.apk
+          cp apps/Settings/app/build/outputs/apk/release/app-release.apk phone/Settings.apk
+          cp apps/Setup/app/build/outputs/apk/release/app-release.apk setup.apk
+          ls -la setup.apk phone
+      - name: Use the phone with keys
+        uses: reactivecircus/android-emulator-runner@62dbb605bba737720e10b196cb4220d374026a6d # v2.33.0
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -skin 640x960 -prop qemu.hw.mainkeys=1
+          disable-animations: true
+          ram-size: 4096M
+          script: |
+            adb shell wm size 640x960
+            adb shell wm density 240
+            python3 -u .github/scripts/setup_in_use_e2e.py phone ${{ github.event_name == 'workflow_dispatch' && 'list' || 'setup.apk' }} setup-in-use-screens
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: setup-in-use-screens
+          path: setup-in-use-screens/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # הצילומים לטיוטת הגרסה "transfer-test", כמו ב-transfer.yml: רק מי שיש להם הרשאת כתיבה לריפו רואים אותה
+  collect:
+    name: Keep the screens of the phone in use
+    needs: walk
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # העלאה לטיוטה "transfer-test" בלבד
+      actions: read
+    steps:
+      - name: Upload to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh run download ${{ github.run_id }} -n setup-in-use-screens -D got
+          (cd got && zip -qr ../setup-in-use-screens.zip .)
+          ID=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[]|select(.draft and .name=="transfer-test")|.id' | head -1)
+          [ -n "$ID" ] || ID=$(gh api "repos/$GH_REPO/releases" -f tag_name=transfer-test -f name=transfer-test -F draft=true -f body="צילומי בדיקה. טיוטה, לא לפרסום." --jq .id)
+          OLD=$(gh api "repos/$GH_REPO/releases/$ID/assets?per_page=100" --jq '.[]|select(.name=="setup-in-use-screens.zip")|.id')
+          [ -z "$OLD" ] || gh api -X DELETE "repos/$GH_REPO/releases/assets/$OLD"
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" --data-binary @setup-in-use-screens.zip "https://uploads.github.com/repos/$GH_REPO/releases/$ID/assets?name=setup-in-use-screens.zip" >/dev/null

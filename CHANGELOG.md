@@ -4,6 +4,17 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### The first setup as an app, on a phone that is already in use (2026-12-26)
+
+Checked in CI on an emulator, not yet on a real phone.
+
+- **An icon on the home screen:** when Setup is installed on a phone that is already in use, it gets an icon and opens like any app, from "hello" to the home screen, as often as you like. Nothing is saved there: the language, the name, the look, the text size and the home screen of the phone stay. Back and the home key always lead out.
+- **A real transfer works there too:** only then Android asks for permissions, and only for the way that was chosen. A refusal ends in a clear screen, or skips that kind.
+- **A phone that is sold has not changed:** the setup opens by itself on the first start, saves the answers, and has no icon.
+- **From the update list:** Settings can now install one new app, Setup, by name. The list still can't bring any other new app.
+- **Smoother after an install:** an app installed from the update list, and Setup after its first use, ask Android to prepare their code at once instead of waiting for a night of charging.
+- **Pictures of the setup** are read before they are needed, and its films reuse their memory.
+
 ### Chat without a permanent notification, and a touch build to try it (2026-12-25)
 
 Checked in CI between two emulators, not yet on real phones.

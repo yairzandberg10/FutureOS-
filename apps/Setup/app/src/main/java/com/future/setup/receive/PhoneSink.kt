@@ -40,7 +40,14 @@ class PhoneSink(private val context: Context, private val listener: Listener) : 
     override fun onPlan(parts: List<Part>) = listener.onPlan(parts)
     override fun onProgress(kind: String, tally: Tally, bytes: Long) = listener.onProgress(kind, tally, bytes)
 
-    override fun addItems(kind: String, items: JSONArray): Tally = when (kind) {
+    override fun addItems(kind: String, items: JSONArray): Tally = try {
+        write(kind, items)
+    } catch (e: SecurityException) {
+        // The owner of a phone in use said no to this kind. The rest goes on.
+        Tally(refused = items.length())
+    }
+
+    private fun write(kind: String, items: JSONArray): Tally = when (kind) {
         Kinds.CONTACTS -> contacts.add(items)
         Kinds.CALLS -> calls.add(items)
         Kinds.SMS -> messages.value.add(items)

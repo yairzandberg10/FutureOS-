@@ -2,8 +2,10 @@ package com.future.setup
 
 import android.Manifest.permission as P
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.provider.Settings
+import com.future.setup.ui.Route
 import com.future.sharednav.root.RootShell
 
 /** Where the first setup stands. Kept, because choosing a language restarts the screen, and a battery can come out. */
@@ -32,6 +34,18 @@ object SetupState {
         // What other devices see over Bluetooth and Wi-Fi.
         put(context, "global", Settings.Global.DEVICE_NAME, "Future Phone - $name")
     }
+
+    /**
+     * A phone that was in use before it had a setup: the app was installed on it, and nobody marked it as new.
+     * The flash kit writes "0" on a new phone (aosp/rom-repack/kit-gsi/install_apps.ps1), and a phone that is
+     * sold has the setup in its system. The launcher asks the same question (FutureLauncher FirstSetup.kt).
+     */
+    fun guest(context: Context): Boolean =
+        context.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 && Settings.Global.getString(context.contentResolver, DONE) == null
+
+    /** The name that a phone nearby sees over Bluetooth. */
+    fun nameNearby(context: Context): String =
+        if (guest(context)) Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }?.take(24) ?: "Future Phone" else "Future Phone"
 
     fun isDone(context: Context): Boolean = Settings.Global.getInt(context.contentResolver, DONE, 0) == 1
 
@@ -62,6 +76,21 @@ object SetupState {
         P.READ_CONTACTS, P.WRITE_CONTACTS, P.READ_CALL_LOG, P.WRITE_CALL_LOG, P.READ_SMS, P.READ_CALENDAR, P.WRITE_CALENDAR,
         P.READ_EXTERNAL_STORAGE, P.ACCESS_FINE_LOCATION, P.ACCESS_COARSE_LOCATION, P.BLUETOOTH_CONNECT, P.BLUETOOTH_SCAN,
     )
+
+    /** What one way of moving needs, for a phone whose owner is asked. */
+    fun needed(kind: Route.Kind): List<String> {
+        val contacts = listOf(P.READ_CONTACTS, P.WRITE_CONTACTS)
+        val talk = listOf(P.READ_CALL_LOG, P.WRITE_CALL_LOG, P.READ_SMS)
+        val nearby = listOf(P.ACCESS_FINE_LOCATION, P.ACCESS_COARSE_LOCATION)
+        return when (kind) {
+            // Location: Android opens a network of the phone's own only with it.
+            Route.Kind.APP -> contacts + talk + listOf(P.READ_CALENDAR, P.WRITE_CALENDAR, P.READ_EXTERNAL_STORAGE) + nearby
+            Route.Kind.APP_CABLE -> contacts + talk + listOf(P.READ_CALENDAR, P.WRITE_CALENDAR, P.READ_EXTERNAL_STORAGE)
+            Route.Kind.FILES_CABLE, Route.Kind.CARDS -> contacts + P.READ_EXTERNAL_STORAGE
+            Route.Kind.BLUETOOTH -> contacts + talk + nearby + listOf(P.BLUETOOTH_CONNECT, P.BLUETOOTH_SCAN)
+            Route.Kind.SIM -> contacts
+        }
+    }
 
     private val RESTRICTED = setOf(P.READ_CALL_LOG, P.WRITE_CALL_LOG, P.READ_SMS)
 

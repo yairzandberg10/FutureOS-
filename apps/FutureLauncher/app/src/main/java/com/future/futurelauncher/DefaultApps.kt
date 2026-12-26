@@ -41,6 +41,8 @@ object DefaultApps {
         "com.future.flashlight",
         "com.future.translate",
         "com.future.recorder",
+        // רק בטלפון שהסטאפ הותקן בו כשכבר היה בשימוש (FirstSetup.iconHidden)
+        "com.future.setup",
         "com.alert.meserhadash"
     )
 
