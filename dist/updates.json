@@ -186,11 +186,11 @@
     },
     {
       "pkg": "com.future.setup",
-      "version_code": 211,
+      "version_code": 213,
       "version_name": "beta",
-      "size": 3055119,
-      "sha256": "05ab53231df815f559467b064abf5f460d8c59355acc770b4c440e612092e3ef",
-      "asset": "Setup-211.apk"
+      "size": 8770742,
+      "sha256": "33475b48fa99863abb974841df553af292308b674dfad04c31f358d10ab1c15f",
+      "asset": "Setup-213.apk"
     },
     {
       "pkg": "com.future.sfarim",
