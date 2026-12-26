@@ -294,7 +294,7 @@ fun Answer(name: String, note: String?, size: Int = 66, lines: Int = 2) = Column
 
 /** Dots for how many answers there are, and which one is up. */
 @Composable
-fun BoxScope.Dots(count: Int, at: Int, top: Int = 898) {
+fun BoxScope.Dots(count: Int, at: Int, top: Int = 916) {
     val ink = LocalInk.current.text
     At(top, Modifier.arrive(280)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.u)) {

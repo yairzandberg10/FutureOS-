@@ -334,10 +334,10 @@ private fun StepsScene(source: Source, route: Route, at: Int, onMove: (Int) -> U
             Swap(at, dir) { i ->
                 val step = route.steps.getOrNull(i) ?: return@Swap
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    FromLeft { Words(if (route.steps.size > 1) "${i + 1}" else "", 40, FontWeight.Bold, color = Red) }
+                    FromLeft { Words(if (route.steps.size > 1) "${i + 1}" else "", 36, FontWeight.Bold, color = Red) }
                     // "Future Transfer" stays on one line.
-                    Words(step.text.replace("Future ", "Future\u00A0"), 54, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
-                    if (step.note != null) Small(step.note, Modifier.padding(top = 10.u), 2)
+                    Words(step.text.replace("Future ", "Future\u00A0"), 50, FontWeight.ExtraBold, Modifier.padding(top = 4.u), lines = 2, spacing = -0.02f, smallest = 34)
+                    if (step.note != null) Small(step.note, Modifier.padding(top = 6.u), 2, size = 28)
                 }
             }
         }
