@@ -393,10 +393,39 @@ def main():
     wait_text(NEW, "מאיזה טלפון עוברים")
     time.sleep(1)
     shot(NEW, "new-17-from-settings")
+    for tag, lang in [("en-US", "en"), ("ru-RU", "ru")]:
+        other_language(tag, lang)
     if problems:
         print("\n".join(["", "PROBLEMS"] + problems))
         sys.exit(1)
     print("ALL OK")
+
+
+def other_language(tag, lang):
+    """The same screens from left to right, and in the language with the longest words."""
+    table = json.load(open(f"apps/Setup/app/src/main/assets/setup_i18n/{lang}.json", encoding="utf-8"))
+    sh(NEW, f"setprop persist.sys.locale {tag}; setprop sys.boot_completed 0; stop; start")
+    time.sleep(8)
+    boot(NEW)
+    sh(NEW, "am start -a com.future.setup.action.TRANSFER -p com.future.setup")
+    wait_text(NEW, table["מאיזה טלפון עוברים?"], 60)
+    for name, file, steps in [("אנדרואיד", "android", 2), ("אייפון", "iphone", 2), ("נוקיה", "nokia", 2)]:
+        turn_to(table[name], "DPAD_RIGHT")
+        time.sleep(1.2)
+        shot(NEW, f"{lang}-1-{file}")
+        ok(table["איך מחברים?"])
+        time.sleep(1)
+        shot(NEW, f"{lang}-2-{file}")
+        key("DPAD_CENTER")
+        for j in range(steps):
+            time.sleep(1.2)
+            shot(NEW, f"{lang}-3-{file}-{j + 1}")
+            if j < steps - 1:
+                key("DPAD_RIGHT")
+        for _ in range(steps + 1):
+            key("BACK")
+            time.sleep(0.6)
+        wait_text(NEW, table["מאיזה טלפון עוברים?"])
 
 
 def check():
