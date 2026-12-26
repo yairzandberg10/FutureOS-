@@ -43,6 +43,8 @@ internal object GooglePush {
         try {
             val token = withTimeout(20_000) { register(context, public) }
             p.edit().putString("token", token).putLong("at", System.currentTimeMillis()).commit()
+            // בלי הכתובת עצמה: רק שהיא בצורה שאנשי הקשר מקבלים (ChatWake.Address.parse)
+            Log.i(TAG, "Wake address registered, ${token.length} characters, usable: ${ChatWake.Address.parse(saved(context)!!.toJson()) != null}")
         } catch (e: Exception) {
             Log.w(TAG, "No wake address", e)
         }

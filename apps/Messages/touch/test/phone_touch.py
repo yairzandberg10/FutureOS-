@@ -125,15 +125,24 @@ p.shot("20-thread")
 t.close_app()
 p.type("Hi")
 p.shot("21-written")
-for _ in range(5):  # left through the two letters, and on to the send button
-    p.key("DPAD_LEFT")
+# Compose lets the arrows of a real keypad leave a text field, and keeps those of "adb input" inside it.
+# So these presses go through the emulator's own keyboard.
+for _ in range(4):
     if "שלח" in focus(p):
         break
+    p.adb("emu", "event", "send", "EV_KEY:KEY_LEFT:1", "EV_SYN:0:0", check=False)
+    p.adb("emu", "event", "send", "EV_KEY:KEY_LEFT:0", "EV_SYN:0:0", check=False)
+    time.sleep(1)
+by_keys = "שלח" in focus(p)
 print("focus before sending:", focus(p))
-s = time.time()
-p.key("DPAD_CENTER")
+if by_keys:
+    s = time.time()
+    p.key("DPAD_CENTER")
+else:
+    p.tap("שלח", exact=True)
+    s = p.tapped
 delay = t.alert_after("Hi", s, 60)
-check("Future Phone to the closed touch app", delay is not None, "-" if delay is None else f"{delay:.1f}s")
+check("Future Phone to the closed touch app", delay is not None, ("-" if delay is None else f"{delay:.1f}s") + ("" if by_keys else ", the send button pressed by touch"))
 p.shot("22-sent")
 t.sh(f"am start -W -n {PKG}/com.future.messages.ui.MainActivity")
 if t.see("שיחה חדשה", "צ'אט מוצפן") == "שיחה חדשה":

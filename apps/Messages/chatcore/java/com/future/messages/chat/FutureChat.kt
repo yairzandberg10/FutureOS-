@@ -560,6 +560,7 @@ object FutureChat {
         store.peersWithoutMyWake(address.token).forEach { p ->
             val ok = sendPayload(Peer(p.uid!!, p.phone, p.agreeKey!!), UUID.randomUUID().toString(), "r", address.toJson().put("t", "p"))
             if (ok) store.markMyWakeSent(p.uid, address.token)
+            Log.i(TAG, "Wake address shared: $ok")
         }
     }
 
@@ -715,6 +716,7 @@ object FutureChat {
             }
             // כתובת ההשכמה של איש הקשר (ר' ChatWake)
             "p" -> ChatWake.Address.parse(json).let { address ->
+                Log.i(TAG, if (address == null) "Bad wake address from a contact" else "Wake address of a contact is saved")
                 if (address == null) store.removeWake(from) else store.putWake(from, address)
             }
             "y" -> {
