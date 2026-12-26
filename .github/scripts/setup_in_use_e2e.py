@@ -66,7 +66,7 @@ def wait_text(part, seconds=40):
         if any(p in t for t in seen for p in part.split("|")):
             return seen
         time.sleep(0.7)
-    shot("stuck", 0)
+    shot(f"stuck-{time.time():.0f}", 0)
     raise SystemExit(f"'{part}' did not appear; on screen: {seen}; top: {top()}")
 
 
@@ -89,12 +89,17 @@ def turn_to(part, step, tries=7):
             return
         key(step)
         time.sleep(0.6)
-    shot("stuck", 0)
+    shot(f"stuck-{time.time():.0f}", 0)
     raise SystemExit(f"could not reach '{part}' with the arrows; screen: {texts()}")
 
 
 def focused():
-    return " ".join(filter(None, (words(n) for n in ui() if n.get("focused") == "true"))).strip()
+    """The words of the innermost thing that has the focus. The whole screen of a Compose app has it too."""
+    return next((words(n) for n in reversed(ui()) if n.get("focused") == "true" and not any(c is not n and c.get("focused") == "true" for c in n.iter("node"))), "")
+
+
+def box(n):
+    return list(map(int, re.findall(r"\d+", n.get("bounds"))))
 
 
 def top():
@@ -162,12 +167,17 @@ def open_from_home():
         # From the edge of a page the arrow goes on to the next one
         key(*["DPAD_LEFT"] * 4, gap=0.25)
     shot("02-icon-on-home", 0.5)
-    for step in ["DPAD_RIGHT"] * 4 + (["DPAD_DOWN"] + ["DPAD_LEFT"] * 4 + ["DPAD_DOWN"] + ["DPAD_RIGHT"] * 4) * 2 + ["DPAD_UP"] * 4:
-        if "סטאפ" in focused():
-            key("DPAD_CENTER")
-            return True
-        key(step, gap=0.3)
-    return False
+    # The grid is four across and starts at the right. The focus stands on the first icon.
+    icon = next((n for n in ui() if (n.get("text") or n.get("content-desc") or "").startswith("סטאפ")), None)
+    if icon is None:
+        return False
+    x1, y1, x2, y2 = box(icon)
+    rows = sorted({(box(n)[1] + box(n)[3]) // 2 // 40 for n in ui() if n.get("text") and box(n)[2] - box(n)[0] < 160})
+    row = rows.index(min(rows, key=lambda r: abs(r - (y1 + y2) // 2 // 40)))
+    key(*["DPAD_DOWN"] * row, *["DPAD_LEFT"] * int((640 - (x1 + x2) / 2) // 160), gap=0.4)
+    shot("02-icon-chosen", 0.4)
+    key("DPAD_CENTER"); time.sleep(3)
+    return PKG in top()
 
 
 def open_setup():
@@ -222,7 +232,7 @@ def install_from_list():
             shot("01-android-asks", 0); key("DPAD_CENTER")
         elif "packageinstaller" in top():
             key("DPAD_RIGHT" if _ % 2 else "DPAD_DOWN")
-    shot("stuck", 0)
+    shot(f"stuck-{time.time():.0f}", 0)
     raise SystemExit(f"the setup was not installed from the list; screen {texts()}")
 
 
@@ -255,12 +265,30 @@ def main():
     key("HOME"); time.sleep(2)
     expect("installing it does not open it", HOME in top(), top())
 
-    # ---------- all the way, in another language ----------
+    for part in (whole_walk, halfway, transfer, other_ways, from_settings, finally_same, sold):
+        print("---", part.__name__, flush=True)
+        try:
+            part(before)
+        except (SystemExit, Exception) as e:
+            shot(f"stuck-{part.__name__}", 0)
+            problems.append(f"{part.__name__}: {e}")
+            print("FAIL", part.__name__, e, flush=True)
+            sh("am force-stop " + PKG); key("HOME"); time.sleep(2)
+
+    crash = sh("logcat -d -b crash")
+    expect("nothing crashed", PKG not in crash and HOME not in crash, crash[-1500:])
+    print("films and code:\n" + sh("logcat -d -s Setup:I FutureUpdate:I Receiver:W | tail -60"))
+    if problems:
+        raise SystemExit("PROBLEMS\n" + "\n".join(problems))
+    print("ALL OK")
+
+
+def whole_walk(before):
+    """All the way, in another language."""
     opened = open_from_home()
     expect("its icon opens it from the home screen", opened)
     if not opened:
         open_setup()
-    sh("logcat -c")
     wait_text(HELLO)
     shot("03-hello", 2)
     key("BACK"); time.sleep(2)
@@ -293,7 +321,9 @@ def main():
     print("\n".join(l for l in frames.splitlines() if re.search(r"Total frames|Janky|percentile|missed", l, re.I)))
     print("\n".join(l for l in memory.splitlines() if re.search(r"TOTAL|Native Heap|Graphics|Dalvik Heap", l)))
 
-    # ---------- halfway ----------
+
+
+def halfway(before):
     open_setup()
     wait_text(HELLO); time.sleep(1)
     ok("בחרו שפה|Choose a language")
@@ -307,7 +337,10 @@ def main():
     expect("and back leaves again", HOME in top(), top())
     same(before, "after leaving halfway")
 
-    # ---------- a real transfer, only when it's asked for ----------
+
+
+def transfer(before):
+    """A real one, only when it's asked for."""
     print("prepared code:", sh("logcat -d -s Setup:I | grep prepare"), "|", sh(f"dumpsys package dexopt | grep -A4 '\\[{PKG}\\]'"), flush=True)
     open_setup()
     wait_text(HELLO); time.sleep(1)
@@ -350,8 +383,14 @@ def main():
     expect("and everyone who was there stayed", all(n in now for n in ("אמא", "דוד", "Work")), now)
     key("BACK"); time.sleep(1)
 
-    # The code for the app on the old phone, over the Wi-Fi of this one
-    key("BACK"); wait_text("מאיזה טלפון עוברים"); time.sleep(1)
+
+
+def other_ways(before):
+    """The code for the app on the old phone, over the Wi-Fi of this one, and Bluetooth."""
+    open_setup()
+    wait_text(HELLO); time.sleep(1)
+    ok("בחרו שפה|Choose a language"); ok("איך קוראים לכם")
+    key("ENTER"); wait_text("מאיזה טלפון עוברים"); time.sleep(1)
     turn_to("אנדרואיד", "DPAD_RIGHT"); time.sleep(1)
     ok("איך מחברים"); ok("התקינו בו"); ok("פתחו ובחרו"); key("DPAD_CENTER")
     answers(True)
@@ -365,18 +404,26 @@ def main():
     key("HOME"); time.sleep(2)
     expect("the home key leaves a transfer too", HOME in top(), top())
 
-    # From Settings, without the rest of the setup
+
+
+def from_settings(before):
+    """Without the rest of the setup."""
     sh("am force-stop " + PKG)
     sh("am start -a com.future.setup.action.TRANSFER -p " + PKG)
     wait_text("מאיזה טלפון עוברים"); shot("20-from-settings", 2)
     key("BACK"); time.sleep(2)
     expect("back leaves it", PKG not in top(), top())
 
+
+
+def finally_same(before):
     left = life()
     changed = {k: (before.get(k), left.get(k)) for k in set(before) | set(left) if k != "contacts" and before.get(k) != left.get(k) and "location" not in k and "bluetooth" not in k}
     expect("a transfer of contacts changed only contacts", not changed, str(changed)[:900])
 
-    # ---------- a phone that is sold ----------
+
+
+def sold(before):
     sh("settings put global futureos_setup_done 1; am force-stop " + HOME); key("HOME"); time.sleep(6)
     seen = []
     for _ in range(9):
@@ -385,13 +432,6 @@ def main():
     sh("am start -a com.future.setup.action.FIRST_SETUP -p " + PKG); time.sleep(3)
     expect("and its setup stays closed once it is done", PKG not in top(), top())
     sh("settings delete global futureos_setup_done")
-
-    crash = sh("logcat -d -b crash")
-    expect("nothing crashed", PKG not in crash and HOME not in crash, crash[-1500:])
-    print("films and code:\n" + sh("logcat -d -s Setup:I FutureUpdate:I | tail -40"))
-    if problems:
-        raise SystemExit("PROBLEMS\n" + "\n".join(problems))
-    print("ALL OK")
 
 
 try:
