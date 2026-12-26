@@ -561,6 +561,7 @@ object FutureChat {
     @Synchronized
     private fun listen() {
         if (!wantListening || !isActive || listener != null) return
+        Log.i(TAG, "Listening")
         listener = ChatBackend.listenInbox(onError = {
             // Firestore לא מחדש האזנה שנסגרה בשגיאה, ובלי זה ההודעות היו מפסיקות להגיע עד לפתיחה הבאה
             Log.w(TAG, "Inbox listener closed", it)

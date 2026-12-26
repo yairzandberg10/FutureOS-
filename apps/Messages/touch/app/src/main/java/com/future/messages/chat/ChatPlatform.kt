@@ -20,7 +20,10 @@ internal object ChatPlatform {
 
     fun notifyIncoming(context: Context, phone: String, body: String) = Alerts.message(context, phone, body)
 
-    fun sendControlSms(context: Context, phone: String, text: String) = SmsOut.control(context, phone, text)
+    fun sendControlSms(context: Context, phone: String, text: String) {
+        SmsInbox.listenNow(context)
+        SmsOut.control(context, phone, text)
+    }
 
     fun smsTag(context: Context): String? = SmsInbox.appCode(context)
 

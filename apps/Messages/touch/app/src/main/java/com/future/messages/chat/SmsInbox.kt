@@ -4,14 +4,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Status
+import com.google.android.gms.tasks.Tasks
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
  * ה-SMS של הצ'אט (אימות המספר ולחיצת היד) בלי הרשאה לקרוא הודעות: SMS Retriever של Google
@@ -21,7 +25,11 @@ import java.security.MessageDigest
 class SmsInbox : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != SmsRetriever.SMS_RETRIEVED_ACTION) return
-        if (System.currentTimeMillis() - lastSeen(context) < KEEP_LISTENING_MS) listen(context)
+        if (System.currentTimeMillis() - lastSeen(context) < KEEP_LISTENING_MS) {
+            listen(context)
+            // שירותי Google סוגרים את ההאזנה שהסתיימה רק אחרי השידור הזה, ולפעמים יחד איתה את החדשה
+            Handler(Looper.getMainLooper()).postDelayed({ listen(context) }, 2_000)
+        }
         @Suppress("DEPRECATION")
         val status = intent.extras?.get(SmsRetriever.EXTRA_STATUS) as? Status
         if (status?.statusCode != CommonStatusCodes.SUCCESS) return
@@ -49,6 +57,12 @@ class SmsInbox : BroadcastReceiver() {
         fun seen(context: Context) {
             prefs(context).edit().putLong("seen", System.currentTimeMillis()).apply()
             listen(context)
+        }
+
+        /** לפני שליחת SMS שמחכים לתשובה עליו: ההאזנה כבר פתוחה כשהתשובה מגיעה. חוסם, מ-thread רקע. */
+        fun listenNow(context: Context) {
+            runCatching { Tasks.await(SmsRetriever.getClient(context.applicationContext).startSmsRetriever(), 5, TimeUnit.SECONDS) }
+                .onFailure { Log.w(TAG, "SMS Retriever is not available", it) }
         }
 
         private fun listen(context: Context) {

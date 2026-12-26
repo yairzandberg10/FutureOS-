@@ -114,6 +114,35 @@ t.see("נמסרה", seconds=30)
 t.shot("10-to-the-phone")
 p.shot("11-after")
 
+# ---- the Future Phone answers, with keys, while the touch app is closed
+p.sh(f"am start -W -a android.intent.action.SENDTO -d smsto:{t.number} -p {MSG}")
+time.sleep(5)
+for _ in range(8):  # down to the text field
+    if any(n.get("focused") == "true" and "EditText" in (n.get("class") or "") for n in p.nodes()):
+        break
+    p.key("DPAD_DOWN")
+p.shot("20-thread")
+t.close_app()
+p.type("Hi")
+p.shot("21-written")
+for _ in range(5):  # left through the two letters, and on to the send button
+    p.key("DPAD_LEFT")
+    if "שלח" in focus(p):
+        break
+print("focus before sending:", focus(p))
+s = time.time()
+p.key("DPAD_CENTER")
+delay = t.alert_after("Hi", s, 60)
+check("Future Phone to the closed touch app", delay is not None, "-" if delay is None else f"{delay:.1f}s")
+p.shot("22-sent")
+t.sh(f"am start -W -n {PKG}/com.future.messages.ui.MainActivity")
+if t.see("שיחה חדשה", "צ'אט מוצפן") == "שיחה חדשה":
+    t.tap("555")
+t.see("צ'אט מוצפן")
+t.shot("23-answer")
+p.key("HOME")
+
+# ---- deep sleep, and out of it
 p.key("SLEEP")
 p.sh("dumpsys battery unplug; dumpsys deviceidle enable; dumpsys deviceidle force-idle deep")
 print("doze:", p.sh("dumpsys deviceidle get deep").strip())
@@ -123,6 +152,14 @@ delay = p.alert_after("phone in deep sleep", s, 120)
 check("Messages closed, phone in deep sleep", delay is not None, "-" if delay is None else f"{delay:.1f}s")
 p.sh("dumpsys deviceidle unforce; dumpsys battery reset")
 p.key("WAKEUP"); p.sh("wm dismiss-keyguard")
+time.sleep(5)
+s = send(t, "awake again")
+delay = p.alert_after("awake again", s, 60)
+if delay is None:
+    print(p.sh("dumpsys deviceidle get deep; dumpsys deviceidle get light; ping -c 2 -W 3 8.8.8.8; dumpsys connectivity | grep -E 'NetworkAgentInfo|Active default'; "
+               f"dumpsys netpolicy | tail -60; dumpsys activity services {MSG} | head -40; ls -la /proc/net/tcp6; dumpsys notification | grep -c NotificationRecord"))
+    print(p.sh("logcat -d -t 400"))
+check("after deep sleep", delay is not None, "-" if delay is None else f"{delay:.1f}s")
 
 # ---- an update of Messages kills it: FutureUI connects again
 p.adb("install", "-r", f"{APKS}/apk-phone/phone.apk")
@@ -132,29 +169,6 @@ check("after an update of Messages the connection comes back", running and by_ui
 s = send(t, "after the update")
 delay = p.alert_after("after the update", s, 60)
 check("message after the update", delay is not None, "-" if delay is None else f"{delay:.1f}s")
-
-# ---- the Future Phone answers, with keys, while the touch app is closed
-print(p.sh(f"am start -W -a android.intent.action.SENDTO -d smsto:{t.number} -p {MSG}; dumpsys power | grep mWakefulness=; dumpsys window | grep -E 'mCurrentFocus|mDreamingLockscreen'"))
-time.sleep(5)
-p.shot("20-thread")
-t.close_app()
-p.type("Hello from the Future Phone")
-p.key("DPAD_CENTER")
-s = time.time()
-time.sleep(1)
-p.shot("21-written")
-delay = t.alert_after("Hello from the Future Phone", s, 30)
-if delay is None:  # the send button is a step away from the field
-    for step in ("DPAD_LEFT", "DPAD_LEFT"):
-        p.key(step)
-        if "של" in focus(p):
-            break
-    print("focus before sending:", focus(p))
-    p.key("DPAD_CENTER")
-    s = time.time()
-    delay = t.alert_after("Hello from the Future Phone", s, 60)
-check("Future Phone to the closed touch app", delay is not None, "-" if delay is None else f"{delay:.1f}s")
-p.shot("22-sent")
 
 # ---- after a restart, before anyone opens Messages
 p.sh("reboot")
