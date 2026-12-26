@@ -75,7 +75,7 @@ for pdir in "$APPS"/*/; do
 done
 # system files from gen_privapp.py: priv-app allowlist (enforce mode) + touch panel exclusion
 SYS="$W/sysfiles"
-for rel in etc/permissions/privapp-permissions-futureos.xml etc/excluded-input-devices.xml; do
+for rel in etc/permissions/privapp-permissions-futureos.xml etc/excluded-input-devices.xml etc/sysconfig/futureos-power.xml; do
   [ -f "$SYS/$rel" ] || { echo "missing $SYS/$rel (run gen_privapp.py)"; exit 1; }
   sed -i 's/\r$//' "$SYS/$rel"
   echo "cd /system/$(dirname $rel)" >> "$CMDS"

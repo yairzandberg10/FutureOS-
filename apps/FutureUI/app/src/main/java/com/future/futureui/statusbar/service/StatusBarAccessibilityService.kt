@@ -60,6 +60,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
     private var controlManager: ControlManager? = null
     private var layoutManager: StatusBarLayoutManager? = null
     private var threatWatcher: com.future.futureui.security.ThreatWatcher? = null
+    private var chatKeeper: ChatKeeper? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val volumeLevelState = mutableFloatStateOf(0.5f)
     private var hideVolumeRunnable: Runnable? = null
@@ -358,6 +359,7 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         scheduleToneSample(150)
         exemptCallAppsFromBackgroundRestriction()
         ensureSiblingServicesEnabled()
+        if (chatKeeper == null) chatKeeper = ChatKeeper(this).also { it.start() }
         runCatching { com.future.futureui.security.ClosedPhoneLock.apply(this) }
         if (lockController == null) {
             lockController = com.future.futureui.lockscreen.LockScreenController(
@@ -1009,6 +1011,8 @@ class StatusBarAccessibilityService : AccessibilityService(), LifecycleOwner, Sa
         controlManager?.dispose()
         runCatching { threatWatcher?.stop() }
         threatWatcher = null
+        chatKeeper?.stop()
+        chatKeeper = null
         try {
             unregisterReceiver(bringToFrontReceiver)
             unregisterReceiver(callReceiver)

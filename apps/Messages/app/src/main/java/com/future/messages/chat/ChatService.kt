@@ -1,54 +1,49 @@
 package com.future.messages.chat
 
-import com.future.sharednav.i18n.tr
-
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Binder
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
+import android.util.Log
 
 /**
- * מחזיק את ההאזנה לתור הצ'אט פתוחה גם כש-Messages סגורה. בפרויקט ה-Firebase
- * החינמי אין Cloud Function ששולחת Push, ולכן בלי השירות הזה הודעות צ'אט
- * היו מגיעות רק כשהאפליקציה פתוחה. שירות קדמי עם התראה שקטה, ורק כשמחוברים
- * לצ'אט; אחרת הוא נסגר מיד ולא מופיע כלום (כמו RcsService).
+ * מחזיק את ההאזנה לתור הצ'אט פתוחה גם כש-Messages סגורה (אין Push ב-FutureOS: אין בו
+ * שירותי Google Play).
+ *
+ * בלי התראה קבועה: שירות קדמי חייב להציג התראה, ולכן זה שירות רגיל שמערכת ההפעלה שלנו
+ * מחזיקה. FutureUI (או FutureSystemUI ב-ROM), שרצה תמיד כי היא שורת המצב, מתחברת אליו
+ * (ChatKeeper שם), וכל עוד היא מחוברת המערכת לא סוגרת אותו. הטלפון פטור מחיסכון בסוללה
+ * עבור Messages (FutureUI בטלפון, futureos-power.xml ב-ROM), אחרת במצב שינה עמוק הרשת
+ * נחסמת לאפליקציה.
+ *
+ * כשהצ'אט לא פעיל onBind מחזיר null, FutureUI משחררת, ולא נשאר תהליך ברקע.
+ * רשת ביטחון: ChatSyncWorker מושך את התור כל חצי שעה גם אם החיבור נפל בשקט.
  */
 class ChatService : Service() {
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder? = if (listen()) Binder() else null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(NOTIFICATION_ID, notification())
+        if (listen()) return START_STICKY
+        stopSelf()
+        return START_NOT_STICKY
+    }
+
+    private fun listen(): Boolean {
         FutureChat.init(this)
-        if (!FutureChat.isActive) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        if (!FutureChat.isActive) return false
         FutureChat.keepListening = true
         FutureChat.attach(this)
-        return START_STICKY
+        return true
     }
 
     override fun onDestroy() {
         FutureChat.keepListening = false
         FutureChat.detach()
         super.onDestroy()
-    }
-
-    private fun notification() = run {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, tr("צ'אט FutureOS"), NotificationManager.IMPORTANCE_MIN))
-        NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.sym_action_chat)
-            .setContentTitle(tr("צ'אט FutureOS פעיל"))
-            .setPriority(NotificationCompat.PRIORITY_MIN)
-            .setOngoing(true)
-            .build()
     }
 
     /** מפעיל את השירות אחרי אתחול - בלי זה הודעות צ'אט לא יגיעו עד שפותחים את Messages. */
@@ -59,23 +54,35 @@ class ChatService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "chat_service"
-        private const val NOTIFICATION_ID = 7271
+        /** FutureUI/FutureSystemUI מקשיבות לזה (ChatKeeper) ומתחברות או משחררות. */
+        const val ACTION_CHAT_STATE = "com.future.messages.action.CHAT_STATE"
+        private val KEEPERS = listOf("com.future.futureui", "com.future.systemui")
 
         /** לא מפעיל כלום כשהצ'אט לא מוגדר או שלא מחוברים. */
         fun start(context: Context) {
+            // הערוץ של ההתראה הקבועה מהגרסאות הקודמות
+            context.getSystemService(NotificationManager::class.java)?.deleteNotificationChannel("chat_service")
             if (!ChatBackend.configured) return
             FutureChat.init(context)
             if (!FutureChat.isActive) return
+            ChatSyncWorker.keepSyncing(context)
+            // עד ש-FutureUI מתחברת. נדחה כשהאפליקציה ברקע ולא פטורה - ואז רק החיבור מחזיק.
             try {
-                context.startForegroundService(Intent(context, ChatService::class.java))
-            } catch (e: Exception) {
-                android.util.Log.w("ChatService", "Cannot start chat service", e)
+                context.startService(Intent(context, ChatService::class.java))
+            } catch (e: IllegalStateException) {
+                Log.i("ChatService", "Not started from the background")
             }
+            tellKeepers(context)
         }
 
         fun stop(context: Context) {
+            ChatSyncWorker.stopSyncing(context)
             context.stopService(Intent(context, ChatService::class.java))
+            tellKeepers(context)
+        }
+
+        private fun tellKeepers(context: Context) = KEEPERS.forEach {
+            context.sendBroadcast(Intent(ACTION_CHAT_STATE).setPackage(it))
         }
     }
 }

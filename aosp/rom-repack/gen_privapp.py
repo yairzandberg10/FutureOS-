@@ -2,6 +2,7 @@
   etc/permissions/privapp-permissions-futureos.xml  - every privileged permission each APK requests
       (ro.control_privapp_permissions=enforce: a missing entry = bootloop)
   etc/excluded-input-devices.xml                     - InputManager ignores the touch panel (mtk-tpd)
+  etc/sysconfig/futureos-power.xml                   - Messages keeps its chat connection in deep sleep
 Usage: python gen_privapp.py <apps dir> <permissions.txt from 'pm list permissions -f'> <out dir>"""
 import sys, re, subprocess, pathlib
 from fetch_apps import tool
@@ -48,5 +49,8 @@ x.append('</permissions>')
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<!-- FutureOS is keypad-only: InputManager ignores the touch panel. Remove this file to bring touch back. -->\n'
     '<devices>\n    <device name="mtk-tpd" />\n</devices>\n', encoding="utf-8")
+(out / "etc/sysconfig").mkdir(parents=True, exist_ok=True)
+(out / "etc/sysconfig/futureos-power.xml").write_text(
+    (pathlib.Path(__file__).parent.parent / "tree/vendor/futureos/config/futureos-power.xml").read_text(encoding="utf-8"), encoding="utf-8")
 (out / "privapp-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
 print("\n".join(report))

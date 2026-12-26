@@ -174,10 +174,12 @@
             </intent-filter>
         </service>
 
-        <!-- צ'אט FutureOS: מחזיק את ההאזנה לתור פתוחה גם כש-Messages סגורה (אין Push בפרויקט החינמי). -->
+        <!-- צ'אט FutureOS: מחזיק את ההאזנה לתור פתוחה גם כש-Messages סגורה, בלי התראה קבועה.
+             FutureUI/FutureSystemUI מתחברות אליו (ChatKeeper), ולכן הוא מיוצא - רק למי שחתום כמונו. -->
         <service
             android:name=".chat.ChatService"
-            android:exported="false" />
+            android:exported="true"
+            android:permission="com.future.futureui.permission.SYSTEM_SETTINGS" />
 
         <receiver
             android:name=".chat.ChatService$BootReceiver"

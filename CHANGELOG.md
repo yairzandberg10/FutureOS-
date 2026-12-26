@@ -4,6 +4,19 @@ This repo has no carried-over git history (see root [README](README.md)), so thi
 
 ## Unreleased
 
+### Chat without a permanent notification, and a touch build to try it (2026-12-25)
+
+Checked in CI between two emulators, not yet on real phones.
+
+- **No permanent notification:** FutureOS has no Google services, so Messages has to hold a connection open for the chat. That was a foreground service, which must show a notification. Now FutureUI (or FutureSystemUI), which always runs, holds it. Messages also pulls its queue every 30 minutes, in case the connection dropped silently.
+- **Update both apps:** the old FutureUI does not hold the connection. The ROM needs `aosp/tree/vendor/futureos/config/futureos-power.xml`, which the build scripts now add, so the chat works in deep sleep without root.
+- **Turning the chat on with keys:** the down key was swallowed by the number field, so "verify" could not be reached. Fixed.
+- **Touch build:** `apps/Messages/touch` is the same chat for an ordinary Android 12+ phone, for trying it between two devices (see [its README](apps/Messages/touch/README.md)). It is never part of the sold phone, the ROM or the phones' update list.
+- **First messages after turning the chat on:** a screen that was open while the chat was being turned on did not start to listen, so messages came only after leaving and coming back. It also starts again after a listening error.
+- **The chat no longer stops after about 15 messages:** on Android 12 every message that was decrypted took a place in Android's key service and never gave it back, until the chat, and anything else that uses keys, waited for a restart. The decryption key is now kept encrypted by a key that never leaves the key service. Whoever already turned the chat on turns it on once more.
+- **Opening a conversation from a notification:** when Messages was open on another screen, it sometimes stayed there.
+- **Finding a contact who joined later:** a number that was not in the chat was asked about again only after a day. Now it is 6 hours, as intended.
+
 ### First setup and both transfer apps: new design (2026-12-26)
 
 Checked in CI on two emulators and an iPhone simulator, not yet on real phones.

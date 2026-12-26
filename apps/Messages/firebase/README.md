@@ -9,11 +9,12 @@
 
 ## מה מוגדר בפועל (נובמבר 2026)
 - הצ'אט רץ על פרויקט ה-Firebase של הניווט, `futureos-navigation` (תוכנית Spark, חינם). האפליקציה `com.future.messages` רשומה בו עם טביעות SHA-1/SHA-256 של מפתח ה-debug.
-- Authentication: כניסה אנונימית (Phone של Firebase דורש תוכנית בתשלום ולא בשימוש). המספרים מאומתים במכשירים ב-SMS: אימות עצמי (SMS אחד לעצמך בהפעלה) ולחיצת יד עם כל איש קשר (ר' FutureChat.kt). Firestore: `(default)` ב-`europe-west1`, עם `firestore.rules` מכאן ועוד שני חוקי קריאה של הניווט בסופם (קובץ חוקים אחד לפרויקט).
+- Authentication: כניסה אנונימית (Phone של Firebase דורש תוכנית בתשלום ולא בשימוש). המספרים מאומתים במכשירים ב-SMS: אימות עצמי (SMS אחד לעצמך בהפעלה) ולחיצת יד עם כל איש קשר (ר' `chatcore`, FutureChat.kt). Firestore: `(default)` ב-`europe-west1`, עם `firestore.rules` מכאן ועוד שני חוקי קריאה של הניווט בסופם (קובץ חוקים אחד לפרויקט).
 - `google-services.json` נכנס לבניית ה-release מהסוד `MESSAGES_GOOGLE_SERVICES_JSON` בריפו (ר' `.github/workflows/release-apks.yml`).
 - בלי תוכנית Blaze (בתשלום), ולכן בלי Storage ובלי Cloud Function:
   - תמונות בצ'אט נשמרות מוצפנות ב-Firestore עצמו, בחלקים של עד 700KB (`media/{נמען}/parts/{id}_{n}`), ונמחקות אחרי שהנמען שמר אותן.
-  - במקום Push, `ChatService` (שירות קדמי עם התראה שקטה) מחזיק את ההאזנה לתור פתוחה גם כש-Messages סגורה, ועולה גם אחרי אתחול.
+  - במקום Push, `ChatService` מחזיק את ההאזנה לתור פתוחה גם כש-Messages סגורה, בלי התראה קבועה: FutureUI (או FutureSystemUI ב-ROM) מתחברת אליו (`ChatKeeper`), ולכן המערכת לא סוגרת אותו. כל חצי שעה יש גם משיכה, למקרה שהחיבור נפל בשקט (כ-48 קריאות ביום לטלפון, מתוך 50,000 ביום לכל הפרויקט בתוכנית החינמית).
+  - טלפון אנדרואיד רגיל (`apps/Messages/touch`) מתעורר ב-Web Push שהשולח מבקש ישר מ-Google (`ChatWake.kt`). אין שרת, אין מפתח של הפרויקט, ואין מה להגדיר בקונסולה.
 
 ## הקמה (פעם אחת)
 1. ב-https://console.firebase.google.com יוצרים פרויקט חדש. **מומלץ פרויקט נפרד מהניווט**, כי חוקי ה-Firestore של כל פרויקט הם קובץ אחד.
