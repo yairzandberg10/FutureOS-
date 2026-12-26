@@ -260,11 +260,17 @@ def set_up_touch(p, apk, check):
             time.sleep(1)
         else:
             break
-    start = time.time()
+    start, again = time.time(), ""
     if not p.see("אין עדיין שיחות", seconds=100, fail=False):
+        # what a person would do: the app says that the SMS did not come back, and the button is there again
         print("sms on the phone:", p.sh("content query --uri content://sms --projection address:type:body"))
-        p.stuck("the number was not verified")
-    check(f"{p.name}: number verified by an SMS to itself, without reading permission", True, f"{time.time() - start:.0f}s")
+        p.see("לא חזר")
+        p.shot("04-not-verified")
+        p.tap("אימות המספר", exact=True)
+        again = ", at the second try"
+        if not p.see("אין עדיין שיחות", seconds=100, fail=False):
+            p.stuck("the number was not verified")
+    check(f"{p.name}: number verified by an SMS to itself, without reading permission", True, f"{time.time() - start:.0f}s{again}")
     print(p.sh("content query --uri content://sms --projection address:type:body"))
 
 

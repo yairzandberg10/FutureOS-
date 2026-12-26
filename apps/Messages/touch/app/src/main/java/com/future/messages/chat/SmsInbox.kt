@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import com.google.android.gms.auth.api.phone.SmsRetriever
@@ -25,10 +26,11 @@ import java.util.concurrent.TimeUnit
 class SmsInbox : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != SmsRetriever.SMS_RETRIEVED_ACTION) return
+        startedAt = 0L
         if (System.currentTimeMillis() - lastSeen(context) < KEEP_LISTENING_MS) {
             listen(context)
             // שירותי Google סוגרים את ההאזנה שהסתיימה רק אחרי השידור הזה, ולפעמים יחד איתה את החדשה
-            Handler(Looper.getMainLooper()).postDelayed({ listen(context) }, 2_000)
+            Handler(Looper.getMainLooper()).postDelayed({ startedAt = 0L; listen(context) }, 2_000)
         }
         @Suppress("DEPRECATION")
         val status = intent.extras?.get(SmsRetriever.EXTRA_STATUS) as? Status
@@ -61,14 +63,21 @@ class SmsInbox : BroadcastReceiver() {
 
         /** לפני שליחת SMS שמחכים לתשובה עליו: ההאזנה כבר פתוחה כשהתשובה מגיעה. חוסם, מ-thread רקע. */
         fun listenNow(context: Context) {
+            if (SystemClock.elapsedRealtime() - startedAt < 60_000 && startedAt > 0) return
+            startedAt = SystemClock.elapsedRealtime()
             runCatching { Tasks.await(SmsRetriever.getClient(context.applicationContext).startSmsRetriever(), 5, TimeUnit.SECONDS) }
-                .onFailure { Log.w(TAG, "SMS Retriever is not available", it) }
+                .onFailure { startedAt = 0L; Log.w(TAG, "SMS Retriever is not available", it) }
         }
 
+        /** מתי נפתחה ההאזנה הנוכחית. פתיחה נוספת באמצע מחליפה אותה, ו-SMS שמגיע ברגע הזה הולך לאיבוד. */
+        @Volatile private var startedAt = 0L
+
         private fun listen(context: Context) {
+            if (SystemClock.elapsedRealtime() - startedAt < 4 * 60_000 && startedAt > 0) return
+            startedAt = SystemClock.elapsedRealtime()
             runCatching {
                 SmsRetriever.getClient(context.applicationContext).startSmsRetriever()
-                    .addOnFailureListener { Log.w(TAG, "SMS Retriever is not available", it) }
+                    .addOnFailureListener { startedAt = 0L; Log.w(TAG, "SMS Retriever is not available", it) }
             }
         }
 
